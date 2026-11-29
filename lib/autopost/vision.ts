@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import sharp from 'sharp'
+import { GBP_MEDIA_CATEGORIES } from '@/lib/photos/categories'
 
 const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504, 529])
 
@@ -18,21 +19,7 @@ export const DEFAULT_TAGS = [
   'menu',
 ]
 
-const GBP_CATEGORIES = [
-  'COVER',
-  'PROFILE',
-  'LOGO',
-  'EXTERIOR',
-  'INTERIOR',
-  'PRODUCT',
-  'AT_WORK',
-  'FOOD_AND_DRINK',
-  'MENU',
-  'COMMON_AREA',
-  'ROOMS',
-  'TEAMS',
-  'ADDITIONAL',
-] as const
+const GBP_CATEGORIES = GBP_MEDIA_CATEGORIES
 
 export type VisionResult = {
   description: string

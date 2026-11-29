@@ -73,6 +73,8 @@ export type ReminderInput = {
   unsubscribeUrl: string | null
   /** Gửi thử: luôn tạo email dù hôm nay không có việc đến hạn. */
   force?: boolean
+  galleryApprovals?: Array<{ client_name: string; url: string }>
+  lowLibrary?: Array<{ client_name: string; ready_count: number; per_week: number }>
 }
 
 export type ReminderEmail = { subject: string; html: string; text: string }
@@ -103,7 +105,10 @@ export function buildReminderEmail(input: ReminderInput): ReminderEmail | null {
   const dueNow = overdue.length + dueToday.length
   const weeklyNudge = dueNow === 0 && input.isMonday && input.pendingTasks.length > 0
 
-  if (dueNow === 0 && !weeklyNudge && !input.force) return null
+  const galleryLines = (input.galleryApprovals || []).map((g) => `Duyệt ảnh Google Maps của ${g.client_name}: ${g.url}`)
+  const lowLines = (input.lowLibrary || []).map((g) => `Kho ảnh của ${g.client_name} sắp hết (${g.ready_count} ảnh sẵn sàng, cần khoảng ${g.per_week} ảnh/tuần).`)
+  const hasGallery = galleryLines.length > 0 || lowLines.length > 0
+  if (dueNow === 0 && !weeklyNudge && !input.force && !hasGallery) return null
 
   // Việc đưa vào danh sách: quá hạn trước, rồi hôm nay; nếu chỉ nhắc đầu tuần/gửi thử thì lấy việc gần hạn nhất.
   const byDue = (a: ReminderTask, b: ReminderTask) => (dateKey(a.due_date) || '9999-12-31').localeCompare(dateKey(b.due_date) || '9999-12-31')
@@ -120,6 +125,12 @@ export function buildReminderEmail(input: ReminderInput): ReminderEmail | null {
   } else if (weeklyNudge) {
     subject = `Tuần mới: bạn còn ${input.pendingTasks.length} việc trong kế hoạch`
     summary = `Tuần mới bắt đầu. Bạn còn ${input.pendingTasks.length} việc trong kế hoạch.`
+  } else if (galleryLines.length > 0) {
+    subject = 'Có ảnh Google Maps cần duyệt'
+    summary = 'Có lô ảnh đang chờ duyệt để đăng lên Google Maps.'
+  } else if (lowLines.length > 0) {
+    subject = 'Kho ảnh Google Maps sắp hết'
+    summary = 'Kho ảnh sắp hết — hãy gửi thêm ảnh để tuần sau còn ảnh đăng.'
   } else {
     subject = 'Nhắc việc từ Local Growth OS'
     summary = `Đây là email gửi thử. Hiện bạn còn ${input.pendingTasks.length} việc trong kế hoạch.`
@@ -150,6 +161,8 @@ export function buildReminderEmail(input: ReminderInput): ReminderEmail | null {
     ...(hidden > 0 ? [`... và ${hidden} việc nữa.`] : []),
     '',
     ...(approvalLine ? [approvalLine, contentsUrl, ''] : []),
+    ...(galleryLines.length ? ['Ảnh Google Maps:', ...galleryLines, ''] : []),
+    ...(lowLines.length ? [...lowLines, ''] : []),
     `Bắt đầu làm: ${tasksUrl}`,
     '',
     ...(progressLines.length ? [...progressLines, ''] : []),
@@ -206,6 +219,15 @@ export function buildReminderEmail(input: ReminderInput): ReminderEmail | null {
             ? `<tr><td style="padding-top:16px;font-size:14.5px;color:#10142a;">${escapeHtml(approvalLine)} <a href="${escapeHtml(contentsUrl)}" style="color:#4c5ce0;">Xem bài viết</a></td></tr>`
             : ''
         }
+        ${galleryLines
+          .map((line, i) => {
+            const g = (input.galleryApprovals || [])[i]
+            return g
+              ? `<tr><td style="padding-top:12px;font-size:14.5px;color:#10142a;">Duyệt ảnh Google Maps của ${escapeHtml(g.client_name)}: <a href="${escapeHtml(g.url)}" style="color:#4c5ce0;">mở link duyệt</a></td></tr>`
+              : ''
+          })
+          .join('')}
+        ${lowLines.map((line) => `<tr><td style="padding-top:8px;font-size:14.5px;color:#10142a;">${escapeHtml(line)}</td></tr>`).join('')}
         <tr><td style="padding-top:24px;"><a href="${escapeHtml(tasksUrl)}" style="display:inline-block;background:#5b6cf0;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;padding:13px 26px;border-radius:12px;">Bắt đầu làm</a></td></tr>
         ${progressBlock}
       </table>

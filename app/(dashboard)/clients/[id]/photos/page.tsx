@@ -6,7 +6,9 @@ import Link from 'next/link'
 import { Copy, ImagePlus, Link2, RefreshCw } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
-import { AUTO_POST_ENABLED } from '@/lib/features'
+import { PHOTO_GALLERY_ENABLED, photosLibraryOn } from '@/lib/features'
+import { PhotoGalleryPanel } from '@/components/dashboard/photo-gallery-panel'
+import { GBP_CATEGORY_LABEL, GBP_MEDIA_CATEGORIES, type GbpMediaCategory } from '@/lib/photos/categories'
 
 type Photo = {
   id: string
@@ -20,6 +22,7 @@ type Photo = {
   reject_reason: string | null
   used_count: number
   created_at: string
+  gbp_category?: string
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -53,7 +56,7 @@ export default function ClientPhotosPage() {
   }, [clientId])
 
   useEffect(() => {
-    if (!AUTO_POST_ENABLED) {
+    if (!photosLibraryOn()) {
       setLoading(false)
       return
     }
@@ -161,7 +164,7 @@ export default function ClientPhotosPage() {
 
   const readyCount = useMemo(() => photos.filter((p) => p.status === 'ready').length, [photos])
 
-  if (!AUTO_POST_ENABLED) {
+  if (!photosLibraryOn()) {
     return (
       <Card>
         <div className="empty-note">Tính năng kho ảnh đang tắt.</div>
@@ -190,10 +193,11 @@ export default function ClientPhotosPage() {
       <Card>
         <div className="section-head">
           <div>
-            <h2>Kho ảnh đăng bài</h2>
+            <h2>{PHOTO_GALLERY_ENABLED ? 'Kho ảnh' : 'Kho ảnh đăng bài'}</h2>
             <p>
-              Gửi ảnh thật của quán (món, không gian, mặt tiền). Hệ thống sẽ chuẩn hoá, gắn vị trí nội bộ và chọn ảnh
-              chưa dùng khi đăng. {readyCount} ảnh đang sẵn sàng.
+              Gửi ảnh thật của quán (món, không gian, mặt tiền). Hệ thống chuẩn hoá và gắn vị trí nội bộ.
+              {PHOTO_GALLERY_ENABLED ? ' Ảnh sẵn sàng sẽ được chọn vào lô duyệt rồi đăng lên thư viện Google Maps.' : ' Ảnh chưa dùng sẽ được chọn khi đăng bài.'}{' '}
+              {readyCount} ảnh đang sẵn sàng.
             </p>
           </div>
           <Link href={`/clients/${clientId}`} className="secondary-button">
@@ -254,11 +258,36 @@ export default function ClientPhotosPage() {
                 </div>
                 {p.ai_description ? <p className="photo-desc">{p.ai_description}</p> : null}
                 {p.reject_reason ? <p className="photo-desc error">{p.reject_reason}</p> : null}
+                {PHOTO_GALLERY_ENABLED && p.status === 'ready' ? (
+                  <label style={{ display: 'block', marginTop: 8, fontSize: 13 }}>
+                    Danh mục Maps
+                    <select
+                      defaultValue={p.gbp_category || 'ADDITIONAL'}
+                      onChange={async (e) => {
+                        const res = await fetch('/api/photos/gallery', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ client_id: clientId, action: 'set_photo_category', photo_id: p.id, category: e.target.value as GbpMediaCategory }),
+                        })
+                        const json = await res.json()
+                        if (!res.ok) showToast(json.error || 'Không đổi được danh mục')
+                      }}
+                      style={{ width: '100%', marginTop: 4, padding: 6, borderRadius: 8, border: '1px solid #d1d5db' }}
+                    >
+                      {GBP_MEDIA_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{GBP_CATEGORY_LABEL[c]}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : p.gbp_category && PHOTO_GALLERY_ENABLED ? (
+                  <div className="photo-meta">{GBP_CATEGORY_LABEL[(p.gbp_category as GbpMediaCategory)] || p.gbp_category}</div>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
       </Card>
+      {PHOTO_GALLERY_ENABLED ? <PhotoGalleryPanel clientId={clientId} /> : null}
     </>
   )
 }

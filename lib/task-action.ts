@@ -12,7 +12,7 @@
  * API). Đây là lựa chọn sản phẩm có chủ đích, có thể mở rộng dần sau.
  */
 
-import { AUTO_POST_ENABLED } from '@/lib/features'
+import { AUTO_POST_ENABLED, PHOTO_GALLERY_ENABLED } from '@/lib/features'
 
 export type TaskActionType = 'auto_post' | 'manual_guided'
 
@@ -59,17 +59,28 @@ const GUIDANCE: Record<string, TaskGuidance> = {
       'Lưu lại — thay đổi thường hiện ngay, một số mục Google có thể duyệt lại trong vài ngày.',
     ],
   },
-  photo: {
-    actionType: 'manual_guided',
-    whyManual:
-      'Ảnh cần đúng người, đúng không gian thật của bạn — hệ thống chưa tự tải ảnh thay bạn được. Việc này cũng dễ làm trực tiếp trên điện thoại khi bạn đang ở cửa hàng.',
-    steps: [
-      'Mở app Google Maps trên điện thoại, vào hồ sơ doanh nghiệp của bạn.',
-      'Bấm biểu tượng camera / “Thêm ảnh”.',
-      'Chọn đúng loại ảnh theo gợi ý trong mô tả công việc (mặt tiền, không gian trong, sản phẩm, đội ngũ...).',
-      'Đăng — ảnh thường hiện công khai sau vài phút tới vài giờ.',
-    ],
-  },
+  photo: PHOTO_GALLERY_ENABLED
+    ? {
+        actionType: 'manual_guided' as const,
+        whyManual:
+          'Ảnh phải là ảnh thật của quán. Hệ thống giúp bạn thu thập, duyệt và đăng lên thư viện Google Maps — bạn không cần tự mở Maps để thêm từng tấm nếu đã kết nối Google.',
+        steps: [
+          'Mở “Kho ảnh Maps” của doanh nghiệp, hoặc gửi link tải ảnh (không cần đăng nhập) cho nhân viên / thợ chụp.',
+          'Khi có lô ảnh đề xuất, bấm “Copy tin nhắn Zalo” và gửi cho chủ quán để duyệt từng ảnh hoặc duyệt tất cả.',
+          'Nếu đã kết nối Google Business Profile, ảnh được duyệt sẽ tự lên thư viện Maps. Nếu chưa, tải ảnh về, đăng tay trên Maps, rồi bấm “Đã đăng”.',
+        ],
+      }
+    : {
+        actionType: 'manual_guided' as const,
+        whyManual:
+          'Ảnh cần đúng người, đúng không gian thật của bạn — hệ thống chưa tự tải ảnh thay bạn được. Việc này cũng dễ làm trực tiếp trên điện thoại khi bạn đang ở cửa hàng.',
+        steps: [
+          'Mở app Google Maps trên điện thoại, vào hồ sơ doanh nghiệp của bạn.',
+          'Bấm biểu tượng camera / “Thêm ảnh”.',
+          'Chọn đúng loại ảnh theo gợi ý trong mô tả công việc (mặt tiền, không gian trong, sản phẩm, đội ngũ...).',
+          'Đăng — ảnh thường hiện công khai sau vài phút tới vài giờ.',
+        ],
+      },
   review: {
     actionType: 'manual_guided',
     whyManual:

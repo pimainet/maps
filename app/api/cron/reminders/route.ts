@@ -62,7 +62,12 @@ export async function GET(req: Request) {
     if (!isMonday) pendingQuery = pendingQuery.lte('due_date', todayKey)
     const pendingRes = await pendingQuery
     if (pendingRes.error) throw pendingRes.error
-    const workspaceIds = [...new Set((pendingRes.data || []).map((r: any) => r.workspace_id).filter(Boolean))] as string[]
+    const { listGalleryReminderWorkspaceIds } = await import('@/lib/photos/reminders')
+    const galleryWs = await listGalleryReminderWorkspaceIds(admin, today)
+    const workspaceIds = [...new Set([
+      ...(pendingRes.data || []).map((r: any) => r.workspace_id).filter(Boolean),
+      ...galleryWs,
+    ])] as string[]
     if (workspaceIds.length === 0) return NextResponse.json({ ...summary, message: 'Không có việc nào cần nhắc hôm nay.' })
 
     // 2) Ai thuộc các workspace đó

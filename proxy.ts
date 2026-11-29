@@ -38,6 +38,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/api/cron/') ||
     pathname.startsWith('/api/notifications/unsubscribe') ||
     pathname.startsWith('/u/') ||
+    pathname.startsWith('/g/') ||
     pathname.startsWith('/api/photos/') ||
     pathname.startsWith('/api/autopost/') ||
     // Hộp thư review: link duyệt của chủ quán (token) và các API Make gọi (Bearer AUTOPOST_SECRET).

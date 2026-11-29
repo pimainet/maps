@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import { ImagePlus } from 'lucide-react'
 import { Brand } from '@/components/dashboard/brand'
-import { AUTO_POST_ENABLED } from '@/lib/features'
+import { photosLibraryOn } from '@/lib/features'
 
 export default function PublicUploadPage() {
   const params = useParams<{ token: string }>()
@@ -13,7 +13,7 @@ export default function PublicUploadPage() {
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
 
-  if (!AUTO_POST_ENABLED) {
+  if (!photosLibraryOn()) {
     return (
       <div className="auth-page">
         <div className="auth-card">

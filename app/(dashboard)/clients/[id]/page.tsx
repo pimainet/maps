@@ -7,7 +7,7 @@ import { Card } from '@/components/dashboard/shared'
 import { TASK_TYPE_LABEL, PRIORITY_LABEL } from '@/lib/ui-constants'
 import { useToast } from '@/components/dashboard/toast-context'
 import { ClientInfoCard } from '@/components/dashboard/client-info-card'
-import { AUTO_POST_ENABLED, DONE_FOR_YOU_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED } from '@/lib/features'
+import { AUTO_POST_ENABLED, DONE_FOR_YOU_ENABLED, PHOTO_GALLERY_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED, photosLibraryOn } from '@/lib/features'
 
 export default function ClientDetailPage() {
   const router = useRouter()
@@ -116,9 +116,9 @@ export default function ClientDetailPage() {
           <button className="primary-button" onClick={() => router.push(`/clients/${client.id}/plan`)}>
             <Target size={18} /> Kế hoạch 30 ngày
           </button>
-          {AUTO_POST_ENABLED && (
+          {photosLibraryOn() && (
             <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/photos`)}>
-              <ImagePlus size={18} /> Kho ảnh đăng bài
+              <ImagePlus size={18} /> {PHOTO_GALLERY_ENABLED ? 'Kho ảnh Maps' : 'Kho ảnh đăng bài'}
             </button>
           )}
           {REVIEW_INBOX_ENABLED && (

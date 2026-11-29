@@ -23,7 +23,7 @@ async function rows(admin: SupabaseClient, q: Q): Promise<unknown[] | { error: s
 }
 
 export const CLIENT_EXPORT_COLUMNS =
-  'id, created_at, updated_at, name, industry, area, phone, contact_name, brand_voice, website_url, gbp_link, status, notes, place_id, gbp_cid, autopost_enabled, autopost_every_days, autopost_cta, autopost_cta_url, autopost_review_mode'
+  'id, created_at, updated_at, name, industry, area, phone, contact_name, brand_voice, website_url, gbp_link, status, notes, place_id, gbp_cid, autopost_enabled, autopost_every_days, autopost_cta, autopost_cta_url, autopost_review_mode, photo_gallery_per_week'
 
 export async function buildUserExport(
   admin: SupabaseClient,
@@ -75,7 +75,9 @@ export async function buildUserExport(
         tasks: await ws('tasks', 'id, client_id, created_at, title, description, task_type, due_date, status, priority, completed_at', 'created_at'),
         contents: await ws('contents', 'id, client_id, created_at, channel, topic, goal, ai_content, final_content, scheduled_date, published_at, status', 'created_at'),
         client_reviews: await ws('client_reviews', 'client_id, source, author_name, rating, review_text, reviewed_at, owner_reply, draft_reply, final_reply, status, posted_at, first_seen_at', 'first_seen_at'),
-        client_photos: await ws('client_photos', 'client_id, original_filename, mime_type, width, height, ai_description, ai_tags, status, used_count, last_posted_at, created_at', 'created_at'),
+        client_photos: await ws('client_photos', 'client_id, original_filename, mime_type, width, height, ai_description, ai_tags, gbp_category, status, used_count, last_posted_at, created_at', 'created_at'),
+        photo_gallery_batches: await ws('photo_gallery_batches', 'client_id, status, week_start, proposed_at, decided_at, last_published_at, token_expires_at, created_at', 'created_at'),
+        photo_gallery_items: await ws('photo_gallery_items', 'batch_id, photo_id, gbp_category, status, gbp_media_name, published_at, attempts, decided_via, created_at', 'created_at'),
         autopost_queue: await ws('autopost_queue', 'client_id, topic, caption, cta_type, cta_url, scheduled_for, status, approved_at, approved_via, created_at', 'created_at'),
         google_connections: await ws('google_connections', 'client_id, google_account_email, scope, status, created_at, updated_at'),
         rank_keywords: await ws('rank_keywords', 'client_id, keyword, is_primary, active, created_at'),

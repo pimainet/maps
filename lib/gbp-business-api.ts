@@ -170,3 +170,62 @@ export async function createLocalPost(
   const data = await res.json()
   return { name: data.name, searchUrl: data.searchUrl }
 }
+
+/**
+ * Đưa location về dạng v4 `accounts/{a}/locations/{l}` (Business Information
+ * trả `locations/{l}`; Media API / localPosts cần kèm account).
+ */
+export function v4LocationResource(
+  account: string | null | undefined,
+  location: string | null | undefined,
+): string | null {
+  if (!location) return null
+  const loc = location.replace(/^\/+/, '')
+  if (loc.startsWith('accounts/') && loc.includes('/locations/')) return loc
+  const acct = (account || '').replace(/^\/+/, '').replace(/\/+$/, '')
+  if (acct && loc.startsWith('locations/')) return `${acct}/${loc}`
+  if (acct && !loc.includes('/')) return `${acct}/locations/${loc}`
+  return loc
+}
+
+export interface CreateLocationMediaResult {
+  name: string
+}
+
+/**
+ * Đăng 1 ảnh vào thư viện Google Business Profile (không phải bài What's New).
+ * Google tự tải ảnh từ sourceUrl — URL phải truy cập được công khai trong thời gian ngắn.
+ */
+export async function createLocationMedia(
+  locationResource: string,
+  accessToken: string,
+  input: { sourceUrl: string; category: string },
+): Promise<CreateLocationMediaResult> {
+  const res = await fetch(`${MY_BUSINESS_V4_BASE}/${locationResource}/media`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      mediaFormat: 'PHOTO',
+      sourceUrl: input.sourceUrl,
+      locationAssociation: { category: input.category },
+    }),
+  })
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => '')
+    console.error('Google locations.media.create failed:', res.status, body.slice(0, 300))
+    if (res.status === 401 || res.status === 403) {
+      const lower = body.toLowerCase()
+      if (lower.includes('unauth') || lower.includes('token') || res.status === 401) {
+        throw new GbpApiError('Kết nối Google đã hết hiệu lực — cần kết nối lại.', 'token_revoked')
+      }
+    }
+    throw new GbpApiError(`Đăng ảnh lên Google Maps thất bại (mã ${res.status}).`, 'api_error')
+  }
+
+  const data = await res.json()
+  return { name: data.name }
+}

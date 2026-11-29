@@ -39,7 +39,7 @@ Tóm tắt ngắn gọn: 30 ngày này sẽ tập trung giải quyết vấn đ�
 - Việc cần làm:
 
 ### 4. Hoạt động nội dung đề xuất
-- Tần suất đăng bài đề xuất:
+- Tần suất đăng bài đề xuất: 2–3 bài/tuần, tức 8–12 bài trong 30 ngày. Không ít hơn 2 và không nhiều hơn 3 bài một tuần; không dồn hết vào tuần 1.
 - Hướng chủ đề nên tập trung:
 - Việc không nên ưu tiên trong 30 ngày đầu (nếu có):
 
@@ -75,13 +75,16 @@ Thông tin đầu vào:
 
 {{progress_context}}
 
+{{photo_gallery_guidance}}
+
 Yêu cầu:
 - Liệt kê 8–15 việc cụ thể, khả thi, bám sát đúng nội dung lộ trình — không thêm việc không có trong lộ trình.
+- Việc loại "content" (bài đăng Google Business Profile): tạo từ 8 đến 12 việc (2–3 bài/tuần trong 30 ngày). Mỗi bài là 1 task riêng. Không tạo nhiều hơn 12. Chỉ được ít hơn 8 khi lộ trình thật sự không còn chủ đề mới.
 - Phân loại mỗi việc vào đúng 1 trong các task_type sau:
   - "content": việc viết bài đăng Google Business Profile (mỗi bài đăng là 1 task riêng)
   - "description_update": việc VIẾT LẠI/CẬP NHẬT phần "Giới thiệu doanh nghiệp" (mô tả) trên hồ sơ GBP — dùng type này khi việc là viết lại mô tả, KHÔNG dùng "profile_update" cho việc này
   - "profile_update": cập nhật hồ sơ KHÔNG PHẢI mô tả (danh mục, giờ mở cửa, số điện thoại...)
-  - "photo": việc liên quan ảnh
+  - "photo": việc liên quan ảnh (chỉ khi lộ trình yêu cầu gửi/chụp ảnh thủ công trên Maps)
   - "review": việc liên quan đánh giá/review khách hàng
   - "other": việc khác không thuộc các loại trên
 - priority là một trong: "low", "medium", "high" — theo đúng mức ưu tiên nêu trong lộ trình.

@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server'
 import { publicError } from '@/lib/api-error'
 import { requireActiveWorkspaceId } from '@/lib/auth'
 import { getClientById } from '@/lib/db'
-import { autoPostFeatureOn, isUuid } from '@/lib/autopost/secret'
+import { isUuid } from '@/lib/autopost/secret'
+import { photosLibraryOn } from '@/lib/features'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: Request) {
-  if (!autoPostFeatureOn()) {
+  if (!photosLibraryOn()) {
     return NextResponse.json({ error: 'Tính năng kho ảnh đang tắt.' }, { status: 404 })
   }
   try {
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
     const { data, error } = await supabaseAdmin
       .from('client_photos')
       .select(
-        'id, status, original_filename, width, height, geotagged, ai_description, ai_tags, quality_score, reject_reason, used_count, last_posted_at, created_at, storage_path',
+        'id, status, original_filename, width, height, geotagged, ai_description, ai_tags, gbp_category, quality_score, reject_reason, used_count, last_posted_at, created_at, storage_path',
       )
       .eq('client_id', clientId)
       .eq('workspace_id', workspaceId)

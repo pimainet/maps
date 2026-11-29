@@ -49,8 +49,8 @@ export const PROCESSORS: Processor[] = [
     name: 'Google (Places API, Business Profile API, đăng nhập Google)',
     entity: 'Google LLC (Hoa Kỳ)',
     country: 'Hoa Kỳ / toàn cầu',
-    purpose: 'Đọc hồ sơ doanh nghiệp, đăng bài/ trả lời review khi bạn kết nối, đăng nhập bằng Google',
-    data: 'place_id, tên doanh nghiệp, mã truy cập Google (đã mã hoá), email tài khoản Google đã kết nối',
+    purpose: 'Đọc hồ sơ doanh nghiệp; khi bạn kết nối: đăng ảnh lên thư viện Maps, đăng bài, trả lời review, đăng nhập bằng Google',
+    data: 'place_id, tên doanh nghiệp, mã truy cập Google (đã mã hoá), email tài khoản Google đã kết nối, tên tài nguyên ảnh đã đăng (không lưu file ảnh của Google)',
     retention: 'place_id lưu lâu dài; toạ độ từ Places tối đa 30 ngày; nội dung Google khác không lưu lâu',
   },
   {

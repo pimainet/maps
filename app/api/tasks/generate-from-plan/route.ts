@@ -9,6 +9,8 @@ import { getEntitlements, unlockedTaskIds } from '@/lib/billing/server'
 import { checkAiRateLimit, recordAiUsage } from '@/lib/rate-limit'
 import { autoWriteContentBatch } from '@/lib/write-content'
 import { TASK_TYPES, normalizeTaskType } from '@/lib/task-types'
+import { PHOTO_GALLERY_ENABLED } from '@/lib/features'
+import { shapePlanTasks } from '@/lib/photos/plan-tasks'
 import { isValidIsoDate, readJsonObject } from '@/lib/request-body'
 import {
   getClientProgress,
@@ -155,6 +157,9 @@ export async function POST(req: Request) {
         '### Tiến độ đã ghi nhận trong hệ thống\n- Không lấy được tiến độ.'
     }
 
+    const photoGuidance = PHOTO_GALLERY_ENABLED
+      ? 'Kho ảnh Maps đang bật: KHÔNG tạo việc loại "photo". Việc gửi ảnh, duyệt và đăng lên thư viện Google Maps do hệ thống lo (link gửi ảnh + duyệt Zalo). Tập trung các loại việc khác.'
+      : ''
     const prompt = TASKS_FROM_PLAN_PROMPT.replaceAll(
       '{{business_name}}',
       business_name || ''
@@ -164,6 +169,7 @@ export async function POST(req: Request) {
       .replaceAll('{{start_date}}', effectiveStartDate)
       .replaceAll('{{plan_result}}', planText)
       .replaceAll('{{progress_context}}', progress_context)
+      .replaceAll('{{photo_gallery_guidance}}', photoGuidance)
 
     let raw = await askClaude(prompt, { maxTokens: 4096, temperature: 0.2 })
     // Count the paid AI attempt even when the response cannot be parsed. If this
@@ -228,7 +234,9 @@ export async function POST(req: Request) {
       }
     }
 
-    const { kept, skipped } = filterDuplicateTasks(normalized, existingForDedup)
+    const { kept: afterDedup, skipped } = filterDuplicateTasks(normalized, existingForDedup)
+    const shaped = shapePlanTasks(afterDedup, { photoGalleryOn: PHOTO_GALLERY_ENABLED })
+    const kept = shaped.kept
 
     if (kept.length === 0) {
       return NextResponse.json({

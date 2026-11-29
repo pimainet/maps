@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { publicError } from '@/lib/api-error'
 import { requireActiveWorkspaceId } from '@/lib/auth'
-import { autoPostFeatureOn, isUuid } from '@/lib/autopost/secret'
+import { isUuid } from '@/lib/autopost/secret'
+import { photosLibraryOn } from '@/lib/features'
 import { processClientPhoto } from '@/lib/autopost/process-photo'
 
 export const runtime = 'nodejs'
@@ -34,7 +35,7 @@ async function canProcess(photoId: string, token?: string) {
 }
 
 export async function POST(req: Request) {
-  if (!autoPostFeatureOn()) {
+  if (!photosLibraryOn()) {
     return NextResponse.json({ error: 'Tính năng kho ảnh đang tắt.' }, { status: 404 })
   }
   try {

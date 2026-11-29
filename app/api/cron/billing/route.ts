@@ -8,6 +8,8 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { pollSePay, runRenewalReminders, sendAdminDigest, sendPendingReceipts } from '@/lib/billing/reconcile'
 import { PLAN_GRACE_DAYS } from '@/lib/billing/plans'
 import { executeDueDeletions, runRetention } from '@/lib/privacy/server'
+import { purgeExpiredPhotoOriginals } from '@/lib/photos/retention'
+import { runPhotoGalleryCron } from '@/lib/photos/cron'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -52,6 +54,9 @@ export async function GET(req: Request) {
   await step(out, 'admin_digest', () => sendAdminDigest(supabaseAdmin))
   // Bảo vệ dữ liệu cá nhân (gộp vào cron này vì Vercel Hobby giới hạn số cron): xoá tài khoản đã hết thời gian huỷ,
   // rồi dọn dữ liệu quá hạn (gbp_snapshots, tên người viết review, toạ độ Places > 30 ngày...). Xem docs/DATA_PROTECTION.md.
+  // File ảnh gốc > 30 ngày: xoá trên Storage TRƯỚC khi SQL gỡ đường dẫn. Thư viện Maps: đề xuất lô + đăng ảnh đã duyệt.
+  await step(out, 'photo_originals', () => purgeExpiredPhotoOriginals(supabaseAdmin))
+  await step(out, 'photo_gallery', () => runPhotoGalleryCron(supabaseAdmin))
   await step(out, 'privacy_deletions', () => executeDueDeletions(supabaseAdmin))
   await step(out, 'privacy_retention', () => runRetention(supabaseAdmin))
 
