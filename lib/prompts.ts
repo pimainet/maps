@@ -89,6 +89,7 @@ Yêu cầu:
 - title ngắn gọn, hành động rõ ràng (ví dụ: "Đăng bài: 5 dấu hiệu cần lấy cao răng định kỳ"). Với task_type "content", title PHẢI là chủ đề bài viết cụ thể, không viết chung chung như "Đăng bài tuần 1".
 - description giải thích ngắn gọn lý do/nội dung chi tiết của việc đó. Không dùng dấu xuống dòng trong description; viết 1 câu liền.
 - Không tạo việc trùng hoặc gần trùng title với task đã có trong tiến độ hệ thống (mọi status). Không tạo content task trùng chủ đề bài đã chờ duyệt/đã duyệt/đã đăng.
+- Không ghi số điện thoại, hotline, Zalo, 1800/1900 vào title hoặc description của việc (kể cả việc loại content / description_update).
 - Ưu tiên việc còn mở chưa có trong danh sách nếu lộ trình vẫn cần, và việc mới phát sinh từ audit/plan hiện tại.
 
 ĐỊNH DẠNG ĐẦU RA (BẮT BUỘC):
@@ -139,7 +140,6 @@ Thông tin được phép dùng:
 - Chủ đề: {{topic}}
 - Mục tiêu: {{goal}}
 - Giọng văn: {{brand_voice}}
-- Số điện thoại: {{phone}}
 - Địa chỉ / ghi chú thêm: {{extra_info}}
 - Phân tích thị trường:
 {{serp_analysis}}
@@ -152,12 +152,11 @@ Yêu cầu bắt buộc:
 - Giọng văn tự nhiên, đúng yêu cầu.
 
 CẤM TUYỆT ĐỐI:
-- Không bịa số điện thoại.
+- CẤM ghi số điện thoại, hotline, số Zalo, 1800/1900 vào bài — kể cả số thật của doanh nghiệp. CTA chỉ được là "Nhắn tin qua Google" hoặc "Liên hệ trên Google Maps".
 - Không bịa địa chỉ cụ thể.
 - Không bịa ưu đãi, giảm giá, số lượng suất.
 - Không bịa số năm kinh nghiệm, số khách hàng, chứng nhận, giải thưởng.
 - Không bịa dịch vụ hoặc cam kết không có trong thông tin đầu vào.
-- Nếu không có số điện thoại, chỉ CTA kiểu: "Nhắn tin qua Google" hoặc "Liên hệ ngay trên Google Maps".
 - Nếu không có địa chỉ cụ thể, chỉ dùng khu vực chung.
 
 Chỉ trả về nội dung bài viết.
@@ -181,7 +180,7 @@ Yêu cầu trả về:
 - Điểm tổng
 - Điểm mạnh
 - Điểm yếu cần sửa
-- Nếu phát hiện thông tin có dấu hiệu bịa (SĐT, địa chỉ chi tiết, ưu đãi, số liệu không được cung cấp), phải chỉ ra rõ và hạ điểm mục trung thực.
+- Nếu phát hiện số điện thoại (kể cả số thật) hoặc thông tin có dấu hiệu bịa (địa chỉ chi tiết, ưu đãi, số liệu không được cung cấp), phải chỉ ra rõ và hạ điểm mục trung thực.
 - Kết luận theo 1 trong 3 mức:
   - Đạt (điểm tổng ≥ 8.0 và không bịa thông tin)
   - Cần chỉnh sửa nhẹ
@@ -206,16 +205,15 @@ Thông tin được phép dùng:
 - Tên doanh nghiệp: {{business_name}}
 - Ngành: {{industry}}
 - Khu vực: {{area}}
-- Số điện thoại: {{phone}}
 - Địa chỉ / ghi chú thêm: {{extra_info}}
 
 Nhiệm vụ:
 Viết lại thành bản cuối cùng, khắc phục điểm yếu Critic chỉ ra, giữ điểm mạnh, và tuyệt đối không thêm thông tin không có thật.
 
 CẤM TUYỆT ĐỐI:
-- Không bịa số điện thoại, địa chỉ, ưu đãi, số liệu, chứng nhận.
+- CẤM ghi số điện thoại, hotline, số Zalo, 1800/1900 vào bài — kể cả số thật của doanh nghiệp. CTA chỉ được là "Nhắn tin qua Google" hoặc "Liên hệ trên Google Maps".
+- Không bịa địa chỉ, ưu đãi, số liệu, chứng nhận.
 - Không thêm thông tin ngoài dữ liệu được phép dùng.
-- Nếu thiếu SĐT: dùng CTA "Nhắn tin qua Google" hoặc "Liên hệ trên Google Maps".
 - Nếu thiếu địa chỉ chi tiết: chỉ giữ mức khu vực.
 
 Yêu cầu:
@@ -237,7 +235,6 @@ Thông tin:
 - Chủ đề: {{topic}}
 - Mục tiêu: {{goal}}
 - Giọng văn: {{brand_voice}}
-- Số điện thoại: {{phone}}
 - Ghi chú thêm: {{extra_info}}
 
 Trước khi viết, tự suy nghĩ ngắn (KHÔNG in ra phần suy nghĩ): cách đối thủ thường viết về chủ đề này, 1 góc khác biệt, 1 yếu tố địa phương cụ thể (tên đường/phường nếu có trong ghi chú, mùa vụ, thói quen khách hàng khu vực, hoặc đặc thù ngành tại {{area}}).
@@ -252,8 +249,8 @@ Yêu cầu bài viết:
 - Giọng văn đúng yêu cầu, như người địa phương đang nói chuyện với khách gần nhà, không như quảng cáo chung chung.
 
 CẤM:
-- Không bịa SĐT, địa chỉ chi tiết, ưu đãi, số liệu, chứng nhận, năm kinh nghiệm.
-- Không có SĐT → CTA kiểu "Nhắn tin qua Google" / "Liên hệ trên Google Maps".
+- CẤM ghi số điện thoại, hotline, số Zalo, 1800/1900 vào bài — kể cả số thật của doanh nghiệp. CTA chỉ được là "Nhắn tin qua Google" hoặc "Liên hệ trên Google Maps".
+- Không bịa địa chỉ chi tiết, ưu đãi, số liệu, chứng nhận, năm kinh nghiệm.
 - Không có địa chỉ chi tiết → chỉ dùng khu vực chung.
 
 Chỉ trả về nội dung bài viết, không tiêu đề phụ, không giải thích.
@@ -275,7 +272,6 @@ Bài viết:
 
 Thông tin được phép dùng (để kiểm tra bài có bịa gì không):
 - Tên doanh nghiệp: {{business_name}}
-- Số điện thoại: {{phone}}
 - Ghi chú thêm: {{extra_info}}
 
 Chỉ trả về ĐÚNG 1 JSON object, không markdown, không giải thích gì thêm ngoài JSON, đúng format:
@@ -287,7 +283,7 @@ Chỉ trả về ĐÚNG 1 JSON object, không markdown, không giải thích gì
   "note": "<1-2 câu nhận xét ngắn gọn nhất, điều agency nên để ý trước khi duyệt bài>"
 }
 
-honesty_flag = true nếu bài có SĐT, địa chỉ chi tiết, ưu đãi, số liệu, chứng nhận, năm kinh nghiệm... KHÔNG có trong phần "Thông tin được phép dùng" ở trên.
+honesty_flag = true nếu bài có bất kỳ số điện thoại / hotline / số Zalo / 1800 / 1900 nào (kể cả số thật), hoặc có địa chỉ chi tiết, ưu đãi, số liệu, chứng nhận, năm kinh nghiệm... KHÔNG có trong phần "Thông tin được phép dùng" ở trên.
 `
 
 /** Viết phần "Giới thiệu doanh nghiệp" (mô tả) trên hồ sơ GBP — KHÁC bài
@@ -304,7 +300,7 @@ KHÁC VỚI BÀI ĐĂNG: đây là mô tả TĨNH, hiển thị lâu dài trên 
 
 QUY TẮC BẮT BUỘC CỦA GOOGLE:
 - Tối đa khoảng 750 ký tự (bắt buộc — đếm kỹ, không được vượt).
-- Không chèn link, không viết SĐT/địa chỉ trong mô tả (những trường đó đã có ở mục riêng trên hồ sơ).
+- Không chèn link, không viết số điện thoại / hotline / Zalo / 1800 / 1900 / địa chỉ trong mô tả (những trường đó đã có ở mục riêng trên hồ sơ).
 - Không dùng ký tự đặc biệt trang trí, không viết hoa toàn bộ.
 
 NỘI DUNG NÊN CÓ: doanh nghiệp là ai, phục vụ ai, thế mạnh/khác biệt thật sự (dựa trên dữ liệu được cung cấp, KHÔNG bịa), và 1 câu mời tự nhiên (không phải CTA quảng cáo).
@@ -335,11 +331,11 @@ Thông tin được phép dùng:
 - Tên: {{business_name}}
 - Ngành: {{industry}}
 - Khu vực: {{area}}
-- SĐT: {{phone}}
 - Ghi chú: {{extra_info}}
 
 Nhiệm vụ:
 - Giữ ý chính; làm mượt câu; CTA rõ; độ dài 150–280 từ.
-- Xóa mọi chi tiết có vẻ bịa (SĐT/địa chỉ/ưu đãi/số liệu không có trong thông tin được phép).
+- CẤM ghi số điện thoại, hotline, số Zalo, 1800/1900 vào bài — kể cả số thật của doanh nghiệp. CTA chỉ được là "Nhắn tin qua Google" hoặc "Liên hệ trên Google Maps".
+- Xóa mọi số điện thoại nếu bản nháp còn sót, và mọi chi tiết có vẻ bịa (địa chỉ/ưu đãi/số liệu không có trong thông tin được phép).
 - Chỉ trả về bài hoàn chỉnh, không giải thích.
 `

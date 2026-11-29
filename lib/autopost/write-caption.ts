@@ -1,5 +1,5 @@
 import { askClaude } from '@/lib/claude'
-import { assertCaptionSafe, isCaptionTooSimilar } from '@/lib/autopost/caption'
+import { assertCaptionSafe, isCaptionTooSimilar, stripPhoneNumbers } from '@/lib/autopost/caption'
 
 export type CaptionContext = {
   name: string
@@ -55,7 +55,7 @@ export async function generateCaption(ctx: CaptionContext): Promise<string> {
       note = 'Bản trước quá giống caption cũ. Đổi cách mở bài và lời kêu gọi, giữ đúng nội dung ảnh.'
       continue
     }
-    return text
+    return stripPhoneNumbers(text)
   }
-  return last
+  return stripPhoneNumbers(last)
 }

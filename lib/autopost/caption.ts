@@ -25,13 +25,8 @@ export function normalizeCaption(input: string | null | undefined): string {
     .trim()
 }
 
-/** SĐT Việt Nam: +84 / 84 / 0, rồi 9–10 số (khoảng trắng hoặc dấu chấm/gạch xen giữa). */
-const PHONE_RE =
-  /(?:\+?84|0)[\s.\-]*[1-9](?:[\s.\-]*\d){8,9}\b|\b\d{10,11}\b/
-
-export function hasPhoneNumber(text: string): boolean {
-  return PHONE_RE.test(text)
-}
+import { hasPhoneNumber, stripPhoneNumbers } from '@/lib/content-phone'
+export { hasPhoneNumber, stripPhoneNumbers }
 
 /** Trigram similarity gần với pg_trgm (đủ để kiểm tra ngưỡng, không cần khớp tuyệt đối từng số). */
 export function trigramSimilarity(a: string, b: string): number {

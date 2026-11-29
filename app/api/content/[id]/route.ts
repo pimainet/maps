@@ -10,6 +10,7 @@ import {
 } from '@/lib/db'
 import { requireActiveWorkspaceId } from '@/lib/auth'
 import { autoWriteContentBatch } from '@/lib/write-content'
+import { hasPhoneNumber, PHONE_REJECT_MESSAGE, stripPhoneNumbers } from '@/lib/content-phone'
 
 export const maxDuration = 300
 export const runtime = 'nodejs'
@@ -70,6 +71,11 @@ export async function PATCH(
 
     let updatedStatus = null
     const hasFinalContent = typeof body.final_content === 'string'
+
+    if (hasFinalContent && hasPhoneNumber(body.final_content)) {
+      return NextResponse.json({ error: PHONE_REJECT_MESSAGE }, { status: 400 })
+    }
+
     let existingContent: any = null
     let latestHistory: any = null
     if (body.status !== undefined) {
@@ -120,7 +126,7 @@ export async function PATCH(
         ai_version: latestHistory?.ai_version ?? '',
         human_edited_version: hasFinalContent
           ? body.final_content
-          : latestHistory?.human_edited_version || latestHistory?.ai_version || '',
+          : stripPhoneNumbers(latestHistory?.human_edited_version || latestHistory?.ai_version || ''),
         edit_note: note,
         workspace_id: workspaceId,
       })

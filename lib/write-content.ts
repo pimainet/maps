@@ -15,6 +15,7 @@ import {
 import { titlesSimilar } from '@/lib/client-memory'
 import { pickUnwrittenContentTasks } from '@/lib/content-selection'
 import { WRITER_COMPACT_PROMPT, REFINE_LIGHT_PROMPT, CRITIC_COMPACT_PROMPT, DESCRIPTION_WRITER_PROMPT } from '@/lib/prompts'
+import { stripPhoneNumbers } from '@/lib/content-phone'
 import { checkAiRateLimit, recordAiUsage } from '@/lib/rate-limit'
 
 type ClientInfo = {
@@ -100,8 +101,8 @@ async function runAiPipeline(
     .replaceAll('{{topic}}', topic || '')
     .replaceAll('{{goal}}', goal || '')
     .replaceAll('{{brand_voice}}', info?.brand_voice || 'chuyên nghiệp, gần gũi')
-    .replaceAll('{{phone}}', info?.phone || '')
-    .replaceAll('{{extra_info}}', info?.notes || '')
+    .replaceAll('{{phone}}', '')
+    .replaceAll('{{extra_info}}', stripPhoneNumbers(info?.notes || ''))
 
   const ai_content = await askClaude(writerPrompt, {
     maxTokens: 1200,
@@ -115,8 +116,8 @@ async function runAiPipeline(
     .replaceAll('{{business_name}}', info?.name || '')
     .replaceAll('{{industry}}', info?.industry || '')
     .replaceAll('{{area}}', info?.area || '')
-    .replaceAll('{{phone}}', info?.phone || '')
-    .replaceAll('{{extra_info}}', info?.notes || '')
+    .replaceAll('{{phone}}', '')
+    .replaceAll('{{extra_info}}', stripPhoneNumbers(info?.notes || ''))
 
   const final_content = await askClaude(refinePrompt, {
     maxTokens: 1200,
@@ -133,8 +134,8 @@ async function runAiPipeline(
   try {
     const criticPrompt = CRITIC_COMPACT_PROMPT.replaceAll('{{final_content}}', final_content)
       .replaceAll('{{business_name}}', info?.name || '')
-      .replaceAll('{{phone}}', info?.phone || '')
-      .replaceAll('{{extra_info}}', info?.notes || '')
+      .replaceAll('{{phone}}', '')
+      .replaceAll('{{extra_info}}', stripPhoneNumbers(info?.notes || ''))
     const rawCritic = await askClaude(criticPrompt, { maxTokens: 400, temperature: 0.2 })
     critic_feedback = formatCriticFeedback(rawCritic)
   } catch (e: any) {
@@ -146,9 +147,9 @@ async function runAiPipeline(
 
   return {
     serp_analysis: '',
-    ai_content,
+    ai_content: stripPhoneNumbers(ai_content),
     critic_feedback,
-    final_content,
+    final_content: stripPhoneNumbers(final_content),
   }
 }
 
@@ -171,8 +172,8 @@ async function runDescriptionPipeline(
     .replaceAll('{{industry}}', info?.industry || '')
     .replaceAll('{{area}}', info?.area || '')
     .replaceAll('{{brand_voice}}', info?.brand_voice || 'chuyên nghiệp, gần gũi')
-    .replaceAll('{{current_description}}', currentDescription || '(chưa có)')
-    .replaceAll('{{extra_info}}', info?.notes || '')
+    .replaceAll('{{current_description}}', stripPhoneNumbers(currentDescription || '') || '(chưa có)')
+    .replaceAll('{{extra_info}}', stripPhoneNumbers(info?.notes || ''))
 
   const final_content = await askClaude(writerPrompt, { maxTokens: 500, temperature: 0.5 })
 
@@ -182,8 +183,8 @@ async function runDescriptionPipeline(
   try {
     const criticPrompt = CRITIC_COMPACT_PROMPT.replaceAll('{{final_content}}', final_content)
       .replaceAll('{{business_name}}', info?.name || '')
-      .replaceAll('{{phone}}', info?.phone || '')
-      .replaceAll('{{extra_info}}', info?.notes || '')
+      .replaceAll('{{phone}}', '')
+      .replaceAll('{{extra_info}}', stripPhoneNumbers(info?.notes || ''))
     const rawCritic = await askClaude(criticPrompt, { maxTokens: 400, temperature: 0.2 })
     critic_feedback = formatCriticFeedback(rawCritic)
   } catch (e: any) {
@@ -193,9 +194,9 @@ async function runDescriptionPipeline(
 
   return {
     serp_analysis: '',
-    ai_content: final_content,
+    ai_content: stripPhoneNumbers(final_content),
     critic_feedback,
-    final_content,
+    final_content: stripPhoneNumbers(final_content),
   }
 }
 

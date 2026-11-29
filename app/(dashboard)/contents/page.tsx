@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowUpRight, Loader2, Sparkles } from 'lucide-react'
 import { Badge, Card } from '@/components/dashboard/shared'
+import { combineContentsAndIdeaTasks } from '@/lib/contents-list'
 import { useToast } from '@/components/dashboard/toast-context'
 
 export default function ContentsPage() {
@@ -54,41 +55,17 @@ export default function ContentsPage() {
     return map
   }, [clients])
 
-  // Ghép: mỗi task loại "content" đã có bài viết (contents.task_id) thì
-  // hiển thị bài viết thật; task nào chưa có bài viết thì hiển thị như
-  // 1 "ý tưởng" chưa viết, cho phép bấm "Viết bài bằng AI".
-  const combined = useMemo(() => {
-    const contentByTaskId: Record<string, any> = {}
-    contentItems.forEach((c) => {
-      if (c.task_id) contentByTaskId[c.task_id] = c
-    })
-
-    const fromTasks = contentTasks.map((t) => {
-      const linked = contentByTaskId[t.id]
-      if (linked) return linked
-      return {
-        id: `task-${t.id}`,
-        task_id: t.id,
-        client_id: t.client_id,
-        topic: t.title,
-        goal: t.description,
-        status: 'idea',
-        created_at: t.created_at,
-        isTaskOnly: true,
-        isDescription: t.task_type === 'description_update',
-      }
-    })
-
-    // Nội dung ad-hoc (không gắn task) vẫn hiển thị bình thường
-    const adhoc = contentItems.filter((c) => !c.task_id)
-
-    return [...fromTasks, ...adhoc].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-  }, [contentItems, contentTasks])
+  // Bài viết lấy từ /api/content (cùng nguồn với số trên trang chủ và menu).
+  // Việc chưa có bài chỉ hiện ở tab Ý tưởng, và chỉ những việc /api/tasks còn mở (gói miễn phí).
+  const combined = useMemo(
+    () => combineContentsAndIdeaTasks(contentItems, contentTasks),
+    [contentItems, contentTasks],
+  )
 
   const pending = combined.filter((c) => filter === 'all' || c.status === filter)
 
   async function handleWriteContent(item: any) {
-    const client = clientMap[item.client_id]
+    const client = item.client_id ? clientMap[item.client_id] : undefined
     if (!client) {
       showToast('Không tìm thấy doanh nghiệp của ý tưởng này')
       return
@@ -178,7 +155,7 @@ export default function ContentsPage() {
                       {c.isDescription && <span className="type-label" style={{ marginLeft: 8 }}>Mô tả hồ sơ</span>}
                       {c.goal && <small>{c.goal}</small>}
                     </td>
-                    <td className="muted-cell">{clientMap[c.client_id]?.name || '—'}</td>
+                    <td className="muted-cell">{(c.client_id && clientMap[c.client_id]?.name) || '—'}</td>
                     <td>
                       <Badge status={c.status || 'drafted'} />
                     </td>

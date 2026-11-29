@@ -9,6 +9,7 @@ import { isActionName } from '@/lib/reviews/lifecycle'
 import { applyReviewAction } from '@/lib/reviews/actions'
 import { REVIEW_COLUMNS } from '@/lib/reviews/server'
 import { agencyError, isDoneForYouWorkspace, logAgencyAction, staffGuard } from '@/lib/agency/server'
+import { hasPhoneNumber, PHONE_REJECT_MESSAGE } from '@/lib/content-phone'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
       if (kind === 'post_approve') {
         const caption = body.caption == null ? null : String(body.caption)
         if (caption != null && caption.length > 1500) return err('Caption quá dài (tối đa 1500 ký tự).', 400)
+        if (caption != null && hasPhoneNumber(caption)) return err(PHONE_REJECT_MESSAGE, 400, 'phone')
         const { data, error } = await admin.rpc('agency_approve_autopost', { p_queue_id: q.id, p_caption: caption, p_by: actor })
         if (error) throw error
         const r: any = data

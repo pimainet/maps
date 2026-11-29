@@ -12,6 +12,7 @@ import {
 } from '@/lib/db'
 import { getTaskGuidance } from '@/lib/task-action'
 import { getValidAccessToken, createLocalPost, GbpApiError } from '@/lib/gbp-business-api'
+import { stripPhoneNumbers } from '@/lib/content-phone'
 
 export const maxDuration = 60
 export const runtime = 'nodejs'
@@ -74,7 +75,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const history = await getLatestContentHistory(content.id, workspaceId)
-    const textToPost: string | undefined = history?.human_edited_version || history?.ai_version
+    const textToPost: string | undefined = stripPhoneNumbers(history?.human_edited_version || history?.ai_version || '') || undefined
     if (!textToPost) {
       return NextResponse.json({ error: 'Không tìm thấy nội dung bản nháp để đăng.' }, { status: 409 })
     }
