@@ -7,6 +7,7 @@
 // (workspace, audit, chu kỳ...). Chỉ hiện những điều khiển thực sự hoạt động.
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { InfoTip } from '@/components/ui/info-tip'
 import { usePathname, useRouter } from 'next/navigation'
 import { ChevronsUpDown, ClipboardCheck, CreditCard, FileText, House, ListChecks, LogOut, Menu, Plus, Settings, Sparkles, Store, X } from 'lucide-react'
 import { ToastProvider } from './toast-context'
@@ -39,37 +40,27 @@ type CurrentUser = {
 type PageInfo = { title: string; subtitle: string }
 
 function pageInfo(pathname: string, clientName: string): PageInfo {
-  if (pathname.startsWith('/clients/new'))
-    return { title: 'Thêm doanh nghiệp', subtitle: 'Vài thông tin cơ bản là đủ để bắt đầu.' }
+  // Tiêu đề ngắn; câu giải thích nằm sau nút "?" cạnh tiêu đề, không chiếm chỗ trên màn hình.
+  if (pathname.startsWith('/clients/new')) return { title: 'Thêm doanh nghiệp', subtitle: 'Vài thông tin cơ bản là đủ để bắt đầu.' }
   if (pathname.startsWith('/clients/')) {
-    if (pathname.includes('/audit'))
-      return { title: 'Kiểm tra hồ sơ Google', subtitle: 'Xem hồ sơ của bạn đang mạnh ở đâu và cần sửa gì.' }
-    if (pathname.includes('/plan'))
-      return { title: 'Kế hoạch 30 ngày', subtitle: 'Từng bước để khách tìm thấy bạn nhiều hơn trên Google Maps.' }
-    if (pathname.endsWith('/owner'))
-      return { title: 'Báo cáo chủ quán', subtitle: 'Khách tìm thấy bạn ra sao, việc đã làm và việc cần bạn duyệt.' }
-    if (pathname.includes('/monthly-report'))
-      return { title: 'Báo cáo hằng tháng', subtitle: 'Thứ hạng trên bản đồ và những việc đã làm trong tháng.' }
-    if (pathname.includes('/report'))
-      return { title: 'Kết quả', subtitle: 'So sánh trước và sau để thấy kế hoạch có hiệu quả không.' }
-    if (pathname.includes('/photos'))
-      return { title: 'Kho ảnh', subtitle: 'Gửi ảnh thật của quán, duyệt rồi đăng lên thư viện Google Maps.' }
-    return { title: clientName || 'Doanh nghiệp', subtitle: 'Tình hình và những việc cần làm của doanh nghiệp này.' }
+    if (pathname.includes('/audit')) return { title: 'Kiểm tra hồ sơ', subtitle: 'Hồ sơ Google của quán đang mạnh ở đâu và cần sửa gì.' }
+    if (pathname.includes('/plan')) return { title: 'Kế hoạch 30 ngày', subtitle: 'Từng bước để khách tìm thấy quán nhiều hơn trên Google Maps.' }
+    if (pathname.endsWith('/owner')) return { title: 'Báo cáo chủ quán', subtitle: '' }
+    if (pathname.includes('/monthly-report')) return { title: 'Báo cáo tháng', subtitle: 'Thứ hạng trên bản đồ và việc đã làm trong tháng.' }
+    if (pathname.includes('/report')) return { title: 'Kết quả', subtitle: 'So sánh trước và sau để thấy kế hoạch có hiệu quả không.' }
+    if (pathname.includes('/photos')) return { title: 'Kho ảnh', subtitle: '' }
+    if (pathname.includes('/reviews')) return { title: 'Đánh giá', subtitle: '' }
+    if (pathname.includes('/rank')) return { title: 'Thứ hạng', subtitle: '' }
+    return { title: clientName || 'Doanh nghiệp', subtitle: '' }
   }
-  if (pathname.startsWith('/clients'))
-    return { title: 'Doanh nghiệp', subtitle: 'Chọn một doanh nghiệp để xem việc cần làm và kế hoạch.' }
-  if (pathname.startsWith('/tasks'))
-    return { title: 'Việc cần làm', subtitle: 'Làm từng việc một. Bấm “Xem hướng dẫn” để được chỉ từng bước.' }
-  if (pathname.startsWith('/contents'))
-    return { title: 'Bài viết', subtitle: 'Đọc, chỉnh sửa và duyệt bài trước khi đăng lên Google.' }
-  if (pathname.startsWith('/workspaces/new'))
-    return { title: 'Tạo không gian làm việc', subtitle: '' }
-  if (pathname.startsWith('/workspaces'))
-    return { title: 'Không gian làm việc', subtitle: 'Chuyển giữa các không gian làm việc của bạn.' }
-  if (pathname.startsWith('/agency'))
-    return { title: 'Công việc Làm hộ', subtitle: 'Duyệt bài, phản hồi review, việc hồ sơ và báo cáo tháng cho khách gói Làm hộ.' }
-  if (pathname.startsWith('/settings'))
-    return { title: 'Cài đặt', subtitle: 'Thông tin tài khoản và những người cùng sử dụng.' }
+  if (pathname.startsWith('/clients')) return { title: 'Doanh nghiệp', subtitle: '' }
+  if (pathname.startsWith('/tasks')) return { title: 'Việc cần làm', subtitle: 'Làm từng việc một. Bấm “Hướng dẫn” để được chỉ từng bước.' }
+  if (pathname.startsWith('/contents')) return { title: 'Bài viết', subtitle: 'Đọc, sửa và duyệt bài trước khi đăng lên Google.' }
+  if (pathname.startsWith('/workspaces/new')) return { title: 'Tạo không gian làm việc', subtitle: '' }
+  if (pathname.startsWith('/workspaces')) return { title: 'Không gian làm việc', subtitle: '' }
+  if (pathname.startsWith('/agency')) return { title: 'Làm hộ', subtitle: 'Duyệt bài, trả lời đánh giá, việc hồ sơ và báo cáo tháng cho khách gói Làm hộ.' }
+  if (pathname.startsWith('/billing')) return { title: 'Gói dịch vụ', subtitle: '' }
+  if (pathname.startsWith('/settings')) return { title: 'Cài đặt', subtitle: '' }
   return { title: 'Trang chủ', subtitle: '' }
 }
 
@@ -249,11 +240,13 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         </header>
 
         <div className="content">
-          {!isHome && !pathname.endsWith('/owner') && (
+          {!isHome && !pathname.endsWith('/owner') && !/^\/clients\/(?!new$)[^/]+$/.test(pathname) && (
             <div className="page-heading">
               <div>
-                <h1>{title}</h1>
-                {subtitle && <p className="subheading">{subtitle}</p>}
+                <h1>
+                  {title}
+                  {subtitle && <InfoTip label="Trang này để làm gì">{subtitle}</InfoTip>}
+                </h1>
               </div>
               {isClients && canAddMore !== false && (
                 <Link href="/clients/new" className="primary-button">

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Lock } from 'lucide-react'
 import type { AuditResult } from '@/lib/audit-types'
 import { Card } from '@/components/dashboard/shared'
+import { InfoTip } from '@/components/ui/info-tip'
 
 /**
  * Thay số điểm/nhóm điểm lấy từ việc đọc chữ (audit v1) bằng số do engine v2 tính sẵn.
@@ -184,8 +185,10 @@ export function AuditResultView({
       <Card>
         <div className="section-head">
           <div>
-            <h2>Việc cần làm ngay (7–14 ngày)</h2>
-            <p>Đủ để chốt hướng — chưa phải toàn bộ lộ trình</p>
+            <h2>
+              Việc cần làm ngay (7–14 ngày)
+              <InfoTip>Đủ để chốt hướng — chưa phải toàn bộ lộ trình</InfoTip>
+            </h2>
           </div>
         </div>
         <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, lineHeight: 1.55 }}>
@@ -255,8 +258,10 @@ export function AuditResultView({
 function PartTitle({ id, title, note }: { id: string; title: string; note: string }) {
   return (
     <div id={id} className="part-title">
-      <h2>{title}</h2>
-      <p>{note}</p>
+      <h2>
+        {title}
+        <InfoTip>{note}</InfoTip>
+      </h2>
     </div>
   )
 }

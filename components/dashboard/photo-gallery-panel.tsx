@@ -5,6 +5,7 @@ import { Copy, Download, Link2, RefreshCw } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
 import { GBP_CATEGORY_LABEL, GBP_MEDIA_CATEGORIES, type GbpMediaCategory } from '@/lib/photos/categories'
+import { InfoTip } from '@/components/ui/info-tip'
 
 type Item = {
   id: string
@@ -128,20 +129,29 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
     <Card>
       <div className="section-head">
         <div>
-          <h2>Ảnh đăng lên Google Maps</h2>
-          <p>
-            Mỗi tuần đề xuất {data.per_week} ảnh từ kho. Chủ quán duyệt qua link dán vào Zalo (không cần Zalo OA).
-            {data.auto_publish
-              ? ' Ảnh đã duyệt sẽ được đăng thẳng lên thư viện Google Maps.'
-              : ' Chưa kết nối Google — sau khi duyệt, tải ảnh về và đăng tay trên Maps, rồi bấm “Đã đăng”.'}{' '}
-            Tuần này còn {data.remaining}/{data.per_week} suất ({data.ready_count} ảnh sẵn sàng trong kho).
-          </p>
+          <h2>
+            Đăng lên Google Maps
+            <InfoTip>
+              Mỗi tuần đề xuất {data.per_week} ảnh từ kho. Chủ quán duyệt qua link dán vào Zalo (không cần Zalo OA).
+              {data.auto_publish
+                ? ' Ảnh đã duyệt sẽ được đăng thẳng lên thư viện Google Maps.'
+                : ' Chưa kết nối Google — sau khi duyệt, tải ảnh về và đăng tay trên Maps, rồi bấm “Đã đăng”.'}
+            </InfoTip>
+          </h2>
+          <div className="home-stats" style={{ marginTop: 10 }}>
+            <span className="home-stat">
+              Tuần này còn <b>{data.remaining}/{data.per_week}</b>
+            </span>
+            <span className="home-stat">
+              <b>{data.ready_count}</b> ảnh sẵn sàng
+            </span>
+          </div>
         </div>
       </div>
 
       {data.library_low ? (
         <p className="empty-note" style={{ marginTop: 12 }}>
-          Kho ảnh sắp hết. Gửi thêm ảnh qua link bên trên hoặc tải từ máy.
+          Kho ảnh sắp hết.
         </p>
       ) : null}
 
@@ -158,7 +168,7 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
             onBlur={() => {
               if (perWeek !== data.per_week) post({ action: 'set_per_week', per_week: perWeek }).catch((e) => showToast(e.message))
             }}
-            style={{ width: 64, padding: '6px 8px', borderRadius: 8, border: '1px solid #d1d5db' }}
+            style={{ width: 64 }}
           />
         </label>
         <button type="button" className="secondary-button" disabled={busy} onClick={() => post({ action: 'propose' }).then((j) => showToast(j.created ? 'Đã tạo lô ảnh mới' : 'Chưa có lô mới (có thể đang chờ duyệt hoặc hết suất tuần)')).catch((e) => showToast(e.message))}>
@@ -185,8 +195,12 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
           </button>
         ) : null}
         {!data.google_connected ? (
-          <a className="secondary-button" href={`/api/google-connect/start?client_id=${clientId}`}>
-            Kết nối Google để đăng tự động
+          <a
+            className="secondary-button"
+            href={`/api/google-connect/start?client_id=${clientId}`}
+            title="Để app đăng ảnh lên Maps giúp quán, khỏi phải đăng tay"
+          >
+            Kết nối Google
           </a>
         ) : null}
       </div>
@@ -203,7 +217,7 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
         </p>
       ) : (
         <p className="empty-note" style={{ marginTop: 16 }}>
-          Chưa có lô chờ duyệt. Bấm “Đề xuất lô tuần này” khi kho đã có ảnh sẵn sàng.
+          Chưa có lô chờ duyệt.
         </p>
       )}
 
@@ -216,7 +230,7 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
       ) : null}
 
       {!data.auto_publish && toPublish.length > 0 ? (
-        <div style={{ marginTop: 12, background: '#fff7ed', padding: 12, borderRadius: 8 }}>
+        <div style={{ marginTop: 12, background: 'var(--warning-soft)', padding: 12, borderRadius: 8 }}>
           <p style={{ margin: '0 0 8px', fontWeight: 600 }}>Đăng tay trên Google Maps</p>
           <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
             <li>Tải từng ảnh bên dưới.</li>
@@ -246,7 +260,7 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
                     showToast(err.message),
                   )
                 }
-                style={{ width: '100%', marginTop: 4, padding: 6, borderRadius: 8, border: '1px solid #d1d5db' }}
+                style={{ width: '100%', marginTop: 4, padding: 6, borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--background)', color: 'inherit' }}
               >
                 {GBP_MEDIA_CATEGORIES.map((c) => (
                   <option key={c} value={c}>

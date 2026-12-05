@@ -1,6 +1,6 @@
 'use client'
 
-// Việc cần làm: mỗi việc là một thẻ. Bấm "Xem hướng dẫn" để được chỉ từng bước,
+// Việc cần làm: mỗi việc là một thẻ. Bấm "Hướng dẫn" để được chỉ từng bước,
 // tick từng bước khi làm (nhớ trên trình duyệt), xong thì bấm "Tôi đã làm xong".
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -10,6 +10,7 @@ import { TASK_TYPE_LABEL } from '@/lib/ui-constants'
 import { AUTO_POST_ENABLED } from '@/lib/features'
 import { useToast } from '@/components/dashboard/toast-context'
 import { completionMessage, summarizeProgress } from '@/lib/progress'
+import { EmptyState, InfoTip } from '@/components/ui/info-tip'
 
 // Khớp đúng lib/task-action.ts (server) — chỉ dùng để quyết hiện nút nào,
 // không tự ý thêm/bớt loại ở đây để tránh lệch với logic thật phía server.
@@ -231,11 +232,11 @@ export default function TasksPage() {
 
   const emptyText =
     items.length === 0
-      ? 'Chưa có việc nào. Mở một doanh nghiệp, vào Kế hoạch 30 ngày và bấm “Tạo danh sách việc”.'
+      ? 'Chưa có việc. Tạo kế hoạch 30 ngày để có việc đầu tiên.'
       : tab === 'pending'
-        ? 'Bạn đã làm xong mọi việc. Việc mới sẽ xuất hiện ở đây.'
+        ? 'Xong hết việc rồi.'
         : tab === 'done'
-          ? 'Chưa có việc nào hoàn thành.'
+          ? 'Chưa có việc nào xong.'
           : 'Không có việc nào.'
 
   return (
@@ -245,13 +246,13 @@ export default function TasksPage() {
           <div className="progress-strip-text">
             <strong>
               Đã xong {progress.done}/{progress.total} việc
+              <InfoTip>
+                {progress.nextMilestone
+                  ? `Còn ${progress.nextMilestone.remaining} việc nữa là đạt ${progress.nextMilestone.target}%.`
+                  : 'Đã hoàn thành toàn bộ kế hoạch.'}
+              </InfoTip>
             </strong>
-            <span>
-              {progress.nextMilestone
-                ? `Còn ${progress.nextMilestone.remaining} việc nữa là đạt ${progress.nextMilestone.target}%.`
-                : 'Bạn đã hoàn thành toàn bộ kế hoạch.'}
-            </span>
-            {progress.doneThisWeek ? <span>Tuần này bạn đã xong {progress.doneThisWeek} việc.</span> : null}
+            {progress.doneThisWeek ? <span>Tuần này: {progress.doneThisWeek} việc</span> : null}
           </div>
           <div
             className="progress"
@@ -305,7 +306,20 @@ export default function TasksPage() {
         </div>
       )}
 
-      {!loading && !error && filtered.length === 0 && <div className="panel empty-note">{emptyText}</div>}
+      {!loading && !error && filtered.length === 0 && (
+        <div className="panel">
+          <EmptyState
+            text={emptyText}
+            action={
+              items.length === 0 ? (
+                <Link href="/clients" className="primary-button">
+                  Chọn doanh nghiệp
+                </Link>
+              ) : undefined
+            }
+          />
+        </div>
+      )}
 
       {!loading && filtered.length > 0 && (
         <div className="task-list">
@@ -343,7 +357,11 @@ export default function TasksPage() {
                       {due && <span className={`chip-due ${due.late ? 'late' : ''}`}>{due.label}</span>}
                     </div>
                     <h3>{t.title}</h3>
-                    {t.description && <p className="task-desc">{t.description}</p>}
+                    {t.description && (
+                      <p className="task-desc" title={t.description}>
+                        {t.description}
+                      </p>
+                    )}
                   </div>
 
                   {!isDone && (
@@ -361,7 +379,7 @@ export default function TasksPage() {
                           aria-controls={panelId}
                         >
                           {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                          {isExpanded ? 'Thu gọn' : 'Xem hướng dẫn'}
+                          {isExpanded ? 'Thu gọn' : 'Hướng dẫn'}
                         </button>
                       )}
                     </div>

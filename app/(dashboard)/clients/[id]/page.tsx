@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { ArrowUpRight, BarChart3, ClipboardCheck, FileText, ImagePlus, MapPinned, MessageSquareReply, Sparkles, Target } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { TASK_TYPE_LABEL, PRIORITY_LABEL } from '@/lib/ui-constants'
+import { EmptyState, SectionTitle } from '@/components/ui/info-tip'
 import { useToast } from '@/components/dashboard/toast-context'
 import { ClientInfoCard } from '@/components/dashboard/client-info-card'
 import { AUTO_POST_ENABLED, DONE_FOR_YOU_ENABLED, OWNER_VIEW_ENABLED, PHOTO_GALLERY_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED, photosLibraryOn } from '@/lib/features'
@@ -97,71 +98,84 @@ export default function ClientDetailPage() {
   return (
     <>
       <Card className="client-action-hero">
-        <div className="client-hero-title">
-          <div className="client-avatar hero bg-primary">{initials}</div>
-          <div>
-            <div className="title-line">
-              <h2>{client.name}</h2>
+        <div className="client-hero-row">
+          <div className="client-hero-title">
+            <div className="client-avatar hero bg-primary">{initials}</div>
+            <div>
+              <div className="title-line">
+                <h1 className="client-hero-name">{client.name}</h1>
+              </div>
+              <p>{[client.industry, client.area].filter(Boolean).join(', ') || 'Chưa có ngành nghề và khu vực'}</p>
             </div>
-            <p>{[client.industry, client.area].filter(Boolean).join(', ') || 'Chưa có ngành nghề và khu vực'}</p>
           </div>
-        </div>
-        <div className="hero-actions">
-          {OWNER_VIEW_ENABLED && (
-            <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/owner`)}>
-              <Sparkles size={18} /> Xem báo cáo chủ quán
-            </button>
-          )}
-          <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/audit`)}>
-            <ClipboardCheck size={18} /> Kiểm tra hồ sơ
-          </button>
-          <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/report`)}>
-            <BarChart3 size={18} /> Xem kết quả
-          </button>
           <button className="primary-button" onClick={() => router.push(`/clients/${client.id}/plan`)}>
             <Target size={18} /> Kế hoạch 30 ngày
           </button>
+        </div>
+        <nav className="module-grid" aria-label="Công cụ cho doanh nghiệp này">
+          {OWNER_VIEW_ENABLED && (
+            <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/owner`)}>
+              <Sparkles size={18} /> <span>Báo cáo chủ quán</span>
+            </button>
+          )}
+          <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/audit`)}>
+            <ClipboardCheck size={18} /> <span>Kiểm tra hồ sơ</span>
+          </button>
+          <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/report`)}>
+            <BarChart3 size={18} /> <span>Kết quả</span>
+          </button>
           {photosLibraryOn() && (
-            <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/photos`)}>
-              <ImagePlus size={18} /> {PHOTO_GALLERY_ENABLED ? 'Kho ảnh Maps' : 'Kho ảnh đăng bài'}
+            <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/photos`)}>
+              <ImagePlus size={18} /> <span>Kho ảnh</span>
             </button>
           )}
           {REVIEW_INBOX_ENABLED && (
-            <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/reviews`)}>
-              <MessageSquareReply size={18} /> Hộp thư review
-            </button>
-          )}
-          {managed && (
-            <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/monthly-report`)}>
-              <BarChart3 size={18} /> Báo cáo hằng tháng
+            <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/reviews`)}>
+              <MessageSquareReply size={18} /> <span>Đánh giá</span>
             </button>
           )}
           {RANK_GRID_ENABLED && (
-            <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/rank`)}>
-              <MapPinned size={18} /> Lưới thứ hạng
+            <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/rank`)}>
+              <MapPinned size={18} /> <span>Thứ hạng</span>
             </button>
           )}
-        </div>
+          {managed && (
+            <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/monthly-report`)}>
+              <BarChart3 size={18} /> <span>Báo cáo tháng</span>
+            </button>
+          )}
+          <button className="module-tile" onClick={() => router.push('/contents')}>
+            <FileText size={18} /> <span>Bài viết</span>
+          </button>
+        </nav>
       </Card>
 
-      <div className="action-grid">
-        <Card className="next-action-card">
-          <div className="section-head">
-            <div>
-              <h2>Việc đang chờ</h2>
-              <p>Những việc bạn cần làm cho doanh nghiệp này.</p>
-            </div>
-            <span className="action-count">
-              {pendingTasks.length}
-              <small>còn lại</small>
-            </span>
-          </div>
+      <Card className="next-action-card">
+        <SectionTitle
+          title={
+            <>
+              Việc đang chờ <span className="count-chip">{pendingTasks.length}</span>
+            </>
+          }
+          action={
+            pendingTasks.length > 0 ? (
+              <button className="text-button" onClick={() => router.push('/tasks')}>
+                Tất cả việc <ArrowUpRight size={15} />
+              </button>
+            ) : undefined
+          }
+        />
+        {pendingTasks.length === 0 ? (
+          <EmptyState
+            text="Không còn việc chờ."
+            action={
+              <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/plan`)}>
+                Mở kế hoạch
+              </button>
+            }
+          />
+        ) : (
           <div className="task-checklist">
-            {pendingTasks.length === 0 && (
-              <div style={{ padding: 16, textAlign: 'center', color: 'var(--muted-foreground)' }}>
-                Không còn việc nào đang chờ. Vào Kế hoạch 30 ngày để tạo thêm việc mới.
-              </div>
-            )}
             {pendingTasks.slice(0, 5).map((task) => (
               <div className="check-task" key={task.id}>
                 <button
@@ -173,10 +187,11 @@ export default function ClientDetailPage() {
                 />
                 <button className="task-open" onClick={() => router.push('/tasks')}>
                   <span className="task-text">
-                    <strong>{task.title}</strong>
-                    <small>
-                      {TASK_TYPE_LABEL[task.task_type] || task.task_type}, ưu tiên {(PRIORITY_LABEL[task.priority] || task.priority || '').toLowerCase()}
-                      {task.due_date ? `, hạn ${new Date(`${String(task.due_date).slice(0, 10)}T00:00:00`).toLocaleDateString('vi-VN')}` : ''}
+                    <strong className="line-1">{task.title}</strong>
+                    <small title={`Ưu tiên ${(PRIORITY_LABEL[task.priority] || task.priority || '').toLowerCase()}`}>
+                      {task.priority === 'high' && <span className="queue-dot high inline" aria-label="Ưu tiên cao" />}
+                      {TASK_TYPE_LABEL[task.task_type] || task.task_type}
+                      {task.due_date ? ` · Hạn ${new Date(`${String(task.due_date).slice(0, 10)}T00:00:00`).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}` : ''}
                     </small>
                   </span>
                   <ArrowUpRight size={16} style={{ color: 'var(--faint)' }} />
@@ -184,29 +199,8 @@ export default function ClientDetailPage() {
               </div>
             ))}
           </div>
-          <button className="primary-button full" onClick={() => router.push('/tasks')}>
-            <ClipboardCheck size={18} /> Xem tất cả việc
-          </button>
-        </Card>
-
-        <Card className="quick-actions-card">
-          <div className="section-head">
-            <div>
-              <h2>Lối tắt</h2>
-            </div>
-          </div>
-          <div className="quick-actions">
-            <button onClick={() => router.push('/contents')}>
-              <FileText size={18} />
-              <span>
-                <strong>Duyệt bài viết</strong>
-                <small>Xem những bài đang chờ bạn</small>
-              </span>
-              <ArrowUpRight size={15} />
-            </button>
-          </div>
-        </Card>
-      </div>
+        )}
+      </Card>
 
       <ClientInfoCard client={client} onSaved={setClient} />
     </>

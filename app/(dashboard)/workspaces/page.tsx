@@ -6,6 +6,7 @@ import { ArrowUpRight, Plus } from 'lucide-react'
 import { Badge, Card } from '@/components/dashboard/shared'
 import { ROLE_LABEL } from '@/lib/ui-constants'
 import { useToast } from '@/components/dashboard/toast-context'
+import { InfoTip } from '@/components/ui/info-tip'
 
 export default function WorkspacesPage() {
   const router = useRouter()
@@ -59,8 +60,10 @@ export default function WorkspacesPage() {
     <Card>
       <div className="section-head">
         <div>
-          <h2>Không gian làm việc của bạn</h2>
-          <p>Bấm vào một không gian để chuyển sang làm việc trong đó.</p>
+          <h2>
+            Không gian làm việc của bạn
+            <InfoTip>Bấm vào một không gian để chuyển sang làm việc trong đó.</InfoTip>
+          </h2>
         </div>
         <button className="primary-button" onClick={() => router.push('/workspaces/new')}>
           <Plus size={18} /> Tạo không gian mới

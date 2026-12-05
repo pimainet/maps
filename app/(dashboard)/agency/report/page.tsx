@@ -8,6 +8,7 @@ import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
 import { ReportView } from '@/components/agency/report-view'
 import { addMonths, periodLabel, type MonthlyReport } from '@/lib/agency/report'
+import { InfoTip } from '@/components/ui/info-tip'
 
 function Inner() {
   const sp = useSearchParams()
@@ -46,7 +47,7 @@ function Inner() {
     <>
       <Card>
         <div className="section-head">
-          <div><h2>Báo cáo tháng{data ? ` · ${data.client.name}` : ''}</h2><p>Xem lại số liệu rồi bấm “Gửi cho khách”: khách chỉ thấy bản đã gửi.</p></div>
+          <div><h2>Báo cáo tháng{data ? ` · ${data.client.name}` : ''}<InfoTip>Xem lại số liệu rồi bấm “Gửi cho khách”: khách chỉ thấy bản đã gửi.</InfoTip></h2></div>
           <Link href="/agency" className="secondary-button">← Hàng đợi</Link>
         </div>
         {period && (

@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { Check, FileText, Sparkles } from 'lucide-react'
 import { Badge, Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
+import { Details, InfoTip } from '@/components/ui/info-tip'
 
 export default function ContentDetailPage() {
   const { showToast } = useToast()
@@ -98,8 +99,10 @@ export default function ContentDetailPage() {
           <Card className="critic-card">
             <div className="section-head">
               <div>
-                <h2>Nhận xét về bài viết</h2>
-                <p>Kiểm tra chất lượng trước khi đăng</p>
+                <h2>
+                  Nhận xét về bài viết
+                  <InfoTip>Kiểm tra chất lượng trước khi đăng</InfoTip>
+                </h2>
               </div>
             </div>
             <div className="prose">{content.critic_feedback}</div>
@@ -110,8 +113,10 @@ export default function ContentDetailPage() {
           <Card>
             <div className="section-head">
               <div>
-                <h2>Vì sao bài viết theo hướng này</h2>
-                <p>Phân tích AI làm trước khi viết</p>
+                <h2>
+                  Vì sao bài viết theo hướng này
+                  <InfoTip>Phân tích AI làm trước khi viết</InfoTip>
+                </h2>
               </div>
               <Sparkles size={18} />
             </div>
@@ -123,8 +128,10 @@ export default function ContentDetailPage() {
           <Card>
             <div className="section-head">
               <div>
-                <h2>Bản nháp đầu tiên</h2>
-                <p>Bản AI viết, chưa chỉnh sửa</p>
+                <h2>
+                  Bản nháp đầu tiên
+                  <InfoTip>Bản AI viết, chưa chỉnh sửa</InfoTip>
+                </h2>
               </div>
             </div>
             <div className="draft-box">{content.ai_content}</div>
@@ -134,27 +141,22 @@ export default function ContentDetailPage() {
         <Card>
           <div className="section-head">
             <div>
-              <h2>Bản cuối</h2>
-              <p>Chỉnh sửa nội dung trước khi duyệt</p>
+              <h2>
+                Bản cuối
+              </h2>
             </div>
           </div>
           <textarea className="final-editor" value={finalText} onChange={(e) => setFinalText(e.target.value)} />
           {isDescription && (
             <p className={`char-count ${finalText.length > 750 ? 'over' : ''}`}>
-              {finalText.length}/750 ký tự (giới hạn của Google cho phần Giới thiệu doanh nghiệp)
+              {finalText.length}/750 ký tự
             </p>
           )}
-          <div className="how-to">
-            {isDescription ? (
-              <>
-                <strong>Cách cập nhật lên Google:</strong> bấm “Copy mô tả”, mở hồ sơ Google của đúng cơ sở, vào mục “Giới thiệu doanh nghiệp”, dán đè lên mô tả cũ rồi lưu. Sau đó quay lại đây và bấm “Đã cập nhật trên Google”.
-              </>
-            ) : (
-              <>
-                <strong>Cách đăng lên Google:</strong> bấm “Copy bài”, mở hồ sơ Google của đúng cơ sở, chọn “Thêm bản cập nhật”, dán bài rồi đăng. Sau đó quay lại đây và bấm “Đã đăng trên Google”.
-              </>
-            )}
-          </div>
+          <Details summary={isDescription ? 'Cách cập nhật lên Google' : 'Cách đăng lên Google'}>
+            {isDescription
+              ? 'Bấm “Copy mô tả”, mở hồ sơ Google của đúng cơ sở, vào mục “Giới thiệu doanh nghiệp”, dán đè lên mô tả cũ rồi lưu. Sau đó quay lại đây và bấm “Đã cập nhật trên Google”.'
+              : 'Bấm “Copy bài”, mở hồ sơ Google của đúng cơ sở, chọn “Thêm bản cập nhật”, dán bài rồi đăng. Sau đó quay lại đây và bấm “Đã đăng trên Google”.'}
+          </Details>
           <div className="editor-actions">
             <button
               className="secondary-button"

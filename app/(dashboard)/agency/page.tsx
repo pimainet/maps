@@ -9,6 +9,7 @@ import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
 import { periodLabel } from '@/lib/agency/report'
 import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
+import { InfoTip } from '@/components/ui/info-tip'
 
 const vnd = (n: number | null | undefined) => `${Number(n || 0).toLocaleString('vi-VN')}đ`
 const day = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—')
@@ -162,7 +163,7 @@ function QueueTab() {
   return (
     <>
       <Card>
-        <div className="section-head"><div><h2>Việc đang chờ</h2><p>Bạn duyệt thay khách. Bài duyệt xong sẽ đăng ở lượt 9:00 và 19:00; phản hồi review duyệt xong tự đăng qua Make (nếu chưa nối thì bấm “Đã dán tay”).</p></div></div>
+        <div className="section-head"><div><h2>Việc đang chờ<InfoTip>Bạn duyệt thay khách. Bài duyệt xong sẽ đăng ở lượt 9:00 và 19:00; phản hồi review duyệt xong tự đăng qua Make (nếu chưa nối thì bấm “Đã dán tay”).</InfoTip></h2></div></div>
         <div>
           <Chip tone={t.posts ? 'warn' : undefined}>{t.posts} bài chờ duyệt</Chip>
           <Chip tone={t.reviews ? 'warn' : undefined}>{t.reviews} review chờ xử lý{t.urgentReviews ? ` (${t.urgentReviews} khẩn)` : ''}</Chip>
@@ -234,7 +235,7 @@ function LeadsTab() {
   return (
     <>
       <Card>
-        <div className="section-head"><div><h2>Yêu cầu tư vấn</h2><p>Liên hệ khách → chốt → “Tạo đơn”: hệ thống sinh mã chuyển khoản (LGOS…) và tự kích hoạt gói khi tiền về. Có thể tạo đơn thêm cho workspace bất kỳ ở tab “Tạo đơn”.</p></div></div>
+        <div className="section-head"><div><h2>Yêu cầu tư vấn<InfoTip>Liên hệ khách → chốt → “Tạo đơn”: hệ thống sinh mã chuyển khoản (LGOS…) và tự kích hoạt gói khi tiền về. Có thể tạo đơn thêm cho workspace bất kỳ ở tab “Tạo đơn”.</InfoTip></h2></div></div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className={view === 'open' ? 'primary-button' : 'secondary-button'} onClick={() => setView('open')}>Đang mở</button>
           <button className={view === 'all' ? 'primary-button' : 'secondary-button'} onClick={() => setView('all')}>Tất cả</button>
@@ -326,7 +327,7 @@ function OrdersTab() {
   return (
     <>
       <Card>
-        <div className="section-head"><div><h2>Tạo đơn Làm hộ</h2><p>Đơn tự kích hoạt khi tiền về đúng mã chuyển khoản; cũng có thể kích hoạt tay ở <Link href="/billing/admin">Đối soát</Link>. Bỏ trống số tiền = giá niêm yết ({vnd(2_490_000)} × số tháng).</p></div></div>
+        <div className="section-head"><div><h2>Tạo đơn Làm hộ<InfoTip>Đơn tự kích hoạt khi tiền về đúng mã chuyển khoản; cũng có thể kích hoạt tay ở <Link href="/billing/admin">Đối soát</Link>. Bỏ trống số tiền = giá niêm yết ({vnd(2_490_000)} × số tháng).</InfoTip></h2></div></div>
         {!data.bank_ready && <div className="alert alert-error" style={{ marginBottom: 10 }}>Chưa cấu hình tài khoản nhận tiền (BILLING_BANK_ID / BILLING_ACCOUNT_NO / BILLING_ACCOUNT_NAME).</div>}
         <div style={{ display: 'grid', gap: 10, maxWidth: 520 }}>
           <input placeholder="Tìm workspace…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm workspace" />

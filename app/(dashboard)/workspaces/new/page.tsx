@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { BriefcaseBusiness, Check } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
+import { InfoTip } from '@/components/ui/info-tip'
 
 export default function NewWorkspacePage() {
   const router = useRouter()
@@ -44,8 +45,10 @@ export default function NewWorkspacePage() {
           <BriefcaseBusiness size={21} />
         </div>
         <div>
-          <h2>Tạo không gian làm việc</h2>
-          <p>Đây là nơi chứa doanh nghiệp, kế hoạch và bài viết của bạn và đội ngũ. Bạn sẽ là chủ sở hữu.</p>
+          <h2>
+            Tạo không gian làm việc
+            <InfoTip>Đây là nơi chứa doanh nghiệp, kế hoạch và bài viết của bạn và đội ngũ. Bạn sẽ là chủ sở hữu.</InfoTip>
+          </h2>
         </div>
       </div>
 

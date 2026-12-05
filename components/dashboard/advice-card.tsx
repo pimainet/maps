@@ -5,6 +5,7 @@ import { Check, Copy } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
 import { CATEGORY_SHARE_THRESHOLD, DESCRIPTION_MAX, type AuditAdvice } from '@/lib/audit-engine/advice'
+import { InfoTip } from '@/components/ui/info-tip'
 
 /**
  * Thẻ tư vấn đặt đầu bản audit. Mọi con số đều đếm từ dữ liệu thật (các quán top cùng truy vấn, đánh giá của khách),
@@ -69,8 +70,10 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
       <Card className="ad-card ad-wide">
         <header className="ad-head">
           <div>
-            <h2 className="ad-title">Lĩnh vực chính</h2>
-            <p className="ad-sub">Yếu tố ảnh hưởng nhất tới việc Google đưa quán cho khách nào</p>
+            <h2 className="ad-title" style={{ display: 'flex', alignItems: 'center' }}>
+              Lĩnh vực chính
+              <InfoTip>Yếu tố ảnh hưởng nhất tới việc Google đưa quán cho khách nào.</InfoTip>
+            </h2>
           </div>
           <span className={`ad-chip ad-${v.tone}`}>{v.label}</span>
         </header>

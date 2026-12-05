@@ -3,6 +3,7 @@
 // Hiển thị báo cáo tháng (dùng cho khách ở /clients/[id]/monthly-report và nhân viên ở /agency/report).
 import { Card } from '@/components/dashboard/shared'
 import { deltaText, type KeywordRow, type MonthlyReport } from '@/lib/agency/report'
+import { InfoTip } from '@/components/ui/info-tip'
 
 const pct = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(n)}%`)
 const TREND: Record<KeywordRow['trend'], { label: string; color: string }> = {
@@ -21,8 +22,10 @@ export function ReportView({ report }: { report: MonthlyReport }) {
       <Card>
         <div className="section-head">
           <div>
-            <h2>Báo cáo {report.periodLabel} · {report.clientName}</h2>
-            <p>Tóm tắt những gì đã làm và vị trí của bạn trên Google Maps.</p>
+            <h2>
+              Báo cáo {report.periodLabel} · {report.clientName}
+              <InfoTip>Tóm tắt những gì đã làm và vị trí của bạn trên Google Maps.</InfoTip>
+            </h2>
           </div>
         </div>
         <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7, fontSize: 14.5 }}>
@@ -31,7 +34,7 @@ export function ReportView({ report }: { report: MonthlyReport }) {
       </Card>
 
       <Card>
-        <div className="section-head"><div><h2>Thứ hạng trên bản đồ</h2><p>“Top 3” là tỉ lệ điểm trên bản đồ mà doanh nghiệp bạn nằm trong 3 kết quả đầu. Càng cao càng tốt.</p></div></div>
+        <div className="section-head"><div><h2>Thứ hạng trên bản đồ<InfoTip>“Top 3” là tỉ lệ điểm trên bản đồ mà doanh nghiệp bạn nằm trong 3 kết quả đầu. Càng cao càng tốt.</InfoTip></h2></div></div>
         {!r ? (
           <div className="empty-note">Chưa có dữ liệu thứ hạng cho kỳ này.</div>
         ) : (

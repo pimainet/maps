@@ -6,6 +6,8 @@ import { ArrowUpRight, Loader2, Sparkles } from 'lucide-react'
 import { Badge, Card } from '@/components/dashboard/shared'
 import { combineContentsAndIdeaTasks } from '@/lib/contents-list'
 import { useToast } from '@/components/dashboard/toast-context'
+import Link from 'next/link'
+import { EmptyState } from '@/components/ui/info-tip'
 
 export default function ContentsPage() {
   const router = useRouter()
@@ -100,26 +102,23 @@ export default function ContentsPage() {
 
   return (
     <>
-      <div className="approval-summary">
-        <div>
-          <h2>{loading ? 'Đang tải…' : `${pending.length} bài viết${filter === 'waiting_approval' ? ' đang chờ duyệt' : ''}`}</h2>
-          <p>Đọc, chỉnh sửa và duyệt từng bài trước khi đăng lên Google.</p>
-        </div>
-      </div>
-
       <Card>
         <div className="approval-tabs">
           <button className={filter === 'idea' ? 'active' : ''} onClick={() => setFilter('idea')}>
             Ý tưởng
+            {filter === 'idea' && !loading ? <span className="count-chip">{pending.length}</span> : null}
           </button>
           <button className={filter === 'waiting_approval' ? 'active' : ''} onClick={() => setFilter('waiting_approval')}>
             Chờ duyệt
+            {filter === 'waiting_approval' && !loading ? <span className="count-chip">{pending.length}</span> : null}
           </button>
           <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>
             Tất cả
+            {filter === 'all' && !loading ? <span className="count-chip">{pending.length}</span> : null}
           </button>
           <button className={filter === 'approved' ? 'active' : ''} onClick={() => setFilter('approved')}>
             Đã duyệt
+            {filter === 'approved' && !loading ? <span className="count-chip">{pending.length}</span> : null}
           </button>
         </div>
 
@@ -128,11 +127,16 @@ export default function ContentsPage() {
         {error && <div style={{ padding: 20, color: 'var(--danger)' }}>{error}</div>}
 
         {!loading && !error && pending.length === 0 && (
-          <div className="empty-note">
-            {filter === 'idea'
-              ? 'Chưa có ý tưởng nào. Mở một doanh nghiệp, vào Kế hoạch 30 ngày và bấm “Tạo danh sách việc”.'
-              : 'Chưa có bài viết nào ở trạng thái này.'}
-          </div>
+          <EmptyState
+            text={filter === 'idea' ? 'Chưa có ý tưởng. Tạo kế hoạch 30 ngày để có ý tưởng bài.' : 'Không có bài nào ở đây.'}
+            action={
+              filter === 'idea' ? (
+                <Link href="/clients" className="secondary-button">
+                  Chọn doanh nghiệp
+                </Link>
+              ) : undefined
+            }
+          />
         )}
 
         {!loading && pending.length > 0 && (

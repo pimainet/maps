@@ -8,6 +8,7 @@ import { Card } from '@/components/dashboard/shared'
 import { ReportView } from '@/components/agency/report-view'
 import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
 import { periodLabel, type MonthlyReport } from '@/lib/agency/report'
+import { InfoTip } from '@/components/ui/info-tip'
 
 type Data = { client: { id: string; name: string }; periods: { period: string; sent_at: string }[]; selected: { period: string; sent_at: string; report: MonthlyReport } | null }
 
@@ -38,7 +39,7 @@ export default function MonthlyReportPage() {
     <>
       <Card>
         <div className="section-head">
-          <div><h2>Báo cáo hằng tháng</h2><p>Báo cáo được đội ngũ của chúng tôi gửi đầu mỗi tháng (gói Làm hộ).</p></div>
+          <div><h2>Báo cáo hằng tháng<InfoTip>Báo cáo được đội ngũ của chúng tôi gửi đầu mỗi tháng (gói Làm hộ).</InfoTip></h2></div>
           <Link href={`/clients/${id}`} className="secondary-button">← Doanh nghiệp</Link>
         </div>
         {data.periods.length > 0 && (

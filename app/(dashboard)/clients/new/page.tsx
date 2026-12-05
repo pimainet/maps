@@ -6,6 +6,7 @@ import { Check, Users } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
 import { PlacePicker } from '@/components/dashboard/place-picker'
+import { InfoTip } from '@/components/ui/info-tip'
 
 export default function NewClientPage() {
   const router = useRouter()
@@ -71,8 +72,10 @@ export default function NewClientPage() {
           <Users size={21} />
         </div>
         <div>
-          <h2>Thông tin doanh nghiệp</h2>
-          <p>Vài thông tin cơ bản để viết bài và lập kế hoạch đúng với doanh nghiệp của bạn.</p>
+          <h2>
+            Thông tin doanh nghiệp
+            <InfoTip>Vài thông tin cơ bản để viết bài và lập kế hoạch đúng với doanh nghiệp của bạn.</InfoTip>
+          </h2>
         </div>
       </div>
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { EmptyState, InfoTip, SectionTitle } from '@/components/ui/info-tip'
 import { Copy, ImagePlus, Link2, RefreshCw } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
@@ -193,19 +194,22 @@ export default function ClientPhotosPage() {
       <Card>
         <div className="section-head">
           <div>
-            <h2>{PHOTO_GALLERY_ENABLED ? 'Kho ảnh' : 'Kho ảnh đăng bài'}</h2>
-            <p>
-              Gửi ảnh thật của quán (món, không gian, mặt tiền). Hệ thống chuẩn hoá và gắn vị trí nội bộ.
-              {PHOTO_GALLERY_ENABLED ? ' Ảnh sẵn sàng sẽ được chọn vào lô duyệt rồi đăng lên thư viện Google Maps.' : ' Ảnh chưa dùng sẽ được chọn khi đăng bài.'}{' '}
-              {readyCount} ảnh đang sẵn sàng.
-            </p>
+            <h2>
+              Ảnh sẵn sàng
+              <span className="count-chip">{readyCount}</span>
+              <InfoTip>
+                Gửi ảnh thật của quán (món, không gian, mặt tiền). Hệ thống chuẩn hoá và gắn vị trí nội bộ.
+                {PHOTO_GALLERY_ENABLED ? ' Ảnh sẵn sàng sẽ được chọn vào lô duyệt rồi đăng lên thư viện Google Maps.' : ' Ảnh chưa dùng sẽ được chọn khi đăng bài.'}{' '}
+                {readyCount} ảnh đang sẵn sàng.
+              </InfoTip>
+            </h2>
           </div>
-          <Link href={`/clients/${clientId}`} className="secondary-button">
+          <Link href={`/clients/${clientId}`} className="text-button">
             Về doanh nghiệp
           </Link>
         </div>
 
-        <div className="hero-actions" style={{ marginTop: 16, flexWrap: 'wrap' }}>
+        <div className="hero-actions" style={{ flexWrap: 'wrap' }}>
           <label className="primary-button" style={{ cursor: busy ? 'not-allowed' : 'pointer' }}>
             <ImagePlus size={18} />
             {busy ? 'Đang gửi…' : 'Chọn ảnh từ máy'}
@@ -225,12 +229,13 @@ export default function ClientPhotosPage() {
         {progress ? <p className="empty-note">{progress}</p> : null}
 
         <div style={{ marginTop: 20 }}>
-          <h3 style={{ fontSize: 15, marginBottom: 8 }}>Link gửi ảnh (điện thoại, không cần đăng nhập)</h3>
-          <p className="empty-note" style={{ marginBottom: 8 }}>
-            Gửi link này cho nhân viên hoặc thợ chụp. Họ chỉ tải ảnh lên được cho doanh nghiệp này.
-          </p>
+          <SectionTitle
+            as="h3"
+            title="Link gửi ảnh"
+            info="Gửi link này cho nhân viên hoặc thợ chụp. Mở bằng điện thoại, không cần đăng nhập, và chỉ tải ảnh lên được cho doanh nghiệp này."
+          />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <input readOnly value={link} style={{ flex: 1, minWidth: 200, padding: "8px 10px", borderRadius: 8, border: "1px solid #d1d5db" }} />
+            <input readOnly value={link} placeholder="Chưa có link" aria-label="Link gửi ảnh" style={{ flex: 1, minWidth: 200 }} />
             <button type="button" className="secondary-button" onClick={copyLink} disabled={!link}>
               <Copy size={16} /> Sao chép
             </button>
@@ -242,9 +247,9 @@ export default function ClientPhotosPage() {
       </Card>
 
       <Card>
-        <h2>Ảnh đã gửi</h2>
+        <SectionTitle title="Ảnh đã gửi" />
         {photos.length === 0 ? (
-          <div className="empty-note">Chưa có ảnh nào. Hãy chọn ảnh hoặc gửi link cho nhân viên.</div>
+          <EmptyState text="Chưa có ảnh nào." />
         ) : (
           <ul className="photo-grid">
             {photos.map((p) => (
@@ -272,7 +277,7 @@ export default function ClientPhotosPage() {
                         const json = await res.json()
                         if (!res.ok) showToast(json.error || 'Không đổi được danh mục')
                       }}
-                      style={{ width: '100%', marginTop: 4, padding: 6, borderRadius: 8, border: '1px solid #d1d5db' }}
+                      style={{ width: '100%', marginTop: 4, padding: 6, borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--background)', color: 'inherit' }}
                     >
                       {GBP_MEDIA_CATEGORIES.map((c) => (
                         <option key={c} value={c}>{GBP_CATEGORY_LABEL[c]}</option>

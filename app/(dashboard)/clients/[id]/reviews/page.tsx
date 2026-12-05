@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { EmptyState, InfoTip, SectionTitle } from '@/components/ui/info-tip'
 import { Check, Copy, ExternalLink, Link2, MessageSquareReply, RefreshCw, Sparkles, Star, Undo2, X } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
@@ -60,9 +61,9 @@ const STATUS_LABEL: Record<string, string> = {
 }
 const FREQ_LABEL: Record<string, string> = { none: 'không tự kiểm tra', weekly: 'kiểm tra hàng tuần', daily: 'kiểm tra hàng ngày' }
 const URGENCY: Record<string, { label: string; color: string }> = {
-  high: { label: 'Khẩn', color: '#b91c1c' },
-  normal: { label: 'Bình thường', color: '#92400e' },
-  low: { label: 'Thấp', color: '#166534' },
+  high: { label: 'Khẩn', color: 'var(--danger)' },
+  normal: { label: 'Bình thường', color: 'var(--warning)' },
+  low: { label: 'Thấp', color: 'var(--success)' },
 }
 
 const fmt = (s: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '')
@@ -71,7 +72,7 @@ function Stars({ n }: { n: number }) {
   return (
     <span aria-label={`${n} sao`} style={{ display: 'inline-flex', gap: 1 }}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} size={14} fill={i <= n ? '#f59e0b' : 'none'} color={i <= n ? '#f59e0b' : '#d1d5db'} />
+        <Star key={i} size={14} fill={i <= n ? '#f59e0b' : 'none'} color={i <= n ? '#f59e0b' : 'rgb(154 163 194 / 0.35)'} />
       ))}
     </span>
   )
@@ -206,51 +207,61 @@ export default function ClientReviewsPage() {
       <Card>
         <div className="section-head">
           <div>
-            <h2>Hộp thư review</h2>
-            <p>
-              {openCount} review cần xử lý{data.urgent_open ? `, ${data.urgent_open} khẩn` : ''}. Gói hiện tại: {FREQ_LABEL[ent.frequency] || ent.frequency}
-              {ent.autoDraft ? ', tự soạn nháp' : ''}. Đã dùng {data.drafts_used}/{ent.monthlyDrafts} lượt soạn nháp AI tháng này.
-            </p>
-            {data.state?.last_checked_at ? (
-              <p className="empty-note">
-                Lần kiểm tra gần nhất: {fmt(data.state.last_checked_at)} ({data.state.last_source || 'không rõ nguồn'})
-                {data.state.gbp_synced_at ? ` · đồng bộ Google Business: ${fmt(data.state.gbp_synced_at)}` : ''}
-              </p>
-            ) : null}
+            <h2>
+              Hộp thư
+              <InfoTip>
+                Gói hiện tại: {FREQ_LABEL[ent.frequency] || ent.frequency}
+                {ent.autoDraft ? ', tự soạn nháp' : ''}. Đã dùng {data.drafts_used}/{ent.monthlyDrafts} lượt soạn nháp AI tháng này.
+                {data.state?.last_checked_at
+                  ? ` Lần kiểm tra gần nhất: ${fmt(data.state.last_checked_at)} (${data.state.last_source || 'không rõ nguồn'})${data.state.gbp_synced_at ? ` · đồng bộ Google: ${fmt(data.state.gbp_synced_at)}` : ''}.`
+                  : ''}{' '}
+                {autoPost
+                  ? 'Phản hồi đã duyệt sẽ được đăng lên Google tự động (thường trong ngày); Google có thể kiểm duyệt vài phút đến vài giờ.'
+                  : 'Phản hồi đã duyệt: bấm "Sao chép" rồi dán vào ô trả lời trên Google Maps, sau đó bấm "Đã dán".'}
+              </InfoTip>
+            </h2>
+            <div className="home-stats" style={{ marginTop: 10 }}>
+              <span className="home-stat">
+                <b>{openCount}</b> cần xử lý
+              </span>
+              {data.urgent_open ? (
+                <span className="home-stat warn">
+                  <b>{data.urgent_open}</b> khẩn
+                </span>
+              ) : null}
+              <span className="home-stat">
+                AI <b>{data.drafts_used}/{ent.monthlyDrafts}</b>
+              </span>
+            </div>
             {data.state?.last_error ? <p className="empty-note error">Lỗi lần trước: {data.state.last_error}</p> : null}
           </div>
-          <Link href={`/clients/${clientId}`} className="secondary-button">
+          <Link href={`/clients/${clientId}`} className="text-button">
             Về doanh nghiệp
           </Link>
         </div>
 
         <div className="hero-actions" style={{ marginTop: 12, flexWrap: 'wrap' }}>
           <button className="secondary-button" disabled={!!busy} onClick={() => refresh(false)}>
-            <RefreshCw size={16} /> {busy === 'import' ? 'Đang cập nhật…' : 'Lấy review từ lần kiểm tra hồ sơ'}
+            <RefreshCw size={16} /> {busy === 'import' ? 'Đang cập nhật…' : 'Lấy từ lần kiểm tra'}
           </button>
           {ent.manualChecksPerMonth > 0 ? (
             <button className="primary-button" disabled={!!busy || data.manual_checks_used >= ent.manualChecksPerMonth} onClick={() => refresh(true)}>
-              <RefreshCw size={16} /> {busy === 'fetch' ? 'Đang kiểm tra…' : `Kiểm tra review ngay (còn ${Math.max(0, ent.manualChecksPerMonth - data.manual_checks_used)} lần)`}
+              <RefreshCw size={16} /> {busy === 'fetch' ? 'Đang kiểm tra…' : `Kiểm tra ngay · còn ${Math.max(0, ent.manualChecksPerMonth - data.manual_checks_used)}`}
             </button>
           ) : null}
           {data.maps_link ? (
             <a className="secondary-button" href={data.maps_link} target="_blank" rel="noreferrer">
-              <ExternalLink size={16} /> Mở hồ sơ Google Maps
+              <ExternalLink size={16} /> Mở Google Maps
             </a>
           ) : null}
         </div>
 
-        <p className="empty-note" style={{ marginTop: 12 }}>
-          {autoPost
-            ? 'Phản hồi đã duyệt sẽ được đăng lên Google tự động qua Make (thường trong ngày). Google có thể kiểm duyệt phản hồi vài phút đến vài giờ.'
-            : 'Phản hồi đã duyệt: bấm "Sao chép" rồi dán vào ô trả lời review trên Google Maps / Google Business Profile, sau đó bấm "Đã dán".'}
-        </p>
 
         {ent.ownerLink ? (
           <div style={{ marginTop: 12 }}>
-            <h3 style={{ fontSize: 15, marginBottom: 6 }}>Link duyệt cho chủ quán (không cần đăng nhập)</h3>
+            <SectionTitle as="h3" title="Link duyệt cho chủ quán" info="Chủ quán mở link để duyệt câu trả lời, không cần đăng nhập." />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <input readOnly value={ownerLink} placeholder="Chưa tạo link" style={{ flex: 1, minWidth: 200, padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db' }} />
+              <input readOnly value={ownerLink} placeholder="Chưa tạo link" style={{ flex: 1, minWidth: 200 }} />
               <button className="secondary-button" disabled={!!busy} onClick={() => getOwnerLink(false)}>
                 <Copy size={16} /> {ownerLink ? 'Sao chép' : 'Tạo link'}
               </button>
@@ -266,20 +277,19 @@ export default function ClientReviewsPage() {
 
       <Card>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-          {(['open', 'done', 'all'] as const).map((v) => (
-            <button key={v} className={view === v ? 'primary-button' : 'secondary-button'} onClick={() => setView(v)}>
-              {v === 'open' ? 'Cần xử lý' : v === 'done' ? 'Đã xong' : 'Tất cả'}
-            </button>
-          ))}
+          <div className="seg" role="tablist" aria-label="Lọc đánh giá">
+            {(['open', 'done', 'all'] as const).map((v) => (
+              <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'active' : ''} onClick={() => setView(v)}>
+                {v === 'open' ? 'Cần xử lý' : v === 'done' ? 'Đã xong' : 'Tất cả'}
+              </button>
+            ))}
+          </div>
           <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto', fontSize: 14 }}>
             <input type="checkbox" checked={onlyUrgent} onChange={(e) => setOnlyUrgent(e.target.checked)} /> Chỉ review khẩn
           </label>
         </div>
         {list.length === 0 ? (
-          <div className="empty-note">
-            {view === 'open' ? 'Không có review nào cần xử lý.' : 'Chưa có review.'} Review được lấy từ lần "Kiểm tra hồ sơ" gần nhất
-            {ent.frequency !== 'none' ? ' và được kiểm tra tự động theo gói.' : '.'}
-          </div>
+          <EmptyState text={view === 'open' ? 'Không có đánh giá cần xử lý.' : 'Chưa có đánh giá.'} />
         ) : (
           <div style={{ display: 'grid', gap: 12 }}>
             {list.map((r) => (
@@ -329,30 +339,30 @@ function ReviewCard({
   }
 
   return (
-    <div style={{ border: '1px solid #e5e7eb', borderLeft: `4px solid ${u.color}`, borderRadius: 10, padding: 14 }}>
+    <div style={{ border: '1px solid var(--border)', background: 'var(--surface-2)', borderLeft: `4px solid ${u.color}`, borderRadius: 10, padding: 14 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Stars n={r.rating} />
         <strong>{r.author_name || 'Khách'}</strong>
-        <span style={{ color: '#6b7280', fontSize: 13 }}>{r.relative_time || (r.reviewed_at ? fmt(r.reviewed_at) : '')}</span>
+        <span style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>{r.relative_time || (r.reviewed_at ? fmt(r.reviewed_at) : '')}</span>
         <span style={{ fontSize: 12, color: u.color, border: `1px solid ${u.color}`, borderRadius: 999, padding: '1px 8px' }}>{u.label}</span>
-        <span style={{ fontSize: 12, background: '#f3f4f6', borderRadius: 999, padding: '1px 8px' }}>{STATUS_LABEL[r.status] || r.status}</span>
-        {r.topics?.length ? <span style={{ fontSize: 12, color: '#6b7280' }}>{r.topics.join(' · ')}</span> : null}
+        <span style={{ fontSize: 12, background: 'rgb(255 255 255 / 0.06)', borderRadius: 999, padding: '1px 8px' }}>{STATUS_LABEL[r.status] || r.status}</span>
+        {r.topics?.length ? <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{r.topics.join(' · ')}</span> : null}
       </div>
-      <p style={{ margin: '8px 0', whiteSpace: 'pre-wrap' }}>{r.review_text || <em style={{ color: '#6b7280' }}>Khách chỉ chấm sao, không viết nội dung.</em>}</p>
-      {r.ai_summary ? <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 8px' }}>Tóm tắt: {r.ai_summary}</p> : null}
+      <p style={{ margin: '8px 0', whiteSpace: 'pre-wrap' }}>{r.review_text || <em style={{ color: 'var(--muted-foreground)' }}>Khách chỉ chấm sao, không viết nội dung.</em>}</p>
+      {r.ai_summary ? <p style={{ fontSize: 13, color: 'var(--muted-foreground)', margin: '0 0 8px' }}>Tóm tắt: {r.ai_summary}</p> : null}
 
       {r.owner_reply ? (
-        <div style={{ background: '#f0fdf4', borderRadius: 8, padding: 10, fontSize: 14, marginBottom: 8 }}>
+        <div style={{ background: 'var(--success-soft)', borderRadius: 8, padding: 10, fontSize: 14, marginBottom: 8 }}>
           <strong>Phản hồi đang hiện trên Google:</strong> {r.owner_reply}
           {r.gbp_reply_state && r.gbp_reply_state !== 'APPROVED' ? ` (Google: ${r.gbp_reply_state})` : ''}
         </div>
       ) : null}
       {r.status === 'posted' && !r.owner_reply ? (
-        <p style={{ fontSize: 13, color: '#166534' }}>Đã đăng {r.posted_at ? fmt(r.posted_at) : ''}{r.gbp_reply_state ? ` — Google: ${r.gbp_reply_state}` : ''}</p>
+        <p style={{ fontSize: 13, color: 'var(--success)' }}>Đã đăng {r.posted_at ? fmt(r.posted_at) : ''}{r.gbp_reply_state ? ` — Google: ${r.gbp_reply_state}` : ''}</p>
       ) : null}
       {r.post_error ? <p className="empty-note error">Lỗi đăng: {r.post_error}</p> : null}
       {r.draft_warnings?.length ? (
-        <ul style={{ margin: '0 0 8px', paddingLeft: 18, fontSize: 13, color: '#92400e' }}>
+        <ul style={{ margin: '0 0 8px', paddingLeft: 18, fontSize: 13, color: 'var(--warning)' }}>
           {r.draft_warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}
@@ -366,7 +376,7 @@ function ReviewCard({
           readOnly={!open || managed}
           rows={Math.min(8, Math.max(3, Math.ceil(text.length / 90)))}
           placeholder={open ? 'Chưa có bản nháp. Bấm "Soạn bằng AI" hoặc tự viết phản hồi…' : ''}
-          style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #d1d5db', fontSize: 14, fontFamily: 'inherit' }}
+          style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--background)', color: 'inherit', fontSize: 14, fontFamily: 'inherit' }}
         />
       ) : null}
       {open && !managed ? (
@@ -376,13 +386,13 @@ function ReviewCard({
             onChange={(e) => setInstruction(e.target.value)}
             maxLength={300}
             placeholder="Ghi chú cho AI khi soạn lại (không bắt buộc), vd: nhắc đã thay nhân viên ca tối"
-            style={{ flex: 1, padding: '6px 10px', borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 13 }}
+            style={{ flex: 1, padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--background)', color: 'inherit', fontSize: 13 }}
           />
         </div>
       ) : null}
 
       {managed ? (
-        <p style={{ fontSize: 13, color: '#6b7280', marginTop: 8 }}>Gói Làm hộ: đội ngũ của chúng tôi soạn, duyệt và đăng phản hồi này thay bạn, bạn không cần làm gì.</p>
+        <p style={{ fontSize: 13, color: 'var(--muted-foreground)', marginTop: 8 }}>Gói Làm hộ: đội ngũ của chúng tôi soạn, duyệt và đăng phản hồi này thay bạn, bạn không cần làm gì.</p>
       ) : null}
       <div style={{ display: managed ? 'none' : 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
         {open ? (
@@ -435,7 +445,7 @@ function ReviewCard({
         ) : null}
       </div>
       {r.status === 'approved' && autoPost && !r.gbp_review_name ? (
-        <p style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>Đang chờ Make ghép review với Google Business Profile. Nếu quá 1 ngày chưa đăng, hãy sao chép và dán tay.</p>
+        <p style={{ fontSize: 12, color: 'var(--muted-foreground)', marginTop: 6 }}>Đang chờ Make ghép review với Google Business Profile. Nếu quá 1 ngày chưa đăng, hãy sao chép và dán tay.</p>
       ) : null}
     </div>
   )

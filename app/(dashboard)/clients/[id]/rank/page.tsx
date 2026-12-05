@@ -17,6 +17,7 @@ import { TrendChart } from '@/components/rankgrid/trend-chart'
 import { CompetitorTable, type CompetitorRow } from '@/components/rankgrid/competitor-table'
 import { buildGrid, distanceM, radiusM, type GridShape, type GridSize } from '@/lib/rankgrid/geometry'
 import { weakestSector } from '@/lib/rankgrid/metrics'
+import { EmptyState, InfoTip, SectionTitle } from '@/components/ui/info-tip'
 
 type Overview = {
   providerReady: boolean
@@ -329,34 +330,41 @@ export default function ClientRankPage() {
       <Card>
         <div className="section-head">
           <div>
-            <h2>Lưới thứ hạng Google Maps</h2>
-            <p>
-              Đo quán đứng thứ mấy khi khách tìm ở nhiều điểm quanh cửa hàng. Gói hiện tại: lưới {ent.gridSizes.map((s) => `${s}×${s}`).join(' / ')}, tối đa {ent.maxKeywords} từ khoá, {FREQ_LABEL[ent.frequency]}
-              {ent.manualScansPerMonth ? `, ${ent.manualScansPerMonth} lần quét tay/tháng` : ''}. Kết quả là ước lượng tại thời điểm quét.
-            </p>
+            <h2>
+              Lưới quét
+              <InfoTip>Đo quán đứng thứ mấy khi khách tìm ở nhiều điểm quanh cửa hàng. Gói hiện tại: lưới {ent.gridSizes.map((s) => `${s}×${s}`).join(' / ')}, tối đa {ent.maxKeywords} từ khoá, {FREQ_LABEL[ent.frequency]}
+              {ent.manualScansPerMonth ? `, ${ent.manualScansPerMonth} lần quét tay/tháng` : ''}. Kết quả là ước lượng tại thời điểm quét.</InfoTip>
+            </h2>
           </div>
-          <Link href={`/clients/${clientId}`} className="secondary-button">
+          <Link href={`/clients/${clientId}`} className="text-button">
             Về doanh nghiệp
           </Link>
         </div>
-        {!data.providerReady && <p className="empty-note error">Chưa cấu hình nguồn dữ liệu (DATAFORSEO_LOGIN/DATAFORSEO_PASSWORD) nên chưa quét được.</p>}
+        {!data.providerReady && (
+          <p className="alert alert-warn" style={{ display: 'flex', alignItems: 'center' }}>
+            Chưa quét được: thiếu nguồn dữ liệu.
+            <InfoTip>Cần cấu hình DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD trên máy chủ.</InfoTip>
+          </p>
+        )}
 
         {!data.config ? (
           <div className="hero-actions" style={{ flexWrap: 'wrap' }}>
-            <p className="empty-note" style={{ width: '100%' }}>
-              Bước 1: xác định vị trí ghim Google Maps và mã place_id của quán (lấy từ link Google Maps / tên + khu vực đã lưu).
-            </p>
-            <button className="primary-button" onClick={resolveIdentity} disabled={!!busy}>
-              <MapPin size={18} /> {busy === 'identity' ? 'Đang tìm…' : 'Xác định vị trí doanh nghiệp'}
-            </button>
+            <EmptyState
+              text="Tìm vị trí quán trên Google Maps để bắt đầu."
+              action={
+                <button className="primary-button" onClick={resolveIdentity} disabled={!!busy} title="Lấy ghim và place_id từ link Google Maps hoặc tên + khu vực đã lưu">
+                  <MapPin size={18} /> {busy === 'identity' ? 'Đang tìm…' : 'Tìm vị trí quán'}
+                </button>
+              }
+            />
           </div>
         ) : (
           <div className="rg-toolbar">
             <span className="rg-chip">
               Lưới {data.config.grid_size}×{data.config.grid_size} · {data.config.active_points} điểm · bán kính {(radiusM(data.config.grid_size, data.config.spacing_m) / 1000).toFixed(1)} km
             </span>
-            <span className="rg-chip">Đã dùng {data.usage.pointsUsed}/{ent.monthlyPointCap} điểm tháng này</span>
-            {data.config.next_run_at && ent.frequency !== 'none' && <span className="rg-chip">Lần quét định kỳ tới: {fmtDate(data.config.next_run_at)}</span>}
+            <span className="rg-chip" title="Số điểm đã quét trong tháng / hạn mức">Tháng này {data.usage.pointsUsed}/{ent.monthlyPointCap} điểm</span>
+            {data.config.next_run_at && ent.frequency !== 'none' && <span className="rg-chip">Quét tới: {fmtDate(data.config.next_run_at)}</span>}
             <button className="secondary-button" onClick={setup ? () => setSetup(false) : openSetup}>
               <Settings2 size={16} /> {setup ? 'Đóng cài đặt' : 'Cài đặt lưới'}
             </button>
@@ -369,8 +377,7 @@ export default function ClientRankPage() {
 
       {data.config && setup && draft && center && (
         <Card>
-          <h2>Cài đặt lưới</h2>
-          <p className="empty-note">Bấm vào một điểm trên bản đồ để tắt/bật (ví dụ điểm trên biển, ngoài vùng phục vụ). Điểm tắt không bị quét và không tính hạn mức.</p>
+          <SectionTitle title="Cài đặt lưới" info="Bấm vào một điểm trên bản đồ để tắt/bật (ví dụ điểm trên biển, ngoài vùng phục vụ). Điểm tắt không bị quét và không tính hạn mức." />
           <div className="rg-form">
             <label>
               Cỡ lưới
@@ -430,7 +437,14 @@ export default function ClientRankPage() {
 
       {data.config && (
         <Card>
-          <h2>Từ khoá theo dõi ({data.keywords.length}/{ent.maxKeywords})</h2>
+          <SectionTitle
+            title={
+              <>
+                Từ khoá <span className="count-chip">{data.keywords.length}/{ent.maxKeywords}</span>
+              </>
+            }
+            info="Nên có: 1 từ khoá ngành không kèm địa danh, 1 có tên thành phố, và các dịch vụ chính. Không cần thêm “gần đây”."
+          />
           <div className="rg-kw-list">
             {data.keywords.map((k) => (
               <span key={k.id} className={`rg-kw ${k.id === kwId ? 'active' : ''}`}>
@@ -468,7 +482,6 @@ export default function ClientRankPage() {
                   ))}
                 </div>
               )}
-              <p className="empty-note">Nên có: 1 từ khoá ngành không kèm địa danh, 1 có tên thành phố, và các dịch vụ chính. Không cần thêm “gần đây”.</p>
             </>
           )}
         </Card>
@@ -487,7 +500,7 @@ export default function ClientRankPage() {
                   {kwScans.map((s) => (
                     <option key={s.id} value={s.id}>
                       {fmtDate(s.created_at)} · {STATUS_LABEL[s.status] || s.status}
-                      {s.solv != null ? ` · SoLV ${pct(s.solv)}` : ''}
+                      {s.solv != null ? ` · top 3: ${pct(s.solv)}` : ''}
                     </option>
                   ))}
                 </select>
@@ -500,10 +513,10 @@ export default function ClientRankPage() {
 
           {scan && (
             <div className="metrics-grid rg-metrics">
-              <div><span>SoLV (top 3)</span><strong>{pct(scan.solv)}</strong></div>
-              <div><span>ATRP (hạng TB toàn lưới)</span><strong>{scan.atrp == null ? '—' : Number(scan.atrp) >= 21 ? '20+' : Number(scan.atrp).toFixed(1)}</strong></div>
-              <div><span>ARP (nơi có xuất hiện)</span><strong>{scan.arp == null ? '—' : Number(scan.arp).toFixed(1)}</strong></div>
-              <div><span>Xuất hiện trong top 20</span><strong>{pct(scan.found_pct)}</strong></div>
+              <div><span>Lọt top 3<InfoTip>Tỉ lệ điểm trên lưới mà quán nằm trong 3 kết quả đầu (SoLV).</InfoTip></span><strong>{pct(scan.solv)}</strong></div>
+              <div><span>Hạng trung bình<InfoTip>Hạng trung bình trên toàn lưới; điểm không thấy quán tính là 21 (ATRP).</InfoTip></span><strong>{scan.atrp == null ? '—' : Number(scan.atrp) >= 21 ? '20+' : Number(scan.atrp).toFixed(1)}</strong></div>
+              <div><span>Hạng nơi có mặt<InfoTip>Hạng trung bình, chỉ tính những điểm có thấy quán (ARP).</InfoTip></span><strong>{scan.arp == null ? '—' : Number(scan.arp).toFixed(1)}</strong></div>
+              <div><span>Có mặt top 20</span><strong>{pct(scan.found_pct)}</strong></div>
             </div>
           )}
           {scan && ['queued', 'running'].includes(scan.status) && (
@@ -579,8 +592,7 @@ export default function ClientRankPage() {
             <TrendChart data={trend} />
           </Card>
           <Card>
-            <h2>Đối thủ trong lưới</h2>
-            <p className="empty-note">Xếp theo SoLV. Bấm một dòng để xem bản đồ nhiệt của địa điểm đó.</p>
+            <SectionTitle title="Đối thủ" info="Xếp theo tỉ lệ lọt top 3. Bấm một dòng để xem bản đồ của địa điểm đó." />
             {detail ? (
               <CompetitorTable rows={detail.competitors} totalPoints={detail.scan.points_done || detail.points.length} activeKey={viewKey} onSelect={setViewKey} />
             ) : (

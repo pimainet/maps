@@ -10,6 +10,7 @@ import { useToast } from '@/components/dashboard/toast-context'
 import { TASK_TYPE_LABEL } from '@/lib/ui-constants'
 import { AUTO_POST_ENABLED } from '@/lib/features'
 import { WorkingBot, type BotStage } from '@/components/dashboard/working-bot'
+import { InfoTip } from '@/components/ui/info-tip'
 
 export default function ClientPlanPage() {
   const { showToast } = useToast()
@@ -274,11 +275,8 @@ export default function ClientPlanPage() {
       <Card>
         <div className="section-head">
           <div>
-            <h2>Tạo kế hoạch làm việc</h2>
-            <p>
-              Cho <strong>{client.name}</strong>
-              {client.industry || client.area ? `, ${[client.industry, client.area].filter(Boolean).join(', ')}` : ''}
-            </p>
+            <h2>Tạo kế hoạch</h2>
+            <p>{client.name}</p>
           </div>
           {cycleInfo?.active_cycle && (
             <span className="status-badge status-success">
@@ -294,16 +292,19 @@ export default function ClientPlanPage() {
               <span>Đang kiểm tra kết nối Google…</span>
             ) : googleConnected ? (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span>Đã kết nối Google Business Profile. Các việc “Đăng ngay” ở trang Việc cần làm sẽ chạy thật.</span>
+                <span>
+                  Đã kết nối Google
+                  <InfoTip>Các việc “Đăng ngay” ở trang Việc cần làm sẽ đăng thật lên Google.</InfoTip>
+                </span>
                 <button className="icon-button" disabled={disconnecting} onClick={handleDisconnectGoogle} title="Ngắt kết nối">
                   {disconnecting ? <Loader2 size={16} className="animate-spin" /> : <Unplug size={16} />}
                 </button>
               </div>
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                <span>Chưa kết nối Google Business Profile. Kết nối để đăng bài tự động.</span>
-                <a className="secondary-button" href={`/api/google-connect/start?client_id=${clientId}`}>
-                  Kết nối Google Business Profile <ExternalLink size={14} />
+                <span>Chưa kết nối Google</span>
+                <a className="secondary-button" href={`/api/google-connect/start?client_id=${clientId}`} title="Để app lấy số liệu thật và đăng bài lên Maps giúp quán">
+                  Kết nối Google <ExternalLink size={14} />
                 </a>
               </div>
             )}
@@ -315,7 +316,7 @@ export default function ClientPlanPage() {
           <textarea
             value={auditResult}
             onChange={(e) => setAuditResult(e.target.value)}
-            placeholder="Dán kết quả kiểm tra vào đây, hoặc kiểm tra hồ sơ trước."
+            placeholder="Dán kết quả kiểm tra vào đây"
             rows={5}
           />
         </label>
@@ -323,14 +324,13 @@ export default function ClientPlanPage() {
           {loadingAudit ? (
             'Đang tải kết quả kiểm tra gần nhất…'
           ) : auditRecord ? (
-            `Lấy từ lần kiểm tra ngày ${new Date(auditRecord.created_at).toLocaleDateString('vi-VN')}. Bạn có thể chỉnh sửa trước khi tạo kế hoạch.`
+            `Từ lần kiểm tra ${new Date(auditRecord.created_at).toLocaleDateString('vi-VN')} · sửa được`
           ) : (
             <>
-              Chưa có kết quả kiểm tra. Kế hoạch sẽ sát thực tế hơn nếu bạn{' '}
+              Chưa có kết quả kiểm tra.{' '}
               <Link href={`/clients/${clientId}/audit`} className="text-button">
-                kiểm tra hồ sơ trước
+                Kiểm tra hồ sơ
               </Link>
-              .
             </>
           )}
         </p>
@@ -339,7 +339,8 @@ export default function ClientPlanPage() {
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 20, fontSize: 14.5, lineHeight: 1.6 }}>
             <input type="checkbox" checked={forceNewCycle} onChange={(e) => setForceNewCycle(e.target.checked)} style={{ marginTop: 5 }} />
             <span>
-              <strong>Bắt đầu kế hoạch mới.</strong> Kế hoạch đang chạy sẽ được đóng lại. Chỉ chọn khi bạn đã xong việc kỳ trước hoặc muốn đổi hướng.
+              <strong>Bắt đầu kế hoạch mới</strong>
+              <InfoTip>Kế hoạch đang chạy sẽ được đóng lại. Chỉ chọn khi đã xong việc kỳ trước hoặc muốn đổi hướng.</InfoTip>
             </span>
           </label>
         )}
@@ -356,9 +357,9 @@ export default function ClientPlanPage() {
         <div className="plan-actions" style={{ marginTop: 24 }}>
           <button className="primary-button" onClick={() => handleCreateAll(false)} disabled={running || !auditResult.trim()}>
             {running && <Loader2 size={18} className="animate-spin" />}
-            {running ? 'Bot đang làm việc…' : 'Tạo kế hoạch làm việc'}
+            {running ? 'Bot đang làm việc…' : 'Tạo kế hoạch'}
           </button>
-          {!running && <span className="rail-sub" style={{ alignSelf: 'center' }}>Gồm kế hoạch 30 ngày và danh sách việc, mất khoảng 1 phút.</span>}
+          {!running && <span className="rail-sub" style={{ alignSelf: 'center', margin: 0 }}>Khoảng 1 phút</span>}
         </div>
       </Card>
 
@@ -372,8 +373,10 @@ export default function ClientPlanPage() {
         <Card>
           <div className="section-head">
             <div>
-              <h2>Kế hoạch của bạn</h2>
-              <p>Soạn dựa trên kết quả kiểm tra hồ sơ.</p>
+              <h2>
+                Kế hoạch của bạn
+                <InfoTip>Soạn dựa trên kết quả kiểm tra hồ sơ.</InfoTip>
+              </h2>
             </div>
           </div>
           <div className="prose">{result}</div>
@@ -385,8 +388,10 @@ export default function ClientPlanPage() {
         <Card>
           <div className="section-head">
             <div>
-              <h2>{tasksCreated ? 'Danh sách việc đã sẵn sàng' : 'Kế hoạch đã lưu, chưa có danh sách việc'}</h2>
-              <p>Mỗi việc có hướng dẫn từng bước. Việc đã có sẽ không bị tạo trùng.</p>
+              <h2>
+                {tasksCreated ? 'Danh sách việc đã sẵn sàng' : 'Kế hoạch đã lưu, chưa có danh sách việc'}
+                <InfoTip>Mỗi việc có hướng dẫn từng bước. Việc đã có sẽ không bị tạo trùng.</InfoTip>
+              </h2>
             </div>
           </div>
 

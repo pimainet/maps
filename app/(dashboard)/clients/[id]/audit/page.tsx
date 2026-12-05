@@ -13,6 +13,7 @@ import type { AuditReport } from '@/lib/audit-engine'
 import { LockedCard, UpgradeBanner } from '@/components/dashboard/upgrade-prompt'
 import type { SnapshotSummary } from '@/lib/gbp-audit-fields'
 import { formatAuditDate, legacyAuditNotice, storedAuditKind, type StoredAuditKind } from '@/lib/audit-legacy'
+import { SectionTitle } from '@/components/ui/info-tip'
 
 type DataInfo = {
   origin: 'cache' | 'live' | 'stored_after_failure'
@@ -133,13 +134,10 @@ export default function ClientAuditPage() {
   return (
     <>
       <Card>
-        <div className="title-line">
-          <h2>Kiểm tra hồ sơ Google</h2>
-        </div>
-        <p>
-          Cho <strong>{client.name}</strong>. Hệ thống tự lấy hồ sơ hiện tại trên Google Maps (qua Outscraper) rồi mới kiểm
-          tra — bạn không cần nhập số liệu.
-        </p>
+        <SectionTitle
+          title={client.name}
+          info="Hệ thống tự lấy hồ sơ hiện tại trên Google Maps rồi mới kiểm tra — bạn không cần nhập số liệu."
+        />
 
         <div className="form-grid" style={{ marginTop: 16 }}>
           <label className="field">

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
+import { InfoTip } from '@/components/ui/info-tip'
 
 const vnd = (n: number) => n.toLocaleString('vi-VN') + 'đ'
 
@@ -58,8 +59,10 @@ export function ConsultCard({ monthly, currentPlan, periodEnd }: { monthly: numb
     <Card>
       <div className="section-head">
         <div>
-          <h2>Gói Làm hộ · {vnd(monthly)} / tháng</h2>
-          <p>Bạn không phải tự làm: đội ngũ của chúng tôi vận hành Google Maps cho doanh nghiệp của bạn.</p>
+          <h2>
+            Gói Làm hộ · {vnd(monthly)} / tháng
+            <InfoTip>Bạn không phải tự làm: đội ngũ của chúng tôi vận hành Google Maps cho doanh nghiệp của bạn.</InfoTip>
+          </h2>
         </div>
       </div>
       <ul style={{ margin: '0 0 12px', paddingLeft: 18, fontSize: 14, lineHeight: 1.7 }}>

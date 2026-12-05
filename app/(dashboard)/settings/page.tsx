@@ -5,6 +5,8 @@ import { X } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { ROLE_LABEL } from '@/lib/ui-constants'
 import { PrivacySettings } from '@/components/legal/privacy-settings'
+import { InfoTip } from '@/components/ui/info-tip'
+import { PLAN_LABEL, normalizePlan } from '@/lib/billing/plans'
 
 export default function SettingsPage() {
   const [tab, setTab] = useState<'workspace' | 'members' | 'reminders' | 'privacy'>('workspace')
@@ -183,8 +185,10 @@ export default function SettingsPage() {
         <Card className="settings-content">
           <div className="section-head">
             <div>
-              <h2>Không gian làm việc</h2>
-              <p>Nơi chứa doanh nghiệp, kế hoạch và bài viết của bạn và đội ngũ.</p>
+              <h2>
+                Không gian làm việc
+                <InfoTip>Nơi chứa doanh nghiệp, kế hoạch và bài viết của bạn và đội ngũ.</InfoTip>
+              </h2>
             </div>
           </div>
           <div className="signal-grid">
@@ -194,7 +198,7 @@ export default function SettingsPage() {
             </div>
             <div>
               <span>Gói đang dùng</span>
-              <strong>{activeWorkspace?.plan || '—'}</strong>
+              <strong>{activeWorkspace?.plan ? PLAN_LABEL[normalizePlan(activeWorkspace.plan)] || activeWorkspace.plan : '—'}</strong>
             </div>
             <div>
               <span>Vai trò của bạn</span>
@@ -214,8 +218,10 @@ export default function SettingsPage() {
         <Card className="settings-content">
           <div className="section-head">
             <div>
-              <h2>Nhắc việc</h2>
-              <p>Mỗi sáng, hệ thống gửi email nếu bạn có việc đến hạn hoặc đã quá hạn. Không có việc thì không gửi.</p>
+              <h2>
+                Nhắc việc
+                <InfoTip>Mỗi sáng, hệ thống gửi email nếu bạn có việc đến hạn hoặc đã quá hạn. Không có việc thì không gửi.</InfoTip>
+              </h2>
             </div>
           </div>
 
@@ -266,8 +272,10 @@ export default function SettingsPage() {
         <Card className="settings-content">
           <div className="section-head">
             <div>
-              <h2>Thành viên</h2>
-              <p>Quản lý những người được dùng không gian làm việc này.</p>
+              <h2>
+                Thành viên
+                <InfoTip>Quản lý những người được dùng không gian làm việc này.</InfoTip>
+              </h2>
             </div>
           </div>
 

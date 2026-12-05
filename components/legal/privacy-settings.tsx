@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { CONSENT_PURPOSES, LEGAL_ENTITY } from '@/lib/privacy/policy'
+import { InfoTip } from '@/components/ui/info-tip'
 
 type ConsentInfo = {
   version: string
@@ -122,10 +123,10 @@ export function PrivacySettings() {
     <>
       <div className="section-head">
         <div>
-          <h2>Dữ liệu &amp; quyền riêng tư</h2>
-          <p>
-            Quyền của bạn theo Luật Bảo vệ dữ liệu cá nhân 2025. Xem <Link href="/privacy">Chính sách bảo mật</Link>.
-          </p>
+          <h2>
+            Dữ liệu &amp; quyền riêng tư
+            <InfoTip>Quyền của bạn theo Luật Bảo vệ dữ liệu cá nhân 2025. Xem <Link href="/privacy">Chính sách bảo mật</Link>.</InfoTip>
+          </h2>
         </div>
       </div>
       {error && <div className="alert alert-error" style={{ marginBottom: 16 }}>{error}</div>}

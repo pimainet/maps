@@ -99,8 +99,7 @@ export default function SignupPage() {
           <Brand className="auth-brand" />
           <h1>Kiểm tra email</h1>
           <p className="auth-sub">
-            Chúng tôi đã gửi link xác nhận đến <strong>{email}</strong>. Vui lòng
-            mở email và xác nhận để hoàn tất đăng ký.
+            Mở link xác nhận vừa gửi tới <strong>{email}</strong>.
           </p>
           <p className="auth-footer">
             <Link href="/login">Quay lại đăng nhập</Link>
@@ -116,7 +115,7 @@ export default function SignupPage() {
         <Brand className="auth-brand" />
 
         <h1>Tạo tài khoản</h1>
-        <p className="auth-sub">Theo dõi và làm theo kế hoạch tăng khách từ Google Maps.</p>
+        <p className="auth-sub">Thêm khách từ Google Maps.</p>
 
         <ConsentChecklist value={consent} onChange={setConsent} disabled={loading || googleLoading} />
 
@@ -179,7 +178,7 @@ export default function SignupPage() {
           </button>
         </form>
 
-        {!consentOk && <p className="consent-hint">Đánh dấu 2 mục bắt buộc ở trên để bật nút đăng ký.</p>}
+        {!consentOk && <p className="consent-hint">Đánh dấu 2 mục bắt buộc để đăng ký.</p>}
 
         <p className="auth-footer">
           Đã có tài khoản? <Link href="/login">Đăng nhập</Link>

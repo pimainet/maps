@@ -36,6 +36,7 @@ import {
   type ResultMetric,
 } from '@/lib/owner/math'
 import type { OwnerApproval, OwnerViewData, TimelineItem } from '@/lib/owner/types'
+import { Details, InfoTip } from '@/components/ui/info-tip'
 
 type Props = {
   data: OwnerViewData
@@ -98,7 +99,13 @@ function ResultsHero({ data }: { data: OwnerViewData }) {
       <section className="owner-hero">
         <div className="owner-hero-head">
           <div>
-            <p className="owner-eyebrow">Kết quả 4 tuần gần nhất · {r.periodLabel}{data.demo && <DemoTag />}</p>
+            <p className="owner-eyebrow">
+              Kết quả 4 tuần gần nhất · {r.periodLabel}
+              <InfoTip label="Nguồn số liệu">
+                Số liệu do Google ghi nhận cho hồ sơ của bạn ({r.previousLabel} so với {r.periodLabel}). Google cập nhật chậm khoảng 2–3 ngày nên kỳ này dừng trước hôm nay.
+              </InfoTip>
+              {data.demo && <DemoTag />}
+            </p>
             <h2 className="owner-hero-title">
               {formatCount(r.current.views)} lượt khách đã nhìn thấy quán, <em>{formatCount(reach)} người</em> gọi hoặc hỏi đường tới.
             </h2>
@@ -110,44 +117,41 @@ function ResultsHero({ data }: { data: OwnerViewData }) {
               <div className="owner-stat-label"><m.icon size={16} /> {m.label}</div>
               <div className="owner-stat-value">{formatCount(r.current[m.key])}</div>
               <Delta cur={r.current[m.key]} prev={r.previous[m.key]} />
-              <div className="owner-stat-hint">{m.hint} · kỳ trước {formatCount(r.previous[m.key])}</div>
+              <div className="owner-stat-hint" title={m.hint}>Kỳ trước {formatCount(r.previous[m.key])}</div>
             </div>
           ))}
         </div>
-        <p className="owner-footnote">
-          Số liệu do Google ghi nhận cho hồ sơ của bạn ({r.previousLabel} so với {r.periodLabel}). Google cập nhật chậm khoảng 2–3 ngày nên kỳ này dừng trước hôm nay.
-        </p>
       </section>
     )
   }
   if (r.state === 'unavailable') {
     return (
       <section className="owner-hero owner-hero-quiet">
-        <p className="owner-eyebrow">Kết quả từ Google</p>
+        <p className="owner-eyebrow">
+          Kết quả từ Google
+          <InfoTip>{r.reason} Chúng tôi không hiển thị số ước đoán ở đây; khi Google trả số liệu, mục này sẽ tự cập nhật.</InfoTip>
+        </p>
         <h2 className="owner-hero-title small">Google chưa gửi số liệu cho hồ sơ này</h2>
-        <p className="owner-lead">{r.reason}</p>
-        <p className="owner-footnote">Chúng tôi không hiển thị số ước đoán ở đây. Khi Google trả số liệu, mục này sẽ tự cập nhật.</p>
       </section>
     )
   }
   return (
     <section className="owner-hero owner-hero-quiet">
       <p className="owner-eyebrow">Kết quả từ Google{data.demo && <DemoTag />}</p>
-      <h2 className="owner-hero-title small">Kết nối Google để thấy mỗi tháng có bao nhiêu khách tìm tới bạn</h2>
-      <p className="owner-lead">
-        Sau khi kết nối, trang này hiện số người nhìn thấy quán, số cuộc gọi, lượt hỏi đường và lượt vào website — so với 4 tuần trước đó, lấy thẳng từ Google.
-      </p>
+      <h2 className="owner-hero-title small">Kết nối Google để thấy bao nhiêu khách tìm tới quán</h2>
       <ul className="owner-trust-list">
-        <li><ShieldCheck size={16} /> Anh/chị luôn duyệt trước: không ảnh hay bài nào lên hồ sơ nếu chưa được đồng ý.</li>
-        <li><ShieldCheck size={16} /> Ngắt kết nối bất cứ lúc nào, ngay trong ứng dụng.</li>
-        <li><ShieldCheck size={16} /> Chỉ chủ hồ sơ hoặc người quản lý hồ sơ trên Google mới kết nối được.</li>
+        <li><ShieldCheck size={16} /> Luôn duyệt trước khi đăng</li>
+        <li><ShieldCheck size={16} /> Ngắt kết nối bất cứ lúc nào</li>
+        <li><ShieldCheck size={16} /> Chỉ chủ hồ sơ Google mới kết nối được</li>
       </ul>
       {data.demo ? (
         <span className="primary-button owner-cta" aria-disabled="true"><Link2 size={17} /> Kết nối Google (minh hoạ)</span>
       ) : (
         <a className="primary-button owner-cta" href={`/api/google-connect/start?client_id=${data.client.id}`}><Link2 size={17} /> Kết nối Google</a>
       )}
-      <p className="owner-footnote">Khi chưa kết nối, chúng tôi không đưa ra con số nào — để bạn chỉ nhìn thấy số thật.</p>
+      <InfoTip label="Kết nối Google để làm gì">
+        Để app lấy số liệu thật (lượt xem, cuộc gọi, hỏi đường, vào website) và đăng bài lên Maps giúp quán. Khi chưa kết nối, chúng tôi không đưa ra con số nào.
+      </InfoTip>
     </section>
   )
 }
@@ -187,7 +191,7 @@ function ApprovalCard({ a, onApprove, demo, clientId }: { a: OwnerApproval; onAp
             ))}
             {a.count > a.thumbs.length && <div className="owner-thumb-more">+{a.count - a.thumbs.length}</div>}
           </div>
-          <p className="owner-approval-copy">Chúng tôi đã chọn những ảnh rõ, sáng và xếp đúng mục. Duyệt một lần, ảnh lên hồ sơ ngay.</p>
+          <p className="owner-approval-copy">Ảnh rõ, sáng, đúng mục. Duyệt một lần là lên hồ sơ.</p>
         </>
       ) : (
         <>
@@ -224,7 +228,13 @@ function Ledger({ data }: { data: OwnerViewData }) {
     <section className="owner-card owner-ledger">
       <div className="owner-card-head">
         <div>
-          <p className="owner-eyebrow">Nếu thuê lẻ bên ngoài · 30 ngày qua{data.demo && <DemoTag />}</p>
+          <p className="owner-eyebrow">
+            Nếu thuê lẻ bên ngoài · 30 ngày qua
+            <InfoTip>
+              Giá tham khảo nếu anh/chị thuê người làm lẻ từng việc. Mỗi dòng được đếm từ nhật ký công việc trên hồ sơ của bạn. Đây không phải số tiền chúng tôi tính thêm — anh/chị chỉ trả theo gói.
+            </InfoTip>
+            {data.demo && <DemoTag />}
+          </p>
           {comparison ? (
             <h3 className="owner-compare">
               {renderComparison(comparison, l.multiple)}
@@ -232,7 +242,6 @@ function Ledger({ data }: { data: OwnerViewData }) {
           ) : (
             <h3 className="owner-big small">Tháng đầu tiên đang được chuẩn bị</h3>
           )}
-          <p className="owner-lead">Giá tham khảo nếu anh/chị thuê người làm lẻ từng việc. Anh/chị chỉ trả theo gói.</p>
         </div>
       </div>
       {l.lines.length > 0 ? (
@@ -246,7 +255,7 @@ function Ledger({ data }: { data: OwnerViewData }) {
             <div key={line.key} className="owner-ledger-row">
               <div>
                 <div className="owner-ledger-label">{line.label}</div>
-                <div className="owner-ledger-explain">{line.explain}</div>
+                <div className="owner-ledger-explain" title={line.explain}>{line.explain}</div>
               </div>
               <div className="owner-ledger-qty">{line.count} {line.unit}</div>
               <div className="owner-ledger-col">
@@ -267,11 +276,8 @@ function Ledger({ data }: { data: OwnerViewData }) {
           )}
         </div>
       ) : (
-        <p className="owner-empty">Chưa có việc nào hoàn tất trong 30 ngày qua. Ngay khi ảnh, phản hồi hay bài đăng đầu tiên lên Google, mục này sẽ liệt kê từng việc kèm giá thuê lẻ để so với gói.</p>
+        <p className="owner-empty">Chưa có việc hoàn tất trong 30 ngày qua.</p>
       )}
-      <p className="owner-footnote">
-        Mỗi dòng được đếm từ nhật ký công việc trên hồ sơ của bạn. Đây chỉ là giá tham khảo nếu thuê làm lẻ — không phải số tiền chúng tôi tính thêm. Anh/chị chỉ trả theo gói.
-      </p>
     </section>
   )
 }
@@ -328,7 +334,13 @@ function RoiCard({ data }: { data: OwnerViewData }) {
 
   return (
     <section className="owner-card owner-roi">
-      <p className="owner-eyebrow">Ước tính tiền vào thêm · 4 tuần gần nhất{data.demo && <DemoTag />}</p>
+      <p className="owner-eyebrow">
+        Ước tính tiền vào thêm · 4 tuần gần nhất
+        <InfoTip align="end">
+          Đây là ước tính, không phải doanh thu thật. Chúng tôi cố ý tính thấp: chỉ phần lượt gọi và hỏi đường tăng thêm so với kỳ trước, số khách làm tròn xuống, không tính lượt xem và website.
+        </InfoTip>
+        {data.demo && <DemoTag />}
+      </p>
       {est.ok ? (
         <>
           <h3 className="owner-big">Khoảng <span className="owner-gold">{formatVndShort(est.revenue)}</span> doanh thu thêm</h3>
@@ -339,7 +351,7 @@ function RoiCard({ data }: { data: OwnerViewData }) {
             <span>× {formatVnd(a.avgOrderValue)}</span>
           </p>
           {est.vsPlan !== null && est.vsPlan >= 1 && (
-            <p className="owner-lead">Tức là khoảng {formatMultiple(est.vsPlan)} lần chi phí gói mỗi tháng.</p>
+            <p className="owner-lead">≈ {formatMultiple(est.vsPlan)} lần chi phí gói mỗi tháng</p>
           )}
         </>
       ) : (
@@ -352,14 +364,13 @@ function RoiCard({ data }: { data: OwnerViewData }) {
                 : 'Sẽ có ước tính khi kết nối Google'}
           </h3>
           <p className="owner-lead">
-            {est.reason === 'no_growth'
-              ? 'Chúng tôi không ước tính doanh thu khi chưa có tăng trưởng thật. Tháng này đội ngũ tập trung vào ảnh và phản hồi đánh giá để kéo lượt gọi lên.'
-              : 'Ước tính chỉ dựa trên phần lượt gọi và hỏi đường TĂNG THÊM so với kỳ trước, nên cần số liệu từ Google của cả hai kỳ.'}
+            {est.reason === 'no_growth' ? 'Chưa tăng thì chưa ước tính.' : 'Cần số liệu Google của cả hai kỳ.'}
           </p>
         </>
       )}
+      <Details summary="Giả định (sửa được)" className="owner-assumptions-fold">
       <div className="owner-assumptions">
-        <p className="owner-assumptions-title">Giả định (bạn sửa được) · mặc định cho ngành {data.roiDefaults.label.toLowerCase()}</p>
+        <p className="owner-assumptions-title">Mặc định cho ngành {data.roiDefaults.label.toLowerCase()}</p>
         <label>
           <span>Cứ 100 lượt gọi/hỏi đường thì có bao nhiêu khách tới mua?</span>
           <div className="owner-input"><input inputMode="numeric" value={conv} onChange={(e) => setConv(e.target.value.replace(/[^\d]/g, '').slice(0, 3))} /><em>khách</em></div>
@@ -370,7 +381,7 @@ function RoiCard({ data }: { data: OwnerViewData }) {
         </label>
         <button className="owner-link" onClick={reset}>Về mặc định</button>
       </div>
-      <p className="owner-footnote">Đây là ước tính, không phải doanh thu thật. Chúng tôi cố ý tính thấp: chỉ phần tăng thêm, số khách làm tròn xuống, không tính lượt xem và website.</p>
+      </Details>
     </section>
   )
 }
@@ -379,7 +390,11 @@ function Standing({ data }: { data: OwnerViewData }) {
   if (!data.standing?.length) return null
   return (
     <section className="owner-card">
-      <p className="owner-eyebrow">Vị trí của bạn khi khách tìm gần quán{data.demo && <DemoTag />}</p>
+      <p className="owner-eyebrow">
+        Vị trí khi khách tìm gần quán
+        {data.standing[0]?.scannedAt && <InfoTip align="end">Khảo sát ngày {dateFmt(data.standing[0].scannedAt)}, tại các con phố quanh quán.</InfoTip>}
+        {data.demo && <DemoTag />}
+      </p>
       <div className="owner-standing">
         {data.standing.map((s) => (
           <div key={s.keyword} className="owner-standing-item">
@@ -403,7 +418,6 @@ function Standing({ data }: { data: OwnerViewData }) {
                   ))}
                 </div>
               )}
-              <p className="owner-footnote">Khảo sát ngày {dateFmt(s.scannedAt)}, tại các con phố quanh quán.</p>
             </div>
           </div>
         ))}
@@ -419,7 +433,11 @@ function Reviews({ data }: { data: OwnerViewData }) {
   const time = replyTimeText(h.avgReplyHours)
   return (
     <section className="owner-card">
-      <p className="owner-eyebrow">Khách nói gì về bạn · 30 ngày qua{data.demo && <DemoTag />}</p>
+      <p className="owner-eyebrow">
+        Đánh giá · 30 ngày qua
+        <InfoTip>Phản hồi nhanh và đầy đủ giúp khách mới yên tâm chọn quán — và Google cũng ưu tiên những quán chăm sóc khách như vậy.</InfoTip>
+        {data.demo && <DemoTag />}
+      </p>
       <div className="owner-reviews">
         {rv.rating !== null && (
           <div className="owner-rating">
@@ -433,10 +451,9 @@ function Reviews({ data }: { data: OwnerViewData }) {
         <div className="owner-review-facts">
           <div><strong>{h.newCount}</strong><span>đánh giá mới{h.newAvgRating !== null ? `, trung bình ${h.newAvgRating.toFixed(1).replace('.', ',')} sao` : ''}</span></div>
           <div><strong>{h.repliedPct !== null ? `${h.repliedPct}%` : '—'}</strong><span>đã được phản hồi{h.waiting > 0 ? ` · còn ${h.waiting} đang soạn` : ''}</span></div>
-          <div><strong>{time || '—'}</strong><span>{time ? 'thời gian phản hồi trung bình' : 'chưa đủ dữ liệu về thời gian phản hồi'}</span></div>
+          <div><strong>{time || '—'}</strong><span>{time ? 'thời gian phản hồi TB' : 'chưa đủ dữ liệu'}</span></div>
         </div>
       </div>
-      <p className="owner-footnote">Phản hồi nhanh và đầy đủ giúp khách mới yên tâm chọn bạn — và Google cũng ưu tiên những quán chăm sóc khách như vậy.</p>
     </section>
   )
 }
@@ -453,9 +470,9 @@ function Timeline({ data }: { data: OwnerViewData }) {
   }
   return (
     <section className="owner-card">
-      <p className="owner-eyebrow">Việc đã làm cho bạn · có bằng chứng{data.demo && <DemoTag />}</p>
+      <p className="owner-eyebrow">Việc đã làm cho bạn{data.demo && <DemoTag />}</p>
       {groups.length === 0 ? (
-        <p className="owner-empty">Đội ngũ đang chuẩn bị những việc đầu tiên. Mỗi ảnh, phản hồi và bài đăng sẽ hiện ở đây kèm ngày giờ và nội dung thật.</p>
+        <p className="owner-empty">Việc đầu tiên sẽ hiện ở đây.</p>
       ) : (
         <div className="owner-timeline">
           {groups.map((g) => (
@@ -499,7 +516,7 @@ export function OwnerView({ data, onApprove, staffBackHref }: Props) {
     <div className="owner-page">
       {data.demo && (
         <div className="owner-demo-banner" role="note">
-          <Sparkles size={16} /> <strong>Bản minh hoạ.</strong> Mọi con số và nội dung trên trang này là dữ liệu mẫu, không phải số liệu thật của doanh nghiệp nào.
+          <Sparkles size={16} /> <strong>Bản minh hoạ.</strong> Số liệu mẫu, không phải của quán nào.
         </div>
       )}
       <header className="owner-header">
@@ -510,17 +527,18 @@ export function OwnerView({ data, onApprove, staffBackHref }: Props) {
           )}
         </div>
         <h1 className="owner-title">{greetingName}</h1>
-        <p className="owner-lead">
-          Đây là những gì đang diễn ra với quán của anh/chị trên Google — khách tìm thấy bạn ra sao, chúng tôi đã làm gì và việc nào cần anh/chị gật đầu.
-        </p>
       </header>
 
       <ResultsHero data={data} />
 
       <section className="owner-card owner-approvals">
-        <p className="owner-eyebrow">Chờ anh/chị duyệt{data.demo && <DemoTag />}</p>
+        <p className="owner-eyebrow">
+          Chờ anh/chị duyệt
+          {data.approvals.length > 0 && <span className="count-chip">{data.approvals.length}</span>}
+          {data.demo && <DemoTag />}
+        </p>
         {data.approvals.length === 0 ? (
-          <p className="owner-empty compact"><Check size={16} /> Không có gì cần duyệt. Mọi việc đang chạy đúng hẹn.</p>
+          <p className="owner-empty compact"><Check size={16} /> Không có gì cần duyệt.</p>
         ) : (
           <div className="owner-approval-list">
             {data.approvals.map((a) => (
@@ -543,7 +561,8 @@ export function OwnerView({ data, onApprove, staffBackHref }: Props) {
       <Timeline data={data} />
 
       <p className="owner-trust">
-        <ShieldCheck size={15} /> Số liệu kết quả lấy trực tiếp từ Google; việc đã làm lấy từ nhật ký công việc. Chỉ mục “Ước tính tiền vào thêm” là ước tính, và đã ghi rõ giả định.
+        <ShieldCheck size={15} /> Số thật từ Google · chỉ mục “Ước tính” là ước tính
+        <InfoTip align="end">Số liệu kết quả lấy trực tiếp từ Google; việc đã làm lấy từ nhật ký công việc. Chỉ mục “Ước tính tiền vào thêm” là ước tính, và đã ghi rõ giả định.</InfoTip>
       </p>
     </div>
   )

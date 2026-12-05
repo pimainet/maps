@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronRight, Search } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
+import Link from 'next/link'
+import { EmptyState } from '@/components/ui/info-tip'
 
 export default function ClientsPage() {
   const router = useRouter()
@@ -39,14 +41,23 @@ export default function ClientsPage() {
         </div>
       </div>
 
-      {loading && <div className="empty-note">Đang tải doanh nghiệp của bạn…</div>}
+      {loading && <div className="empty-note">Đang tải…</div>}
 
       {error && (
         <div style={{ padding: 20, color: 'var(--danger)', background: 'var(--danger-soft)', margin: 16, borderRadius: 8 }}>{error}</div>
       )}
 
       {!loading && !error && filtered.length === 0 && (
-        <div className="empty-note">Chưa có doanh nghiệp nào. Bấm “Thêm doanh nghiệp” để bắt đầu.</div>
+        <EmptyState
+          text={query ? 'Không tìm thấy doanh nghiệp.' : 'Chưa có doanh nghiệp nào.'}
+          action={
+            query ? undefined : (
+              <Link href="/clients/new" className="primary-button">
+                Thêm doanh nghiệp
+              </Link>
+            )
+          }
+        />
       )}
 
       {!loading && filtered.length > 0 && (

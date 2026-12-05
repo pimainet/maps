@@ -13,6 +13,7 @@ import { dedupeFetch } from '@/lib/dedupe-fetch'
 import { OWNER_VIEW_ENABLED } from '@/lib/features'
 import { isShopOwnerViewer, shopOwnerHomePath } from '@/lib/owner/access'
 import { ShopOwnerHome } from '@/components/owner/shop-owner-home'
+import { InfoTip } from '@/components/ui/info-tip'
 
 const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 }
 
@@ -113,14 +114,6 @@ export default function HomePage() {
   const first = givenName(userName)
   const hello = hour === null ? 'Xin chào' : greetingFor(hour)
 
-  let sub = ''
-  if (loading) sub = 'Đang tải việc của bạn…'
-  else if (clients.length === 0) sub = 'Hãy thêm doanh nghiệp đầu tiên để bắt đầu.'
-  else if (pendingTasks.length > 0) {
-    sub = `Bạn có ${pendingTasks.length} việc đang chờ${waiting.length > 0 ? ` và ${waiting.length} bài cần duyệt` : ''}. Bắt đầu với việc này.`
-  } else if (waiting.length > 0) sub = `Bạn có ${waiting.length} bài đang chờ duyệt.`
-  else if (tasks.length > 0) sub = 'Bạn đã làm xong mọi việc. Việc mới sẽ xuất hiện ở đây.'
-  else sub = 'Chưa có việc nào. Tạo kế hoạch 30 ngày để có danh sách việc đầu tiên.'
 
   const nextDue = next ? dueInfo(next.due_date) : null
 
@@ -133,7 +126,19 @@ export default function HomePage() {
           {hello}
           {first ? `, ${first}` : ''}.
         </h1>
-        <p className="greeting-sub">{sub}</p>
+        {!loading && clients.length > 0 && (
+          <nav className="home-stats" aria-label="Tóm tắt nhanh">
+            <Link href="/tasks" className="home-stat">
+              <b>{pendingTasks.length}</b> việc chờ
+            </Link>
+            <Link href="/contents" className={`home-stat ${waiting.length > 0 ? 'warn' : ''}`}>
+              <b>{waiting.length}</b> bài chờ duyệt
+            </Link>
+            <Link href="/clients" className="home-stat">
+              <b>{clients.length}</b> doanh nghiệp
+            </Link>
+          </nav>
+        )}
       </header>
 
       <div className="home-grid">
@@ -145,7 +150,7 @@ export default function HomePage() {
             <section className="focus-card">
               <div className="empty-invite">
                 <h2 className="focus-title">Bắt đầu với doanh nghiệp của bạn</h2>
-                <p className="focus-desc">Nhập tên và khu vực. Phần còn lại là kế hoạch, bài viết và danh sách việc từng bước.</p>
+                <p className="focus-desc">Chỉ cần tên và khu vực.</p>
                 <Link href="/clients/new" className="primary-button">
                   <Plus size={18} /> Thêm doanh nghiệp
                 </Link>
@@ -174,8 +179,8 @@ export default function HomePage() {
               <div className="done-mark">
                 <Check size={24} />
               </div>
-              <h2 className="focus-title">Bạn đã làm xong mọi việc.</h2>
-              <p className="focus-desc">Mỗi việc hoàn thành là một bước để khách tìm thấy bạn dễ hơn. Việc mới sẽ xuất hiện ở đây khi có.</p>
+              <h2 className="focus-title">Xong hết việc rồi.</h2>
+              <p className="focus-desc">Việc mới sẽ hiện ở đây.</p>
               <div className="focus-foot">
                 <Link href="/clients" className="secondary-button">
                   Xem doanh nghiệp
@@ -186,7 +191,7 @@ export default function HomePage() {
             <section className="focus-card">
               <div className="empty-invite">
                 <h2 className="focus-title">Tạo kế hoạch 30 ngày đầu tiên</h2>
-                <p className="focus-desc">Kế hoạch chia nhỏ thành từng việc cụ thể, mỗi việc có hướng dẫn từng bước để bạn làm theo.</p>
+                <p className="focus-desc">Mỗi việc đều có hướng dẫn từng bước.</p>
                 <Link href={`/clients/${recentClients[0]?.id}/plan`} className="primary-button">
                   Tạo kế hoạch <ArrowRight size={18} />
                 </Link>
@@ -227,12 +232,21 @@ export default function HomePage() {
         {/* Cột phụ: tiến độ, bài chờ duyệt, doanh nghiệp */}
         <aside className="rail" aria-label="Tóm tắt">
           <section>
-            <h2>Tiến độ kế hoạch</h2>
+            <h2>
+              Tiến độ
+              {!loading && countedTotal > 0 && (
+                <InfoTip>
+                  {prog.nextMilestone
+                    ? `Còn ${prog.nextMilestone.remaining} việc nữa là đạt ${prog.nextMilestone.target}%.`
+                    : 'Đã hoàn thành toàn bộ kế hoạch.'}
+                </InfoTip>
+              )}
+            </h2>
             {loading ? (
               <div className="skeleton" style={{ height: 112, marginTop: 14 }} aria-hidden="true" />
             ) : countedTotal === 0 ? (
               <p className="rail-sub" style={{ margin: '8px 0 0' }}>
-                Chưa có việc nào trong kế hoạch.
+                Chưa có việc.
               </p>
             ) : (
               <>
@@ -245,37 +259,28 @@ export default function HomePage() {
                     <span>{percent === 100 ? 'Đã hoàn thành' : 'đã xong'}</span>
                   </div>
                 </div>
-                <div className="rail-progress">
-                  <p>
-                    {prog.nextMilestone ? (
-                      <>
-                        Còn <strong>{prog.nextMilestone.remaining} việc</strong> nữa là đạt {prog.nextMilestone.target}%.
-                      </>
-                    ) : (
-                      'Bạn đã hoàn thành toàn bộ kế hoạch.'
-                    )}
-                  </p>
-                  {prog.doneThisWeek ? (
+                {prog.doneThisWeek ? (
+                  <div className="rail-progress">
                     <p>
-                      Tuần này bạn đã xong <strong>{prog.doneThisWeek} việc</strong>.
+                      Tuần này: <strong>{prog.doneThisWeek} việc</strong>
                     </p>
-                  ) : null}
-                </div>
+                  </div>
+                ) : null}
               </>
             )}
           </section>
 
           <section>
-            <h2>Bài chờ bạn duyệt</h2>
+            <h2>Chờ duyệt</h2>
             {loading ? (
               <div className="skeleton" style={{ height: 60, marginTop: 14 }} aria-hidden="true" />
             ) : waiting.length === 0 ? (
               <p className="rail-sub" style={{ margin: '8px 0 0' }}>
-                Không có bài nào đang chờ.
+                Không có bài chờ.
               </p>
             ) : (
               <>
-                <p className="rail-sub">{waiting.length} bài cần bạn xem qua trước khi đăng.</p>
+                <div style={{ marginTop: 8 }} />
                 {waiting.slice(0, 3).map((c) => (
                   <button className="rail-row" key={c.id} onClick={() => router.push(`/contents/${c.id}`)}>
                     <span className="row-main">
@@ -287,7 +292,7 @@ export default function HomePage() {
                 ))}
                 <div className="rail-more">
                   <Link href="/contents" className="text-button">
-                    Xem tất cả bài <ChevronRight size={16} />
+                    Tất cả bài <ChevronRight size={16} />
                   </Link>
                 </div>
               </>
@@ -295,7 +300,7 @@ export default function HomePage() {
           </section>
 
           <section>
-            <h2>Doanh nghiệp của bạn</h2>
+            <h2>Doanh nghiệp</h2>
             {loading ? (
               <div className="skeleton" style={{ height: 60, marginTop: 14 }} aria-hidden="true" />
             ) : recentClients.length === 0 ? (
@@ -316,7 +321,7 @@ export default function HomePage() {
                 ))}
                 <div className="rail-more">
                   <Link href="/clients" className="text-button">
-                    Xem tất cả <ChevronRight size={16} />
+                    Tất cả <ChevronRight size={16} />
                   </Link>
                 </div>
               </div>

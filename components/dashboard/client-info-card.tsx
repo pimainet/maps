@@ -6,6 +6,7 @@ import { Pencil } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
 import { PlacePicker } from '@/components/dashboard/place-picker'
+import { InfoTip } from '@/components/ui/info-tip'
 
 const FIELDS = ['name', 'industry', 'area', 'phone', 'contact_name', 'brand_voice', 'website_url', 'gbp_link', 'place_id', 'notes'] as const
 type Form = Record<(typeof FIELDS)[number], string>
@@ -109,8 +110,10 @@ export function ClientInfoCard({ client, onSaved }: { client: any; onSaved: (c: 
       <Card>
         <div className="section-head">
           <div>
-            <h2>Thông tin doanh nghiệp</h2>
-            <p>Dùng để viết bài đúng với doanh nghiệp của bạn.</p>
+            <h2>
+              Thông tin doanh nghiệp
+              <InfoTip>Dùng để viết bài đúng với doanh nghiệp của bạn.</InfoTip>
+            </h2>
           </div>
           <button className="secondary-button" onClick={startEdit}>
             <Pencil size={14} /> Sửa thông tin
@@ -146,8 +149,10 @@ export function ClientInfoCard({ client, onSaved }: { client: any; onSaved: (c: 
     <Card>
       <div className="section-head">
         <div>
-          <h2>Sửa thông tin doanh nghiệp</h2>
-          <p>Điền nhầm hay có thay đổi đều sửa được. Chỉ phần bạn đổi mới được lưu.</p>
+          <h2>
+            Sửa thông tin doanh nghiệp
+            <InfoTip>Điền nhầm hay có thay đổi đều sửa được. Chỉ phần bạn đổi mới được lưu.</InfoTip>
+          </h2>
         </div>
       </div>
       <div className="form-grid">

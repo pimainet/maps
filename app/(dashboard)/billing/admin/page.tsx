@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
+import { InfoTip } from '@/components/ui/info-tip'
 
 const vnd = (n: number | null | undefined) => `${Number(n || 0).toLocaleString('vi-VN')}đ`
 const time = (s: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '')
@@ -88,8 +89,10 @@ export default function BillingAdminPage() {
       <Card>
         <div className="section-head">
           <div>
-            <h2>Đối soát thanh toán</h2>
-            <p>Tiền vào được ghi sổ và tự khớp theo mã LGOS… Khoản nào máy không chắc sẽ nằm ở đây. Không bao giờ tự gán đơn chỉ dựa vào số tiền.</p>
+            <h2>
+              Đối soát thanh toán
+              <InfoTip>Tiền vào được ghi sổ và tự khớp theo mã LGOS… Khoản nào máy không chắc sẽ nằm ở đây. Không bao giờ tự gán đơn chỉ dựa vào số tiền.</InfoTip>
+            </h2>
           </div>
           <Link href="/billing" className="secondary-button">← Gói dịch vụ</Link>
         </div>
@@ -150,7 +153,7 @@ export default function BillingAdminPage() {
       </Card>
 
       <Card>
-        <div className="section-head"><div><h2>Đơn đang chờ</h2><p>Kích hoạt tay chỉ khi tiền đã vào mà hệ thống không bắt được (vd giao dịch không qua SePay). Nhập số tiền thực nhận: thiếu thì đơn chờ nốt, dư thì vào hàng chờ hoàn phần dư.</p></div></div>
+        <div className="section-head"><div><h2>Đơn đang chờ<InfoTip>Kích hoạt tay chỉ khi tiền đã vào mà hệ thống không bắt được (vd giao dịch không qua SePay). Nhập số tiền thực nhận: thiếu thì đơn chờ nốt, dư thì vào hàng chờ hoàn phần dư.</InfoTip></h2></div></div>
         {orders.length === 0 && <div className="empty-note">Không có đơn chờ.</div>}
         {orders.map((o) => (
           <div key={o.order_code} className="client-row" style={{ gap: 12, flexWrap: 'wrap' }}>

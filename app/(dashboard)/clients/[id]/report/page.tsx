@@ -7,6 +7,7 @@ import { ArrowDown, ArrowRight, ArrowUp, Minus } from 'lucide-react'
 import { Card, ProgressRing } from '@/components/dashboard/shared'
 import { TASK_TYPE_LABEL } from '@/lib/ui-constants'
 import type { ProgressSummary } from '@/lib/progress'
+import { InfoTip } from '@/components/ui/info-tip'
 
 type Report = {
   client: { id: string; name: string }
@@ -120,8 +121,10 @@ export default function ClientReportPage() {
           <div className="section-head">
             <div>
               <p className="overline">Báo cáo tái khám</p>
-              <h2>Tóm tắt chu kỳ này</h2>
-              <p>Những gì đã làm tốt, thay đổi số liệu, và hướng đi tiếp theo.</p>
+              <h2>
+                Tóm tắt chu kỳ này
+                <InfoTip>Những gì đã làm tốt, thay đổi số liệu, và hướng đi tiếp theo.</InfoTip>
+              </h2>
             </div>
           </div>
 
@@ -174,8 +177,10 @@ export default function ClientReportPage() {
       <Card>
         <div className="section-head">
           <div>
-            <h2>Tiến bộ của bạn</h2>
-            <p>Số liệu tính từ những việc bạn đã đánh dấu hoàn thành.</p>
+            <h2>
+              Tiến bộ của bạn
+              <InfoTip>Số liệu tính từ những việc bạn đã đánh dấu hoàn thành.</InfoTip>
+            </h2>
           </div>
         </div>
 
@@ -238,8 +243,10 @@ export default function ClientReportPage() {
       <Card>
         <div className="section-head">
           <div>
-            <h2>Số liệu trên Google</h2>
-            <p>Điểm đánh giá và số lượt đánh giá, so với lúc bắt đầu.</p>
+            <h2>
+              Số liệu trên Google
+              <InfoTip>Điểm đánh giá và số lượt đánh giá, so với lúc bắt đầu.</InfoTip>
+            </h2>
           </div>
         </div>
 
