@@ -102,11 +102,11 @@ COMMENT ON COLUMN public.photo_gallery_items.gbp_media_name IS 'accounts/{a}/loc
 -- 3) updated_at -------------------------------------------------------------
 DROP TRIGGER IF EXISTS trg_photo_gallery_batches_touch ON public.photo_gallery_batches;
 CREATE TRIGGER trg_photo_gallery_batches_touch BEFORE UPDATE ON public.photo_gallery_batches
-  FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
+  FOR EACH ROW EXECUTE FUNCTION public.autopost_touch_updated_at();
 
 DROP TRIGGER IF EXISTS trg_photo_gallery_items_touch ON public.photo_gallery_items;
 CREATE TRIGGER trg_photo_gallery_items_touch BEFORE UPDATE ON public.photo_gallery_items
-  FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
+  FOR EACH ROW EXECUTE FUNCTION public.autopost_touch_updated_at();
 
 -- 4) RLS + GRANT (035/036) --------------------------------------------------
 ALTER TABLE public.photo_gallery_batches ENABLE ROW LEVEL SECURITY;
