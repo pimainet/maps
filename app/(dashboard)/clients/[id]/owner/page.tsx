@@ -7,12 +7,14 @@ import Link from 'next/link'
 import { Card } from '@/components/dashboard/shared'
 import { OwnerView } from '@/components/owner/owner-view'
 import { OWNER_VIEW_ENABLED } from '@/lib/features'
+import { canSeeStaffUi } from '@/lib/owner/access'
 import type { OwnerApproval, OwnerViewData } from '@/lib/owner/types'
 
 export default function OwnerPage() {
   const { id } = useParams<{ id: string }>()
   const [data, setData] = useState<OwnerViewData | null>(null)
   const [error, setError] = useState('')
+  const [staffBack, setStaffBack] = useState(false)
 
   const load = useCallback(async () => {
     setError('')
@@ -25,6 +27,10 @@ export default function OwnerPage() {
   useEffect(() => {
     if (!OWNER_VIEW_ENABLED) return
     load().catch((e) => setError(e.message))
+    fetch('/api/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setStaffBack(canSeeStaffUi({ role: d?.activeRole, isSuperadmin: !!d?.profile?.is_superadmin })))
+      .catch(() => {})
   }, [load])
 
   const approve = useCallback(
@@ -55,5 +61,5 @@ export default function OwnerPage() {
         <div className="owner-skeleton" />
       </div>
     )
-  return <OwnerView data={data} onApprove={approve} />
+  return <OwnerView data={data} onApprove={approve} staffBackHref={staffBack ? `/clients/${id}` : null} />
 }

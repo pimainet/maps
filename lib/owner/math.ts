@@ -265,3 +265,19 @@ export function formatCount(n: number): string {
 export function formatMultiple(x: number): string {
   return Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')
 }
+
+/**
+ * Câu so sánh thuê lẻ vs gói — dùng trên màn hình chủ quán.
+ * Cố ý không dùng chữ "đơn giá" / "tính tiền từng mục".
+ */
+export function hireOutComparison(total: number, planPrice: number, planLabel: string, multiple: number | null): string | null {
+  if (!Number.isFinite(total) || total <= 0) return null
+  const x = formatVnd(total)
+  if (planPrice > 0) {
+    const y = formatVnd(planPrice)
+    const g = planLabel ? ` cho gói ${planLabel}` : ' cho gói'
+    const z = multiple !== null ? ` (gấp ${formatMultiple(multiple)} lần)` : ''
+    return `Nếu thuê lẻ, tháng này tốn ${x} — anh/chị chỉ trả ${y}${g}${z}.`
+  }
+  return `Nếu thuê lẻ, tháng này tốn ${x} — anh/chị đang dùng gói miễn phí, không phải trả từng việc.`
+}

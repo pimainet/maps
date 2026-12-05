@@ -109,7 +109,7 @@ export default function ClientDetailPage() {
         <div className="hero-actions">
           {OWNER_VIEW_ENABLED && (
             <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/owner`)}>
-              <Sparkles size={18} /> Báo cáo chủ quán
+              <Sparkles size={18} /> Xem báo cáo chủ quán
             </button>
           )}
           <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/audit`)}>

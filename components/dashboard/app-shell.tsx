@@ -8,13 +8,14 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { ChevronsUpDown, ClipboardCheck, CreditCard, FileText, House, ListChecks, LogOut, Menu, Plus, Settings, Store, X } from 'lucide-react'
+import { ChevronsUpDown, ClipboardCheck, CreditCard, FileText, House, ListChecks, LogOut, Menu, Plus, Settings, Sparkles, Store, X } from 'lucide-react'
 import { ToastProvider } from './toast-context'
 import { ConsentGate } from '@/components/legal/consent-gate'
 import { Brand } from './brand'
 import { ROLE_LABEL } from '@/lib/ui-constants'
 import { dedupeFetch } from '@/lib/dedupe-fetch'
 import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
+import { ShopOwnerGate, useShopOwnerNav } from '@/components/owner/shop-owner-gate'
 
 function NavItem({ icon: Icon, label, active, href, count, onNavigate }: any) {
   return (
@@ -79,6 +80,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const [clientName, setClientName] = useState('')
   const [pendingCount, setPendingCount] = useState<number | null>(null)
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
+  const shopNav = useShopOwnerNav()
 
   useEffect(() => {
     setMobileOpen(false)
@@ -153,7 +155,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const isHome = pathname === '/'
   const isClients = pathname === '/clients'
   const canAddMore = currentUser?.clientLimit?.canAddMore
-  const roleLabel = ROLE_LABEL[currentUser?.role || ''] || 'Thành viên'
+  const roleLabel = shopNav.isShop ? 'Chủ quán' : ROLE_LABEL[currentUser?.role || ''] || 'Thành viên'
   const closeMenu = () => setMobileOpen(false)
 
   return (
@@ -176,21 +178,50 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         </Link>
 
         <nav>
-          <NavItem icon={House} label="Trang chủ" active={isHome} href="/" onNavigate={closeMenu} />
-          <NavItem icon={Store} label="Doanh nghiệp" active={pathname.startsWith('/clients')} href="/clients" onNavigate={closeMenu} />
-          <NavItem icon={ClipboardCheck} label="Việc cần làm" active={pathname.startsWith('/tasks')} href="/tasks" onNavigate={closeMenu} />
-          <NavItem
-            icon={FileText}
-            label="Bài viết"
-            active={pathname.startsWith('/contents')}
-            count={pendingCount ? String(pendingCount) : undefined}
-            href="/contents"
-            onNavigate={closeMenu}
-          />
-          {DONE_FOR_YOU_ENABLED && currentUser?.isSuperadmin && <NavItem icon={ListChecks} label="Công việc Làm hộ" active={pathname.startsWith('/agency')} href="/agency" onNavigate={closeMenu} />}
-          <div className="nav-gap" />
-          <NavItem icon={CreditCard} label="Gói dịch vụ" active={pathname.startsWith('/billing')} href="/billing" onNavigate={closeMenu} />
-          <NavItem icon={Settings} label="Cài đặt" active={pathname.startsWith('/settings')} href="/settings" onNavigate={closeMenu} />
+          {shopNav.isShop ? (
+            <>
+              {shopNav.clients.length <= 1 ? (
+                <NavItem
+                  icon={Sparkles}
+                  label="Báo cáo"
+                  active={pathname.endsWith('/owner') || isHome}
+                  href={shopNav.clients[0] ? `/clients/${shopNav.clients[0].id}/owner` : '/'}
+                  onNavigate={closeMenu}
+                />
+              ) : (
+                shopNav.clients.map((c) => (
+                  <NavItem
+                    key={c.id}
+                    icon={Store}
+                    label={c.name}
+                    active={pathname.startsWith(`/clients/${c.id}/`)}
+                    href={`/clients/${c.id}/owner`}
+                    onNavigate={closeMenu}
+                  />
+                ))
+              )}
+              <div className="nav-gap" />
+              <NavItem icon={Settings} label="Cài đặt" active={pathname.startsWith('/settings')} href="/settings" onNavigate={closeMenu} />
+            </>
+          ) : (
+            <>
+              <NavItem icon={House} label="Trang chủ" active={isHome} href="/" onNavigate={closeMenu} />
+              <NavItem icon={Store} label="Doanh nghiệp" active={pathname.startsWith('/clients')} href="/clients" onNavigate={closeMenu} />
+              <NavItem icon={ClipboardCheck} label="Việc cần làm" active={pathname.startsWith('/tasks')} href="/tasks" onNavigate={closeMenu} />
+              <NavItem
+                icon={FileText}
+                label="Bài viết"
+                active={pathname.startsWith('/contents')}
+                count={pendingCount ? String(pendingCount) : undefined}
+                href="/contents"
+                onNavigate={closeMenu}
+              />
+              {DONE_FOR_YOU_ENABLED && currentUser?.isSuperadmin && <NavItem icon={ListChecks} label="Công việc Làm hộ" active={pathname.startsWith('/agency')} href="/agency" onNavigate={closeMenu} />}
+              <div className="nav-gap" />
+              <NavItem icon={CreditCard} label="Gói dịch vụ" active={pathname.startsWith('/billing')} href="/billing" onNavigate={closeMenu} />
+              <NavItem icon={Settings} label="Cài đặt" active={pathname.startsWith('/settings')} href="/settings" onNavigate={closeMenu} />
+            </>
+          )}
         </nav>
 
         <div className="sidebar-footer">
@@ -218,7 +249,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         </header>
 
         <div className="content">
-          {!isHome && (
+          {!isHome && !pathname.endsWith('/owner') && (
             <div className="page-heading">
               <div>
                 <h1>{title}</h1>
@@ -243,27 +274,49 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav className="bottom-nav" aria-label="Điều hướng điện thoại">
-        <Link href="/" className={isHome ? 'active' : ''}>
-          <House size={22} />
-          <span>Trang chủ</span>
-        </Link>
-        <Link href="/clients" className={pathname.startsWith('/clients') ? 'active' : ''}>
-          <Store size={22} />
-          <span>Doanh nghiệp</span>
-        </Link>
-        <Link href="/tasks" className={pathname.startsWith('/tasks') ? 'active' : ''}>
-          <ClipboardCheck size={22} />
-          <span>Việc</span>
-        </Link>
-        <Link href="/contents" className={pathname.startsWith('/contents') ? 'active' : ''}>
-          <FileText size={22} />
-          <span>Bài viết</span>
-          {pendingCount ? <b>{pendingCount}</b> : null}
-        </Link>
-        <button type="button" className={mobileOpen ? 'active' : ''} onClick={() => setMobileOpen(true)}>
-          <Menu size={22} />
-          <span>Menu</span>
-        </button>
+        {shopNav.isShop ? (
+          <>
+            <Link
+              href={shopNav.clients.length === 1 ? `/clients/${shopNav.clients[0].id}/owner` : '/'}
+              className={pathname.endsWith('/owner') || isHome ? 'active' : ''}
+            >
+              <Sparkles size={22} />
+              <span>{shopNav.clients.length > 1 ? 'Quán' : 'Báo cáo'}</span>
+            </Link>
+            <Link href="/settings" className={pathname.startsWith('/settings') ? 'active' : ''}>
+              <Settings size={22} />
+              <span>Cài đặt</span>
+            </Link>
+            <button type="button" className={mobileOpen ? 'active' : ''} onClick={() => setMobileOpen(true)}>
+              <Menu size={22} />
+              <span>Menu</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <Link href="/" className={isHome ? 'active' : ''}>
+              <House size={22} />
+              <span>Trang chủ</span>
+            </Link>
+            <Link href="/clients" className={pathname.startsWith('/clients') ? 'active' : ''}>
+              <Store size={22} />
+              <span>Doanh nghiệp</span>
+            </Link>
+            <Link href="/tasks" className={pathname.startsWith('/tasks') ? 'active' : ''}>
+              <ClipboardCheck size={22} />
+              <span>Việc</span>
+            </Link>
+            <Link href="/contents" className={pathname.startsWith('/contents') ? 'active' : ''}>
+              <FileText size={22} />
+              <span>Bài viết</span>
+              {pendingCount ? <b>{pendingCount}</b> : null}
+            </Link>
+            <button type="button" className={mobileOpen ? 'active' : ''} onClick={() => setMobileOpen(true)}>
+              <Menu size={22} />
+              <span>Menu</span>
+            </button>
+          </>
+        )}
       </nav>
     </div>
   )
@@ -272,7 +325,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
-      <AppShellInner>{children}</AppShellInner>
+      <AppShellInner>
+        <ShopOwnerGate>{children}</ShopOwnerGate>
+      </AppShellInner>
       <ConsentGate />
     </ToastProvider>
   )

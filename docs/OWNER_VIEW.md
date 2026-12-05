@@ -3,13 +3,25 @@
 Màn hình riêng cho **chủ doanh nghiệp không biết gì về SEO Maps**. Không dùng thuật ngữ (điểm audit, lưới thứ hạng, NAP, "task").
 Mục tiêu: chủ quán thấy rõ khách tìm tới mình ra sao, đã được làm những việc gì, và số tiền bỏ ra đáng giá — kể cả có lời.
 
-- Đường dẫn: `/clients/[id]/owner` (nút **Báo cáo chủ quán** trên trang doanh nghiệp).
-- Ai xem được: mọi thành viên của workspace (owner / admin / member được mời). Quyền kiểm tra bằng JWT người dùng
-  (`getClientById` + RLS) trước khi đọc dữ liệu bằng service role; mọi truy vấn lọc theo `client_id` **và** `workspace_id`.
-- API: `GET /api/owner?client_id=…` → `OwnerViewData` (`lib/owner/types.ts`).
+- Đường dẫn: `/clients/[id]/owner`.
 - Cờ: `NEXT_PUBLIC_OWNER_VIEW_ENABLED=true` (trong `lib/features.ts`, mặc định tắt). **Không cần migration.**
+- API: `GET /api/owner?client_id=…` → `OwnerViewData` (`lib/owner/types.ts`). Quyền: JWT người dùng
+  (`getClientById` + RLS) trước khi đọc bằng service role; mọi truy vấn lọc theo `client_id` **và** `workspace_id`.
+  Không mở rộng quyền so với trước.
 - Trang minh hoạ: `/owner-preview?state=connected|not_connected` — dữ liệu giả (`lib/owner/demo.ts`), luôn gắn nhãn
   "Bản minh hoạ" / "Số liệu minh hoạ". Chỉ mở khi `NODE_ENV !== 'production'` hoặc `NEXT_PUBLIC_OWNER_VIEW_DEMO=true`.
+
+## Ai vào màn hình này lúc đăng nhập?
+
+Hệ thống **không có** membership theo từng quán. Chỉ có `workspace_members.role`:
+
+| Vai trò | Là ai | Khi cờ bật |
+|---|---|---|
+| `member` (thành viên được mời) | Chủ quán / người được mời xem báo cáo | Mở `/` hoặc giao diện nhân viên → chuyển tới `/clients/[id]/owner`. Một quán thì vào thẳng; nhiều quán thì trang chọn quán (không tự lấy quán mới nhất). Không có nút quay lại giao diện nhân viên; menu chỉ còn Báo cáo / quán, Cài đặt, đăng xuất. |
+| `owner` / `admin` | Người mở workspace hoặc quản trị viên (đội vận hành) | Giữ giao diện nhân viên. Trên trang doanh nghiệp có nút **Xem báo cáo chủ quán**; trên báo cáo có nút **Về trang làm việc**. |
+| Superadmin nền tảng | `profiles.is_superadmin` | Luôn coi là nhân viên, không bị chuyển hướng — kể cả khi role workspace là `member`. |
+
+Quy tắc nằm ở `lib/owner/access.ts` (có test). Cờ tắt thì không chuyển hướng, không đổi menu.
 
 ## Chủ quán thấy gì (theo thứ tự)
 
@@ -20,8 +32,10 @@ Mục tiêu: chủ quán thấy rõ khách tìm tới mình ra sao, đã đượ
    - Đã kết nối nhưng Google từ chối/lỗi → nói thật lý do (hết hạn, thiếu quyền, hồ sơ không tìm thấy…), không ước đoán.
 2. **Chờ anh/chị duyệt** — một chạm: lô ảnh thư viện (`POST /api/photos/gallery {action:'approve_all'}`, cần cờ thư viện ảnh)
    và bài đăng `waiting_approval` (`PATCH /api/content/[id] {status:'approved'}`).
-3. **Giá trị bạn nhận được · 30 ngày qua** — sổ từng dòng, đếm từ dữ liệu thật, nhân giá trong bảng giá, so với giá gói/tháng →
-   "Gấp X lần số tiền bạn trả" (làm tròn **xuống** 1 chữ số). Gói miễn phí: chỉ hiện tổng giá trị, không có "gấp X lần".
+3. **Nếu thuê lẻ bên ngoài · 30 ngày qua** — sổ từng việc đã làm, cột **Giá thuê lẻ** (không dùng chữ "đơn giá").
+   Câu so sánh: "Nếu thuê lẻ, tháng này tốn X đ — anh/chị chỉ trả Y đ cho gói (gấp Z lần)." (Z làm tròn **xuống** 1 chữ số).
+   Dòng giải thích: "Giá tham khảo nếu anh/chị thuê người làm lẻ từng việc. Anh/chị chỉ trả theo gói."
+   Gói miễn phí: "…anh/chị đang dùng gói miễn phí, không phải trả từng việc." Đây **không** phải phí tính thêm.
 4. **Ước tính tiền vào thêm** — có công thức hiển thị và giả định sửa được (lưu `localStorage` theo từng doanh nghiệp).
 5. **Khách nói gì về bạn** — điểm sao + tổng đánh giá (snapshot ≤ 30 ngày), số đánh giá mới, % đã phản hồi, thời gian phản hồi TB.
 6. **Vị trí khi khách tìm gần quán** — câu chữ đời thường từ lần khảo sát lưới gần nhất (≤ 30 ngày), kèm 3 quán xung quanh.
@@ -42,8 +56,9 @@ Mục tiêu: chủ quán thấy rõ khách tìm tới mình ra sao, đã đượ
 
 ### Bảng giá (sửa ở đâu)
 
-`lib/owner/price-list.ts` → `OWNER_PRICE_LIST`. Đây là **bảng giá dịch vụ lẻ của chính nhà vận hành** (không phải giá thị trường
-do bên thứ ba công bố). Sửa số rồi deploy lại. Mặc định (VND / đơn vị):
+`lib/owner/price-list.ts` → `OWNER_PRICE_LIST`. Đây là **giá tham khảo nếu thuê lẻ** do chính nhà vận hành đặt
+(không phải giá thị trường do bên thứ ba công bố, cũng không phải số tiền tính thêm cho khách). Sửa số rồi deploy lại.
+Mặc định (VND / đơn vị), hiện trên màn hình dưới cột "Giá thuê lẻ":
 
 | Dòng | Giá |
 |---|---|
@@ -84,9 +99,10 @@ Mặc định theo ngành (`INDUSTRY_ROI_DEFAULTS`, khớp theo tên ngành ti�
 
 ## Kiểm thử
 
-- `scripts/test-owner-view.ts` (trong `test:logic`): sổ giá trị, "gấp X lần" làm tròn xuống, ước tính doanh thu (chỉ phần tăng,
-  từ chối khi không có mốc/không tăng), kỳ 28+28 ngày theo giờ VN, cộng số liệu Performance API, % thay đổi, sức khoẻ review,
-  câu chữ không thuật ngữ, bản minh hoạ luôn `demo: true` và không có số điện thoại.
+- `scripts/test-owner-view.ts` (trong `test:logic`): sổ giá trị, so sánh thuê lẻ vs gói (không có chữ "đơn giá"),
+  "gấp X lần" làm tròn xuống, ước tính doanh thu (chỉ phần tăng, từ chối khi không có mốc/không tăng), kỳ 28+28 ngày
+  theo giờ VN, cộng số liệu Performance API, % thay đổi, sức khoẻ review, câu chữ không thuật ngữ, bản minh hoạ luôn
+  `demo: true` và không có số điện thoại, quy tắc chuyển hướng theo vai trò.
 - Ảnh chụp: chạy `next dev` với `NEXT_PUBLIC_OWNER_VIEW_ENABLED=true`, mở `/owner-preview?state=connected` và `?state=not_connected`.
 
 ## Bật lên production

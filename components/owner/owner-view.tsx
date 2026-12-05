@@ -3,6 +3,7 @@
 // Màn hình CHỦ QUÁN (SML-18). Không thuật ngữ SEO: chỉ "khách tìm thấy bạn", "việc đã làm", "chờ bạn duyệt", "giá trị nhận được".
 // Thuần hiển thị: nhận OwnerViewData (thật từ /api/owner, hoặc minh hoạ demo=true luôn có nhãn).
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -29,6 +30,7 @@ import {
   formatMultiple,
   formatVnd,
   formatVndShort,
+  hireOutComparison,
   pctChange,
   replyTimeText,
   type ResultMetric,
@@ -39,6 +41,8 @@ type Props = {
   data: OwnerViewData
   /** Duyệt 1 chạm. Không truyền (bản minh hoạ) thì nút chỉ báo đây là minh hoạ. */
   onApprove?: (a: OwnerApproval) => Promise<void>
+  /** Chỉ hiện với owner/admin/superadmin: quay lại giao diện nhân viên. */
+  staffBackHref?: string | null
 }
 
 const METRICS: { key: ResultMetric; label: string; hint: string; icon: any }[] = [
@@ -215,55 +219,79 @@ function ApprovalCard({ a, onApprove, demo, clientId }: { a: OwnerApproval; onAp
 
 function Ledger({ data }: { data: OwnerViewData }) {
   const l = data.ledger
+  const comparison = hireOutComparison(l.total, l.planPrice, data.plan.label, l.multiple)
   return (
     <section className="owner-card owner-ledger">
       <div className="owner-card-head">
         <div>
-          <p className="owner-eyebrow">Giá trị bạn nhận được · 30 ngày qua{data.demo && <DemoTag />}</p>
-          {l.multiple !== null ? (
-            <h3 className="owner-big">
-              Gấp <span className="owner-gold">{formatMultiple(l.multiple)} lần</span> số tiền bạn trả
+          <p className="owner-eyebrow">Nếu thuê lẻ bên ngoài · 30 ngày qua{data.demo && <DemoTag />}</p>
+          {comparison ? (
+            <h3 className="owner-compare">
+              {renderComparison(comparison, l.multiple)}
             </h3>
-          ) : l.total > 0 ? (
-            <h3 className="owner-big">Đáng giá <span className="owner-gold">{formatVndShort(l.total)}</span></h3>
           ) : (
             <h3 className="owner-big small">Tháng đầu tiên đang được chuẩn bị</h3>
           )}
-          {l.total > 0 && (
-            <p className="owner-lead">
-              {formatVnd(l.total)} công việc thực tế
-              {l.planPrice > 0 ? <> · gói {data.plan.label} {formatVnd(l.planPrice)}/tháng</> : <> · bạn đang dùng gói miễn phí</>}
-            </p>
-          )}
+          <p className="owner-lead">Giá tham khảo nếu anh/chị thuê người làm lẻ từng việc. Anh/chị chỉ trả theo gói.</p>
         </div>
       </div>
       {l.lines.length > 0 ? (
         <div className="owner-ledger-rows">
+          <div className="owner-ledger-row head">
+            <div className="owner-ledger-label">Công việc đã làm</div>
+            <div className="owner-ledger-qty">Số lượng</div>
+            <div className="owner-ledger-col">Giá thuê lẻ</div>
+          </div>
           {l.lines.map((line) => (
             <div key={line.key} className="owner-ledger-row">
               <div>
                 <div className="owner-ledger-label">{line.label}</div>
                 <div className="owner-ledger-explain">{line.explain}</div>
               </div>
-              <div className="owner-ledger-math">
-                <span className="owner-muted">{line.count} {line.unit} × {formatVnd(line.unitPrice)}</span>
+              <div className="owner-ledger-qty">{line.count} {line.unit}</div>
+              <div className="owner-ledger-col">
                 <strong>{formatVnd(line.subtotal)}</strong>
+                <span className="owner-ledger-rate">{formatVnd(line.unitPrice)}/{line.unit}</span>
               </div>
             </div>
           ))}
           <div className="owner-ledger-row total">
-            <div className="owner-ledger-label">Tổng giá trị</div>
-            <div className="owner-ledger-math"><strong>{formatVnd(l.total)}</strong></div>
+            <div className="owner-ledger-label">Tổng nếu thuê lẻ</div>
+            <div className="owner-ledger-col"><strong>{formatVnd(l.total)}</strong></div>
           </div>
+          {l.planPrice > 0 && (
+            <div className="owner-ledger-row paid">
+              <div className="owner-ledger-label">Anh/chị trả cho gói {data.plan.label}</div>
+              <div className="owner-ledger-col"><strong>{formatVnd(l.planPrice)}</strong></div>
+            </div>
+          )}
         </div>
       ) : (
-        <p className="owner-empty">Chưa có việc nào hoàn tất trong 30 ngày qua. Ngay khi ảnh, phản hồi hay bài đăng đầu tiên lên Google, mục này sẽ liệt kê từng việc kèm giá trị.</p>
+        <p className="owner-empty">Chưa có việc nào hoàn tất trong 30 ngày qua. Ngay khi ảnh, phản hồi hay bài đăng đầu tiên lên Google, mục này sẽ liệt kê từng việc kèm giá thuê lẻ để so với gói.</p>
       )}
       <p className="owner-footnote">
-        Mỗi dòng được đếm từ nhật ký công việc thật trên hồ sơ của bạn, quy ra tiền theo bảng giá dịch vụ lẻ của chúng tôi — tức là số tiền bạn sẽ trả nếu thuê làm riêng từng việc.
+        Mỗi dòng được đếm từ nhật ký công việc trên hồ sơ của bạn. Đây chỉ là giá tham khảo nếu thuê làm lẻ — không phải số tiền chúng tôi tính thêm. Anh/chị chỉ trả theo gói.
       </p>
     </section>
   )
+}
+
+/** Tô vàng số tiền và mốc “gấp Z lần” trong câu so sánh. */
+function renderComparison(text: string, multiple: number | null) {
+  const gold = (chunk: string, key: string) => <span key={key} className="owner-gold">{chunk}</span>
+  if (multiple !== null) {
+    const z = `gấp ${formatMultiple(multiple)} lần`
+    const i = text.indexOf(z)
+    if (i >= 0) {
+      return <>{highlightAmounts(text.slice(0, i))}{gold(z, 'z')}{highlightAmounts(text.slice(i + z.length))}</>
+    }
+  }
+  return highlightAmounts(text)
+}
+
+function highlightAmounts(text: string) {
+  const parts = text.split(/(\d{1,3}(?:\.\d{3})+đ)/)
+  return parts.map((p, i) => (i % 2 === 1 ? <span key={i} className="owner-gold">{p}</span> : <span key={i}>{p}</span>))
 }
 
 const ROI_KEY = (id: string) => `owner-roi:${id}`
@@ -462,7 +490,7 @@ function Timeline({ data }: { data: OwnerViewData }) {
   )
 }
 
-export function OwnerView({ data, onApprove }: Props) {
+export function OwnerView({ data, onApprove, staffBackHref }: Props) {
   const greetingName = data.client.name
   const g = new Date(new Date(data.generatedAt).getTime() + 7 * 3_600_000)
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -475,7 +503,12 @@ export function OwnerView({ data, onApprove }: Props) {
         </div>
       )}
       <header className="owner-header">
-        <p className="owner-eyebrow">Báo cáo dành cho chủ quán · cập nhật {updated}</p>
+        <div className="owner-header-row">
+          <p className="owner-eyebrow">Báo cáo dành cho chủ quán · cập nhật {updated}</p>
+          {staffBackHref && (
+            <Link href={staffBackHref} className="secondary-button owner-staff-back">Về trang làm việc</Link>
+          )}
+        </div>
         <h1 className="owner-title">{greetingName}</h1>
         <p className="owner-lead">
           Đây là những gì đang diễn ra với quán của anh/chị trên Google — khách tìm thấy bạn ra sao, chúng tôi đã làm gì và việc nào cần anh/chị gật đầu.

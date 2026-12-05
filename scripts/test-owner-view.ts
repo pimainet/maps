@@ -1,5 +1,5 @@
 // Màn hình chủ quán (SML-18): sổ giá trị, "gấp X lần", ước tính doanh thu, kỳ so sánh, cộng số liệu Google,
-// sức khoẻ review, câu chữ vị trí. Thuần logic, không DB/mạng.
+// sức khoẻ review, câu chữ vị trí, so sánh thuê lẻ, chuyển hướng theo vai trò. Thuần logic, không DB/mạng.
 import assert from 'node:assert/strict'
 import {
   buildValueLedger,
@@ -9,6 +9,7 @@ import {
   estimateRoi,
   formatVnd,
   formatVndShort,
+  hireOutComparison,
   pctChange,
   perfPeriods,
   replyTimeText,
@@ -20,6 +21,7 @@ import {
 import { LEDGER_ORDER, OWNER_PRICE_LIST, roiDefaultsFor, GENERIC_ROI_DEFAULT } from '../lib/owner/price-list'
 import { buildPerfUrl, perfLocationName } from '../lib/owner/performance'
 import { demoOwnerView } from '../lib/owner/demo'
+import { canSeeStaffUi, clientIdInPath, isShopOwnerAllowedPath, isShopOwnerViewer, shopOwnerHomePath, shopOwnerRedirect } from '../lib/owner/access'
 import { hasPhoneNumber } from '../lib/content-phone'
 
 let n = 0
@@ -213,6 +215,56 @@ t('demo payload is always flagged demo and phone-free', () => {
     assert.equal(hasPhoneNumber(text.replace(/data:image[^"]+/g, '')), false)
     assert.ok(d.ledger.multiple !== null && d.ledger.multiple > 1)
   }
+})
+
+
+// ── Câu so sánh thuê lẻ vs gói ───────────────────────────────────────────────
+t('hire-out comparison never says đơn giá and states the package is what they pay', () => {
+  const l = buildValueLedger({ photo: 12, review_reply: 9, post: 8, profile_update: 3, rank_check: 8, audit: 1 }, 799_000)
+  const text = hireOutComparison(l.total, l.planPrice, 'Nâng cao', l.multiple)!
+  assert.equal(text, 'Nếu thuê lẻ, tháng này tốn 1.900.000đ — anh/chị chỉ trả 799.000đ cho gói Nâng cao (gấp 2,3 lần).')
+  assert.doesNotMatch(text, /đơn giá/i)
+  assert.equal(hireOutComparison(500_000, 0, 'Miễn phí', null), 'Nếu thuê lẻ, tháng này tốn 500.000đ — anh/chị đang dùng gói miễn phí, không phải trả từng việc.')
+  assert.equal(hireOutComparison(0, 799_000, 'Nâng cao', null), null)
+  const demo = JSON.stringify(demoOwnerView('connected', new Date('2026-12-05T00:00:00Z')))
+  assert.doesNotMatch(demo, /đơn giá/i)
+})
+
+// ── Phân quyền / chuyển hướng ────────────────────────────────────────────────
+t('only invited members (not owner/admin/superadmin) are shop-owner viewers', () => {
+  assert.equal(isShopOwnerViewer({ role: 'member' }), true)
+  assert.equal(isShopOwnerViewer({ role: 'owner' }), false)
+  assert.equal(isShopOwnerViewer({ role: 'admin' }), false)
+  assert.equal(isShopOwnerViewer({ role: 'member', isSuperadmin: true }), false)
+  assert.equal(isShopOwnerViewer({ role: null }), false)
+  assert.equal(canSeeStaffUi({ role: 'owner' }), true)
+  assert.equal(canSeeStaffUi({ role: 'admin' }), true)
+  assert.equal(canSeeStaffUi({ role: 'member' }), false)
+  assert.equal(canSeeStaffUi({ role: 'member', isSuperadmin: true }), true)
+})
+t('one shop → land on its owner screen; many shops → chooser; keep client if URL already names one', () => {
+  const a = { id: '11111111-1111-4111-8111-111111111111', name: 'A' }
+  const b = { id: '22222222-2222-4222-8222-222222222222', name: 'B' }
+  assert.equal(shopOwnerHomePath([a]), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerHomePath([a, b]), '/')
+  assert.equal(shopOwnerHomePath([]), '/')
+  assert.equal(shopOwnerRedirect('/', [a]), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerRedirect('/', [a, b]), null) // ở lại trang chọn
+  assert.equal(shopOwnerRedirect('/', []), null)
+  assert.equal(shopOwnerRedirect('/clients', [a]), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerRedirect('/clients', [a, b]), '/')
+  assert.equal(shopOwnerRedirect(`/clients/${b.id}`, [a, b]), `/clients/${b.id}/owner`)
+  assert.equal(shopOwnerRedirect(`/clients/${b.id}/audit`, [a, b]), `/clients/${b.id}/owner`)
+  assert.equal(shopOwnerRedirect('/tasks', [a, b]), '/')
+  assert.equal(shopOwnerRedirect(`/clients/${a.id}/owner`, [a]), null)
+  assert.equal(shopOwnerRedirect(`/clients/${a.id}/photos`, [a]), null)
+  assert.equal(shopOwnerRedirect('/settings', [a]), null)
+  assert.equal(shopOwnerRedirect('/workspaces', [a, b]), null)
+  assert.equal(isShopOwnerAllowedPath('/clients/new'), false)
+  assert.equal(clientIdInPath('/clients/new'), null)
+  assert.equal(shopOwnerRedirect('/clients/new', [a, b]), '/')
+  assert.equal(shopOwnerRedirect('/billing', [a]), `/clients/${a.id}/owner`)
+  assert.equal(isShopOwnerAllowedPath('/agency'), false)
 })
 
 console.log(`test-owner-view: ${n} nhóm kiểm tra đạt`)

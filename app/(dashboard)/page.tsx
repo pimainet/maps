@@ -10,6 +10,9 @@ import { Badge, ProgressRing } from '@/components/dashboard/shared'
 import { TASK_TYPE_LABEL } from '@/lib/ui-constants'
 import { summarizeProgress } from '@/lib/progress'
 import { dedupeFetch } from '@/lib/dedupe-fetch'
+import { OWNER_VIEW_ENABLED } from '@/lib/features'
+import { isShopOwnerViewer, shopOwnerHomePath } from '@/lib/owner/access'
+import { ShopOwnerHome } from '@/components/owner/shop-owner-home'
 
 const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 }
 
@@ -53,6 +56,7 @@ export default function HomePage() {
   const [tasks, setTasks] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [hour, setHour] = useState<number | null>(null)
+  const [shopView, setShopView] = useState(false)
 
   useEffect(() => {
     setHour(new Date().getHours())
@@ -66,9 +70,16 @@ export default function HomePage() {
         safe(dedupeFetch('/api/tasks')),
       ])
       setUserName(me?.profile?.full_name || '')
-      setClients(Array.isArray(c) ? c : [])
+      const list = Array.isArray(c) ? c : []
+      setClients(list)
       setContents(Array.isArray(ct) ? ct : [])
       setTasks(Array.isArray(t) ? t : [])
+      const shop = OWNER_VIEW_ENABLED && isShopOwnerViewer({ role: me?.activeRole, isSuperadmin: !!me?.profile?.is_superadmin })
+      setShopView(shop)
+      if (shop && list.length === 1) {
+        router.replace(shopOwnerHomePath(list))
+        return
+      }
       setLoading(false)
     }
     load()
@@ -112,6 +123,8 @@ export default function HomePage() {
   else sub = 'Chưa có việc nào. Tạo kế hoạch 30 ngày để có danh sách việc đầu tiên.'
 
   const nextDue = next ? dueInfo(next.due_date) : null
+
+  if (shopView) return <ShopOwnerHome clients={clients.map((c) => ({ id: c.id, name: c.name }))} />
 
   return (
     <>
