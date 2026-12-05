@@ -45,6 +45,8 @@ function pageInfo(pathname: string, clientName: string): PageInfo {
       return { title: 'Kiểm tra hồ sơ Google', subtitle: 'Xem hồ sơ của bạn đang mạnh ở đâu và cần sửa gì.' }
     if (pathname.includes('/plan'))
       return { title: 'Kế hoạch 30 ngày', subtitle: 'Từng bước để khách tìm thấy bạn nhiều hơn trên Google Maps.' }
+    if (pathname.endsWith('/owner'))
+      return { title: 'Báo cáo chủ quán', subtitle: 'Khách tìm thấy bạn ra sao, việc đã làm và việc cần bạn duyệt.' }
     if (pathname.includes('/monthly-report'))
       return { title: 'Báo cáo hằng tháng', subtitle: 'Thứ hạng trên bản đồ và những việc đã làm trong tháng.' }
     if (pathname.includes('/report'))

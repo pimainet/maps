@@ -1,0 +1,518 @@
+'use client'
+
+// Màn hình CHỦ QUÁN (SML-18). Không thuật ngữ SEO: chỉ "khách tìm thấy bạn", "việc đã làm", "chờ bạn duyệt", "giá trị nhận được".
+// Thuần hiển thị: nhận OwnerViewData (thật từ /api/owner, hoặc minh hoạ demo=true luôn có nhãn).
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Camera,
+  Check,
+  ClipboardCheck,
+  Eye,
+  FileText,
+  Globe,
+  Link2,
+  MapPin,
+  MessageSquareQuote,
+  Navigation,
+  PenLine,
+  Phone,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from 'lucide-react'
+import {
+  estimateRoi,
+  clampAssumptions,
+  formatCount,
+  formatMultiple,
+  formatVnd,
+  formatVndShort,
+  pctChange,
+  replyTimeText,
+  type ResultMetric,
+} from '@/lib/owner/math'
+import type { OwnerApproval, OwnerViewData, TimelineItem } from '@/lib/owner/types'
+
+type Props = {
+  data: OwnerViewData
+  /** Duyệt 1 chạm. Không truyền (bản minh hoạ) thì nút chỉ báo đây là minh hoạ. */
+  onApprove?: (a: OwnerApproval) => Promise<void>
+}
+
+const METRICS: { key: ResultMetric; label: string; hint: string; icon: any }[] = [
+  { key: 'views', label: 'Lượt khách nhìn thấy quán', hint: 'trên Google Maps và Google Tìm kiếm', icon: Eye },
+  { key: 'calls', label: 'Cuộc gọi', hint: 'bấm gọi từ hồ sơ Google', icon: Phone },
+  { key: 'directions', label: 'Lượt hỏi đường tới quán', hint: 'bấm “Chỉ đường”', icon: Navigation },
+  { key: 'website', label: 'Lượt vào website', hint: 'bấm từ hồ sơ Google', icon: Globe },
+]
+
+const KIND_META: Record<TimelineItem['kind'], { icon: any; tone: string }> = {
+  photo: { icon: Camera, tone: 'violet' },
+  review_reply: { icon: MessageSquareQuote, tone: 'gold' },
+  post: { icon: FileText, tone: 'violet' },
+  profile_update: { icon: PenLine, tone: 'green' },
+  rank_check: { icon: MapPin, tone: 'green' },
+  audit: { icon: ClipboardCheck, tone: 'gold' },
+}
+
+const dateFmt = (iso: string) => {
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return ''
+  const d = new Date(t + 7 * 3_600_000) // giờ VN
+  return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
+const dayHeading = (iso: string) => {
+  const d = new Date(iso)
+  return Number.isFinite(d.getTime()) ? d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) : ''
+}
+
+function DemoTag() {
+  return <span className="owner-demo-tag">Số liệu minh hoạ</span>
+}
+
+function Delta({ cur, prev }: { cur: number; prev: number }) {
+  const p = pctChange(cur, prev)
+  if (p === null) return <span className="owner-delta flat">Chưa có kỳ trước để so</span>
+  if (p === 0) return <span className="owner-delta flat">Giữ nguyên so với 4 tuần trước</span>
+  const up = p > 0
+  return (
+    <span className={`owner-delta ${up ? 'up' : 'down'}`}>
+      {up ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+      {up ? '+' : ''}
+      {p}% so với 4 tuần trước
+    </span>
+  )
+}
+
+function ResultsHero({ data }: { data: OwnerViewData }) {
+  const r = data.results
+  if (r.state === 'connected') {
+    const reach = r.current.calls + r.current.directions
+    return (
+      <section className="owner-hero">
+        <div className="owner-hero-head">
+          <div>
+            <p className="owner-eyebrow">Kết quả 4 tuần gần nhất · {r.periodLabel}{data.demo && <DemoTag />}</p>
+            <h2 className="owner-hero-title">
+              {formatCount(r.current.views)} lượt khách đã nhìn thấy quán, <em>{formatCount(reach)} người</em> gọi hoặc hỏi đường tới.
+            </h2>
+          </div>
+        </div>
+        <div className="owner-stats">
+          {METRICS.map((m) => (
+            <div key={m.key} className={`owner-stat ${m.key === 'calls' || m.key === 'directions' ? 'strong' : ''}`}>
+              <div className="owner-stat-label"><m.icon size={16} /> {m.label}</div>
+              <div className="owner-stat-value">{formatCount(r.current[m.key])}</div>
+              <Delta cur={r.current[m.key]} prev={r.previous[m.key]} />
+              <div className="owner-stat-hint">{m.hint} · kỳ trước {formatCount(r.previous[m.key])}</div>
+            </div>
+          ))}
+        </div>
+        <p className="owner-footnote">
+          Số liệu do Google ghi nhận cho hồ sơ của bạn ({r.previousLabel} so với {r.periodLabel}). Google cập nhật chậm khoảng 2–3 ngày nên kỳ này dừng trước hôm nay.
+        </p>
+      </section>
+    )
+  }
+  if (r.state === 'unavailable') {
+    return (
+      <section className="owner-hero owner-hero-quiet">
+        <p className="owner-eyebrow">Kết quả từ Google</p>
+        <h2 className="owner-hero-title small">Google chưa gửi số liệu cho hồ sơ này</h2>
+        <p className="owner-lead">{r.reason}</p>
+        <p className="owner-footnote">Chúng tôi không hiển thị số ước đoán ở đây. Khi Google trả số liệu, mục này sẽ tự cập nhật.</p>
+      </section>
+    )
+  }
+  return (
+    <section className="owner-hero owner-hero-quiet">
+      <p className="owner-eyebrow">Kết quả từ Google{data.demo && <DemoTag />}</p>
+      <h2 className="owner-hero-title small">Kết nối Google để thấy mỗi tháng có bao nhiêu khách tìm tới bạn</h2>
+      <p className="owner-lead">
+        Sau khi kết nối, trang này hiện số người nhìn thấy quán, số cuộc gọi, lượt hỏi đường và lượt vào website — so với 4 tuần trước đó, lấy thẳng từ Google.
+      </p>
+      <ul className="owner-trust-list">
+        <li><ShieldCheck size={16} /> Anh/chị luôn duyệt trước: không ảnh hay bài nào lên hồ sơ nếu chưa được đồng ý.</li>
+        <li><ShieldCheck size={16} /> Ngắt kết nối bất cứ lúc nào, ngay trong ứng dụng.</li>
+        <li><ShieldCheck size={16} /> Chỉ chủ hồ sơ hoặc người quản lý hồ sơ trên Google mới kết nối được.</li>
+      </ul>
+      {data.demo ? (
+        <span className="primary-button owner-cta" aria-disabled="true"><Link2 size={17} /> Kết nối Google (minh hoạ)</span>
+      ) : (
+        <a className="primary-button owner-cta" href={`/api/google-connect/start?client_id=${data.client.id}`}><Link2 size={17} /> Kết nối Google</a>
+      )}
+      <p className="owner-footnote">Khi chưa kết nối, chúng tôi không đưa ra con số nào — để bạn chỉ nhìn thấy số thật.</p>
+    </section>
+  )
+}
+
+function ApprovalCard({ a, onApprove, demo, clientId }: { a: OwnerApproval; onApprove?: Props['onApprove']; demo: boolean; clientId: string }) {
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  const [note, setNote] = useState('')
+  const [open, setOpen] = useState(false)
+  const act = async () => {
+    if (!onApprove) {
+      setNote('Đây là bản minh hoạ. Ở trang thật, một chạm là xong — phần đăng lên Google để chúng tôi lo.')
+      return
+    }
+    setBusy(true)
+    setNote('')
+    try {
+      await onApprove(a)
+      setDone(true)
+    } catch (e: any) {
+      setNote(e?.message || 'Chưa duyệt được, vui lòng thử lại.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <article className={`owner-approval ${done ? 'done' : ''}`}>
+      {a.kind === 'photos' ? (
+        <>
+          <div className="owner-approval-head">
+            <span className="owner-chip violet"><Camera size={14} /> {a.count} ảnh mới</span>
+            <span className="owner-muted">sẵn sàng lên Google Maps</span>
+          </div>
+          <div className="owner-thumbs">
+            {a.thumbs.map((t, i) => (
+              <img key={i} src={t} alt="Ảnh chờ duyệt" loading="lazy" />
+            ))}
+            {a.count > a.thumbs.length && <div className="owner-thumb-more">+{a.count - a.thumbs.length}</div>}
+          </div>
+          <p className="owner-approval-copy">Chúng tôi đã chọn những ảnh rõ, sáng và xếp đúng mục. Duyệt một lần, ảnh lên hồ sơ ngay.</p>
+        </>
+      ) : (
+        <>
+          <div className="owner-approval-head">
+            <span className="owner-chip gold"><FileText size={14} /> Bài đăng</span>
+            <span className="owner-muted">soạn {dateFmt(a.createdAt)}</span>
+          </div>
+          <h4 className="owner-approval-title">{a.title}</h4>
+          <p className={`owner-approval-copy quote ${open ? 'open' : ''}`}>{a.preview}</p>
+          {a.preview.length > 160 && (
+            <button className="owner-link" onClick={() => setOpen((v) => !v)}>{open ? 'Thu gọn' : 'Đọc hết bài'}</button>
+          )}
+        </>
+      )}
+      <div className="owner-approval-actions">
+        {done ? (
+          <span className="owner-done"><Check size={16} /> {a.kind === 'photos' ? 'Đã duyệt — ảnh đang được đưa lên Google' : 'Đã duyệt — chúng tôi sẽ đăng đúng lịch'}</span>
+        ) : (
+          <button className="primary-button" onClick={act} disabled={busy}>
+            <Check size={17} /> {busy ? 'Đang duyệt…' : a.kind === 'photos' ? 'Duyệt cả lô ảnh' : 'Duyệt bài này'}
+          </button>
+        )}
+        {!done && !demo && <a className="owner-link" href={a.kind === 'photos' ? `/clients/${clientId}/photos` : `/contents/${a.id}`}>Xem / sửa trước</a>}
+      </div>
+      {note && <p className="owner-note">{note}</p>}
+    </article>
+  )
+}
+
+function Ledger({ data }: { data: OwnerViewData }) {
+  const l = data.ledger
+  return (
+    <section className="owner-card owner-ledger">
+      <div className="owner-card-head">
+        <div>
+          <p className="owner-eyebrow">Giá trị bạn nhận được · 30 ngày qua{data.demo && <DemoTag />}</p>
+          {l.multiple !== null ? (
+            <h3 className="owner-big">
+              Gấp <span className="owner-gold">{formatMultiple(l.multiple)} lần</span> số tiền bạn trả
+            </h3>
+          ) : l.total > 0 ? (
+            <h3 className="owner-big">Đáng giá <span className="owner-gold">{formatVndShort(l.total)}</span></h3>
+          ) : (
+            <h3 className="owner-big small">Tháng đầu tiên đang được chuẩn bị</h3>
+          )}
+          {l.total > 0 && (
+            <p className="owner-lead">
+              {formatVnd(l.total)} công việc thực tế
+              {l.planPrice > 0 ? <> · gói {data.plan.label} {formatVnd(l.planPrice)}/tháng</> : <> · bạn đang dùng gói miễn phí</>}
+            </p>
+          )}
+        </div>
+      </div>
+      {l.lines.length > 0 ? (
+        <div className="owner-ledger-rows">
+          {l.lines.map((line) => (
+            <div key={line.key} className="owner-ledger-row">
+              <div>
+                <div className="owner-ledger-label">{line.label}</div>
+                <div className="owner-ledger-explain">{line.explain}</div>
+              </div>
+              <div className="owner-ledger-math">
+                <span className="owner-muted">{line.count} {line.unit} × {formatVnd(line.unitPrice)}</span>
+                <strong>{formatVnd(line.subtotal)}</strong>
+              </div>
+            </div>
+          ))}
+          <div className="owner-ledger-row total">
+            <div className="owner-ledger-label">Tổng giá trị</div>
+            <div className="owner-ledger-math"><strong>{formatVnd(l.total)}</strong></div>
+          </div>
+        </div>
+      ) : (
+        <p className="owner-empty">Chưa có việc nào hoàn tất trong 30 ngày qua. Ngay khi ảnh, phản hồi hay bài đăng đầu tiên lên Google, mục này sẽ liệt kê từng việc kèm giá trị.</p>
+      )}
+      <p className="owner-footnote">
+        Mỗi dòng được đếm từ nhật ký công việc thật trên hồ sơ của bạn, quy ra tiền theo bảng giá dịch vụ lẻ của chúng tôi — tức là số tiền bạn sẽ trả nếu thuê làm riêng từng việc.
+      </p>
+    </section>
+  )
+}
+
+const ROI_KEY = (id: string) => `owner-roi:${id}`
+
+function RoiCard({ data }: { data: OwnerViewData }) {
+  const fallback = { conversionRate: data.roiDefaults.conversionRate, avgOrderValue: data.roiDefaults.avgOrderValue }
+  const [conv, setConv] = useState(String(Math.round(fallback.conversionRate * 100)))
+  const [aov, setAov] = useState(String(fallback.avgOrderValue))
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ROI_KEY(data.client.id)) || 'null')
+      if (saved && typeof saved === 'object') {
+        if (saved.conv) setConv(String(saved.conv))
+        if (saved.aov) setAov(String(saved.aov))
+      }
+    } catch {}
+  }, [data.client.id])
+  useEffect(() => {
+    try {
+      localStorage.setItem(ROI_KEY(data.client.id), JSON.stringify({ conv, aov }))
+    } catch {}
+  }, [conv, aov, data.client.id])
+
+  const a = clampAssumptions({ conversionRate: Number(conv) / 100, avgOrderValue: Number(String(aov).replace(/\D/g, '')) }, fallback)
+  const r = data.results
+  const est = useMemo(
+    () => estimateRoi(r.state === 'connected' ? r.current : null, r.state === 'connected' ? r.previous : null, a, data.plan.monthlyPrice),
+    [r, a.conversionRate, a.avgOrderValue, data.plan.monthlyPrice],
+  )
+  const reset = () => {
+    setConv(String(Math.round(fallback.conversionRate * 100)))
+    setAov(String(fallback.avgOrderValue))
+  }
+
+  return (
+    <section className="owner-card owner-roi">
+      <p className="owner-eyebrow">Ước tính tiền vào thêm · 4 tuần gần nhất{data.demo && <DemoTag />}</p>
+      {est.ok ? (
+        <>
+          <h3 className="owner-big">Khoảng <span className="owner-gold">{formatVndShort(est.revenue)}</span> doanh thu thêm</h3>
+          <p className="owner-formula">
+            <span>{formatCount(est.extraActions)} lượt gọi &amp; hỏi đường <em>tăng thêm</em></span>
+            <span>× {Math.round(a.conversionRate * 100)}% thành khách</span>
+            <span>= {formatCount(est.extraCustomers)} khách</span>
+            <span>× {formatVnd(a.avgOrderValue)}</span>
+          </p>
+          {est.vsPlan !== null && est.vsPlan >= 1 && (
+            <p className="owner-lead">Tức là khoảng {formatMultiple(est.vsPlan)} lần chi phí gói mỗi tháng.</p>
+          )}
+        </>
+      ) : (
+        <>
+          <h3 className="owner-big small">
+            {est.reason === 'no_growth'
+              ? 'Kỳ này lượt gọi và hỏi đường chưa tăng so với kỳ trước'
+              : est.reason === 'no_baseline'
+                ? 'Cần thêm một kỳ số liệu để so sánh'
+                : 'Sẽ có ước tính khi kết nối Google'}
+          </h3>
+          <p className="owner-lead">
+            {est.reason === 'no_growth'
+              ? 'Chúng tôi không ước tính doanh thu khi chưa có tăng trưởng thật. Tháng này đội ngũ tập trung vào ảnh và phản hồi đánh giá để kéo lượt gọi lên.'
+              : 'Ước tính chỉ dựa trên phần lượt gọi và hỏi đường TĂNG THÊM so với kỳ trước, nên cần số liệu từ Google của cả hai kỳ.'}
+          </p>
+        </>
+      )}
+      <div className="owner-assumptions">
+        <p className="owner-assumptions-title">Giả định (bạn sửa được) · mặc định cho ngành {data.roiDefaults.label.toLowerCase()}</p>
+        <label>
+          <span>Cứ 100 lượt gọi/hỏi đường thì có bao nhiêu khách tới mua?</span>
+          <div className="owner-input"><input inputMode="numeric" value={conv} onChange={(e) => setConv(e.target.value.replace(/[^\d]/g, '').slice(0, 3))} /><em>khách</em></div>
+        </label>
+        <label>
+          <span>Mỗi khách thường chi khoảng</span>
+          <div className="owner-input"><input inputMode="numeric" value={formatCount(Number(String(aov).replace(/\D/g, '')) || 0)} onChange={(e) => setAov(e.target.value.replace(/\D/g, '').slice(0, 10))} /><em>đ</em></div>
+        </label>
+        <button className="owner-link" onClick={reset}>Về mặc định</button>
+      </div>
+      <p className="owner-footnote">Đây là ước tính, không phải doanh thu thật. Chúng tôi cố ý tính thấp: chỉ phần tăng thêm, số khách làm tròn xuống, không tính lượt xem và website.</p>
+    </section>
+  )
+}
+
+function Standing({ data }: { data: OwnerViewData }) {
+  if (!data.standing?.length) return null
+  return (
+    <section className="owner-card">
+      <p className="owner-eyebrow">Vị trí của bạn khi khách tìm gần quán{data.demo && <DemoTag />}</p>
+      <div className="owner-standing">
+        {data.standing.map((s) => (
+          <div key={s.keyword} className="owner-standing-item">
+            <div className="owner-rank-badge" data-top={s.rank !== null && s.rank <= 3 ? 'yes' : 'no'}>
+              {s.rank !== null && s.rank <= 20 ? <>#{s.rank}</> : '—'}
+            </div>
+            <div>
+              <p className="owner-standing-sentence">{s.sentence}</p>
+              {s.coverage && <p className="owner-muted">{s.coverage}</p>}
+              {s.rivals.length > 0 && (
+                <div className="owner-rivals">
+                  {s.rivals.map((r) => (
+                    <div key={r.name} className={`owner-rival ${r.isYou ? 'you' : ''}`}>
+                      <span className="owner-rival-name">{r.isYou ? `${r.name} (bạn)` : r.name}</span>
+                      <span className="owner-rival-meta">
+                        {r.rating !== null && <><Star size={12} /> {r.rating.toFixed(1).replace('.', ',')}</>}
+                        {r.reviews !== null && <> · {formatCount(r.reviews)} đánh giá</>}
+                        {r.rank !== null && <> · thường đứng thứ {r.rank}</>}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="owner-footnote">Khảo sát ngày {dateFmt(s.scannedAt)}, tại các con phố quanh quán.</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Reviews({ data }: { data: OwnerViewData }) {
+  const rv = data.reviews
+  if (!rv) return null
+  const h = rv.health
+  const time = replyTimeText(h.avgReplyHours)
+  return (
+    <section className="owner-card">
+      <p className="owner-eyebrow">Khách nói gì về bạn · 30 ngày qua{data.demo && <DemoTag />}</p>
+      <div className="owner-reviews">
+        {rv.rating !== null && (
+          <div className="owner-rating">
+            <div className="owner-rating-num">{rv.rating.toFixed(1).replace('.', ',')}</div>
+            <div className="owner-stars" aria-label={`${rv.rating} sao`}>
+              {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={16} className={i <= Math.round(rv.rating!) ? 'on' : ''} />)}
+            </div>
+            {rv.total !== null && <div className="owner-muted">{formatCount(rv.total)} đánh giá trên Google</div>}
+          </div>
+        )}
+        <div className="owner-review-facts">
+          <div><strong>{h.newCount}</strong><span>đánh giá mới{h.newAvgRating !== null ? `, trung bình ${h.newAvgRating.toFixed(1).replace('.', ',')} sao` : ''}</span></div>
+          <div><strong>{h.repliedPct !== null ? `${h.repliedPct}%` : '—'}</strong><span>đã được phản hồi{h.waiting > 0 ? ` · còn ${h.waiting} đang soạn` : ''}</span></div>
+          <div><strong>{time || '—'}</strong><span>{time ? 'thời gian phản hồi trung bình' : 'chưa đủ dữ liệu về thời gian phản hồi'}</span></div>
+        </div>
+      </div>
+      <p className="owner-footnote">Phản hồi nhanh và đầy đủ giúp khách mới yên tâm chọn bạn — và Google cũng ưu tiên những quán chăm sóc khách như vậy.</p>
+    </section>
+  )
+}
+
+function Timeline({ data }: { data: OwnerViewData }) {
+  const [limit, setLimit] = useState(8)
+  const items = data.timeline.slice(0, limit)
+  const groups: { day: string; items: TimelineItem[] }[] = []
+  for (const it of items) {
+    const day = dayHeading(it.at)
+    const g = groups[groups.length - 1]
+    if (g && g.day === day) g.items.push(it)
+    else groups.push({ day, items: [it] })
+  }
+  return (
+    <section className="owner-card">
+      <p className="owner-eyebrow">Việc đã làm cho bạn · có bằng chứng{data.demo && <DemoTag />}</p>
+      {groups.length === 0 ? (
+        <p className="owner-empty">Đội ngũ đang chuẩn bị những việc đầu tiên. Mỗi ảnh, phản hồi và bài đăng sẽ hiện ở đây kèm ngày giờ và nội dung thật.</p>
+      ) : (
+        <div className="owner-timeline">
+          {groups.map((g) => (
+            <div key={g.day} className="owner-tl-day">
+              <div className="owner-tl-date">{g.day}</div>
+              {g.items.map((it) => {
+                const meta = KIND_META[it.kind]
+                return (
+                  <div key={it.id} className="owner-tl-item">
+                    <div className={`owner-tl-icon ${meta.tone}`}><meta.icon size={15} /></div>
+                    <div className="owner-tl-body">
+                      <div className="owner-tl-title">
+                        {it.title}
+                        {it.rating ? <span className="owner-tl-rating"><Star size={12} /> {it.rating}</span> : null}
+                      </div>
+                      {it.detail && <p className="owner-tl-detail">{it.detail}</p>}
+                      {it.thumb && (
+                        <img className="owner-tl-thumb" src={it.thumb} alt="Ảnh đã đăng" loading="lazy" />
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+          {data.timeline.length > limit && (
+            <button className="secondary-button owner-more" onClick={() => setLimit((n) => n + 12)}>Xem thêm {data.timeline.length - limit} việc</button>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function OwnerView({ data, onApprove }: Props) {
+  const greetingName = data.client.name
+  const g = new Date(new Date(data.generatedAt).getTime() + 7 * 3_600_000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const updated = `${pad(g.getUTCHours())}:${pad(g.getUTCMinutes())}, ${pad(g.getUTCDate())}/${pad(g.getUTCMonth() + 1)}`
+  return (
+    <div className="owner-page">
+      {data.demo && (
+        <div className="owner-demo-banner" role="note">
+          <Sparkles size={16} /> <strong>Bản minh hoạ.</strong> Mọi con số và nội dung trên trang này là dữ liệu mẫu, không phải số liệu thật của doanh nghiệp nào.
+        </div>
+      )}
+      <header className="owner-header">
+        <p className="owner-eyebrow">Báo cáo dành cho chủ quán · cập nhật {updated}</p>
+        <h1 className="owner-title">{greetingName}</h1>
+        <p className="owner-lead">
+          Đây là những gì đang diễn ra với quán của anh/chị trên Google — khách tìm thấy bạn ra sao, chúng tôi đã làm gì và việc nào cần anh/chị gật đầu.
+        </p>
+      </header>
+
+      <ResultsHero data={data} />
+
+      <section className="owner-card owner-approvals">
+        <p className="owner-eyebrow">Chờ anh/chị duyệt{data.demo && <DemoTag />}</p>
+        {data.approvals.length === 0 ? (
+          <p className="owner-empty compact"><Check size={16} /> Không có gì cần duyệt. Mọi việc đang chạy đúng hẹn.</p>
+        ) : (
+          <div className="owner-approval-list">
+            {data.approvals.map((a) => (
+              <ApprovalCard key={a.kind === 'photos' ? a.batchId : a.id} a={a} onApprove={onApprove} demo={data.demo} clientId={data.client.id} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="owner-grid">
+        <Ledger data={data} />
+        <RoiCard data={data} />
+      </div>
+
+      <div className="owner-grid">
+        <Reviews data={data} />
+        <Standing data={data} />
+      </div>
+
+      <Timeline data={data} />
+
+      <p className="owner-trust">
+        <ShieldCheck size={15} /> Số liệu kết quả lấy trực tiếp từ Google; việc đã làm lấy từ nhật ký công việc. Chỉ mục “Ước tính tiền vào thêm” là ước tính, và đã ghi rõ giả định.
+      </p>
+    </div>
+  )
+}
+
