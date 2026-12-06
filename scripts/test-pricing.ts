@@ -5,7 +5,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   ENTITLEMENTS, MONTHLY_PRICE_VND, PERIODS, PLAN_LABEL, PLAN_ORDER, PROMO_ACCESS_MONTHS, PROMO_PAID_MONTHS,
-  effectiveMonthlyDisplay, isPaidPlan, isPeriod, isSelfServePlan, isStaffManaged, normalizePlan, paidMonthsFor, priceFor, resolveEffectivePlan,
+  EXAMPLE_CUSTOMER_VALUE_VND, INVEST_REASONS, PLAN_COPY, POPULAR_BADGE, POPULAR_PLAN, PROMO_BANNER,
+  dailyEquivalentDisplay, effectiveMonthlyDisplay, exampleCustomersToCover, isPaidPlan, isPeriod, isSelfServePlan, isStaffManaged, normalizePlan, paidMonthsFor, priceFor, resolveEffectivePlan, roiLine,
   type PaidPlan,
 } from '../lib/billing/plans'
 import { parseAdminOrder } from '../lib/agency/order'
@@ -129,8 +130,28 @@ for (const f of ['lib/billing/plans.ts', 'app/(dashboard)/billing/page.tsx', 'ap
   const src = read(f)
   assert.doesNotMatch(src.replace(/\/\/.*$/gm, ''), /349_000|799_000|2_490_000|2\.490\.000|349\.000đ|799\.000đ/, f)
 }
+assert.equal(dailyEquivalentDisplay('basic'), 45_000)
+assert.equal(dailyEquivalentDisplay('done_for_you'), 99_700)
+assert.equal(dailyEquivalentDisplay('full'), 178_800)
+assert.equal(EXAMPLE_CUSTOMER_VALUE_VND, 300_000)
+assert.equal(exampleCustomersToCover('basic'), 5)
+assert.equal(exampleCustomersToCover('done_for_you'), 10)
+assert.equal(exampleCustomersToCover('full'), 18)
+for (const k of ['basic', 'done_for_you', 'full'] as const) {
+  assert.ok(roiLine(k).startsWith('Ví dụ:'), k)
+  assert.ok(PLAN_COPY[k].tagline.length > 0 && PLAN_COPY[k].bullets.length >= 3 && PLAN_COPY[k].bullets.length <= 4, k)
+}
+assert.equal(PLAN_COPY.done_for_you.gift?.badge.includes('fanpage'), true)
+assert.ok(PLAN_COPY.full.gift?.badge.toLowerCase().includes('website') && PLAN_COPY.full.gift?.note?.includes('thuộc về anh/chị'))
+assert.equal(PLAN_COPY.basic.gift, null)
+assert.equal(INVEST_REASONS.length, 5)
+assert.ok(PROMO_BANNER.includes('2 tháng') && PROMO_BANNER.includes('3 tháng') && PROMO_BANNER.includes('cả 3 gói'))
+assert.equal(POPULAR_PLAN, 'done_for_you')
+assert.equal(POPULAR_BADGE, 'Được chọn nhiều nhất')
+
 const billingPage = read('app/(dashboard)/billing/page.tsx')
-for (const t of ['Được chọn nhiều nhất', 'Gồm những gì', 'Vì sao anh/chị không lo bị hớ', 'Thấy tận mắt từng việc', 'So với giá thuê lẻ', 'Không hứa top 1']) assert.ok(billingPage.includes(t), t)
+for (const t of ['POPULAR_BADGE', 'Vì sao nên đầu tư Maps, fanpage, website', 'PROMO_BANNER', 'PLAN_COPY', 'roiLine', 'dailyEquivalentDisplay']) assert.ok(billingPage.includes(t), t)
+assert.doesNotMatch(billingPage, /không lo bị hớ|Thấy tận mắt từng việc|Không hứa top 1|Gồm những gì/)
 assert.doesNotMatch(billingPage, /gia hạn tên miền|chưa kiểm thử|chưa test/i, 'không đưa lưu ý nội bộ vào giao diện')
 
 console.log('test-pricing: OK')

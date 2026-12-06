@@ -54,3 +54,14 @@ là lựa chọn nhịp đăng của từng doanh nghiệp, không phải hạn 
   Lỗi đọc DB thì cho qua (không chặn quán bình thường vì sự cố hạ tầng).
 - Không cần migration: dùng lại `ai_usage_events`, `review_draft_events`, `rank_scans`, `agency_actions`, `audits`, `reserve_audit_quota(p_limit)` (migration 019) và `rankgrid_reserve_points(p_limit)`.
 - Trần ngày + cầu dao áp cho mọi gói (kể cả Miễn phí); với Miễn phí, hạn mức cũ vẫn chặt hơn nhiều nên các trần này không bao giờ là lớp chặn đầu tiên.
+
+
+## Lời bán trên /billing (SML-21)
+
+Nguồn duy nhất: `lib/billing/plans.ts` (`PLAN_COPY`, `INVEST_REASONS`, `PROMO_BANNER`, `dailyEquivalentDisplay`, `roiLine`). Trang `/billing` chỉ hiển thị, không tự viết thêm.
+
+- Mỗi thẻ: câu punchline, giá / tháng, giá quy ra ngày (giá tháng ÷ 30, làm tròn 100đ: ≈45.000 / ≈99.700 / ≈178.800), 3–4 gạch đầu dòng, huy hiệu quà (Làm Hộ: trợ lý AI fanpage; Toàn Diện: website + tên miền + SEO, kèm “website thuộc về anh/chị”), một dòng ROI.
+- Huy hiệu “Được chọn nhiều nhất” gắn Làm Hộ. Banner ưu đãi: đăng ký 2 tháng, dùng 3 tháng — cả 3 gói.
+- Dòng ROI luôn mở đầu bằng “Ví dụ”, lấy `EXAMPLE_CUSTOMER_VALUE_VND` = 300.000đ (Tự Động ≈ 5 khách/tháng, Làm Hộ ≈ 10, Toàn Diện ≈ 18). Không đưa số liệu thống kê bịa.
+- Khối “Vì sao nên đầu tư Maps, fanpage, website”: 5 lý do (icon + dòng đậm + một câu). Trên điện thoại gấp lại; máy tính mở sẵn. Không còn khối “không lo bị hớ”.
+- Điện thoại (375px): một cột, Làm Hộ lên trước, nút bấm lớn, thanh chọn kỳ hạn + “Lấy mã chuyển khoản” dính đáy. Máy tính: 3 cột.

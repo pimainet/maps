@@ -44,6 +44,85 @@ export function effectiveMonthlyDisplay(plan: PaidPlan): number {
   return Math.round(priceFor(plan, 3) / PROMO_ACCESS_MONTHS / 5000) * 5000
 }
 
+/** Giá quy ra mỗi ngày (giá tháng ÷ 30), làm tròn 100đ để hiển thị "~" (45.000 / 99.700 / 178.800). Chỉ để HIỂN THỊ. */
+export function dailyEquivalentDisplay(plan: PaidPlan): number {
+  return Math.round(MONTHLY_PRICE_VND[plan] / 30 / 100) * 100
+}
+
+/** Số tiền mẫu dùng trong câu ROI — luôn gắn chữ "Ví dụ", không phải số liệu thống kê. */
+export const EXAMPLE_CUSTOMER_VALUE_VND = 300_000
+
+/** Số khách mẫu (làm tròn lên) để đủ chi phí 1 tháng, dựa trên EXAMPLE_CUSTOMER_VALUE_VND. */
+export function exampleCustomersToCover(plan: PaidPlan): number {
+  return Math.ceil(MONTHLY_PRICE_VND[plan] / EXAMPLE_CUSTOMER_VALUE_VND)
+}
+
+/** Câu ROI một dòng. Luôn bắt đầu bằng "Ví dụ". */
+export function roiLine(plan: PaidPlan): string {
+  const n = exampleCustomersToCover(plan)
+  const v = EXAMPLE_CUSTOMER_VALUE_VND.toLocaleString('vi-VN')
+  return `Ví dụ: nếu một khách chi ${v}đ, khoảng ${n} khách/tháng là đủ chi phí gói này.`
+}
+
+export const POPULAR_PLAN: PaidPlan = 'done_for_you'
+export const POPULAR_BADGE = 'Được chọn nhiều nhất'
+
+/** Banner ưu đãi trên /billing. */
+export const PROMO_BANNER = `Đăng ký ${PROMO_PAID_MONTHS} tháng, dùng ${PROMO_ACCESS_MONTHS} tháng — áp dụng cho cả 3 gói`
+
+export type PlanGift = { badge: string; note?: string }
+
+/** Lời bán trên thẻ gói (SML-21). Nguồn duy nhất; trang /billing chỉ hiển thị, không tự viết thêm. */
+export type PlanCopy = {
+  tagline: string
+  bullets: string[]
+  gift: PlanGift | null
+}
+
+export const PLAN_COPY: Record<PaidPlan, PlanCopy> = {
+  basic: {
+    tagline: 'Hệ thống soạn và đăng, anh/chị chỉ bấm duyệt.',
+    bullets: [
+      'Soạn bài đăng, ảnh và câu trả lời đánh giá',
+      'Tự đăng lên Google sau khi anh/chị duyệt',
+      'Kiểm tra hồ sơ, theo dõi thứ hạng với 3 đối thủ',
+      'Báo cáo hằng tháng',
+    ],
+    gift: null,
+  },
+  done_for_you: {
+    tagline: 'Đội ngũ làm hộ, anh/chị chỉ duyệt trên Zalo.',
+    bullets: [
+      'Gồm toàn bộ gói Tự Động',
+      'Làm hộ giờ mở cửa, menu, đánh giá khó, theo dõi thứ hạng',
+      'Duyệt 1 chạm trên Zalo',
+      'Màn hình chủ quán xem từng việc đã làm',
+    ],
+    gift: { badge: 'Tặng trợ lý AI fanpage' },
+  },
+  full: {
+    tagline: 'Làm Hộ, thêm website và tên miền của anh/chị.',
+    bullets: [
+      'Gồm toàn bộ gói Làm Hộ',
+      'Tặng website (hosting miễn phí), tên miền và SEO',
+      'Website thuộc về anh/chị, kể cả khi ngừng dùng',
+    ],
+    gift: { badge: 'Tặng website + tên miền + SEO', note: 'Website thuộc về anh/chị' },
+  },
+}
+
+export type InvestReason = { id: 'map' | 'fanpage' | 'website' | 'together' | 'habit'; title: string; text: string }
+
+/** 5 lý do đầu tư — câu ngắn, không dùng số liệu thống kê. */
+export const INVEST_REASONS: InvestReason[] = [
+  { id: 'map', title: 'Có mặt lúc khách đang tìm', text: 'Khi cần một quán gần đây, nhiều người mở Google Maps trước. Hồ sơ có ảnh, giờ mở cửa và đánh giá giúp quán hiện ra đúng lúc đó.' },
+  { id: 'fanpage', title: 'Giữ mối với khách đã biết quán', text: 'Fanpage là nơi thông báo, giải đáp và cho thấy quán vẫn đang hoạt động — không chỉ để tìm khách mới.' },
+  { id: 'website', title: 'Một chỗ đứng thuộc về anh/chị', text: 'Website là mảnh đất của quán: giới thiệu dịch vụ, nhận liên hệ, không phụ thuộc thuật toán mạng xã hội.' },
+  { id: 'together', title: 'Ba kênh bổ sung cho nhau', text: 'Maps đón người đang tìm, fanpage giữ người đã biết, website cho người muốn xem kỹ trước khi đến.' },
+  { id: 'habit', title: 'Làm đều còn hơn làm một đợt', text: 'Ảnh mới, giờ mở cửa đúng, trả lời đánh giá — việc nhỏ mỗi tuần giúp quán trông còn sống, hơn một đợt làm rầm rộ rồi bỏ.' },
+]
+
+
 /** Lưới thứ hạng (bản đồ nhiệt). null = gói không có tính năng này. */
 export type RankGridEntitlement = {
   /** Cỡ lưới được chọn (cạnh). */

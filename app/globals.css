@@ -1303,3 +1303,111 @@ div.ring[role='img'] { box-shadow: none; }
 .plan-trust-item strong { font-size: 14.5px; }
 .plan-trust-item span { color: var(--muted-foreground); font-size: 13.5px; line-height: 1.5; }
 @media (max-width: 640px) { .plan-picks { grid-template-columns: 1fr; } }
+
+
+/* SML-21 billing: thẻ gói + lý do đầu tư, tối ưu điện thoại */
+.plan-promo-banner {
+  display: block;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid rgb(227 201 143 / .3);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.plan-picks { display: grid; gap: 14px; grid-template-columns: 1fr; padding-top: 12px; }
+.plan-pick { padding: 18px 16px 16px; min-width: 0; }
+.plan-pick.popular { border-color: rgb(227 201 143 / .45); }
+.plan-pick-main { gap: 6px; min-height: 48px; }
+.plan-pick-name { font-size: 16px; }
+.plan-pick-desc { margin: 0; font-size: 14px; line-height: 1.45; text-wrap: pretty; }
+.plan-pick-price { font-size: 26px; }
+.plan-pick-day { color: var(--foreground); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.plan-pick-promo { font-size: 13px; line-height: 1.4; text-wrap: pretty; }
+.plan-gift {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(124 140 255 / .14);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  max-width: 100%;
+}
+.plan-gift-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 4px; }
+.plan-gift-note { color: var(--muted-foreground); font-size: 12.5px; line-height: 1.4; }
+.plan-bullets { margin: 8px 0 0; padding: 0 0 0 1.15em; display: grid; gap: 6px; }
+.plan-bullets li { font-size: 14px; line-height: 1.45; text-wrap: pretty; }
+.plan-roi { margin-top: 8px; color: var(--muted-foreground); font-size: 13px; line-height: 1.45; text-wrap: pretty; }
+.plan-periods { display: flex; gap: 8px; flex-wrap: wrap; }
+.period-short { display: none; }
+.plan-periods .primary-button, .plan-periods .secondary-button { min-height: 48px; }
+.plan-cta { min-height: 48px; }
+.plan-cta-sticky { display: grid; gap: 12px; margin-top: 16px; }
+.plan-why > summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  padding: 2px 0 4px;
+  text-wrap: pretty;
+}
+.plan-why > summary::-webkit-details-marker { display: none; }
+.plan-why > summary::after { content: " ▾"; color: var(--muted-foreground); font-weight: 500; }
+.plan-why[open] > summary::after { content: " ▴"; }
+.plan-why-grid { display: grid; gap: 12px; margin-top: 14px; grid-template-columns: 1fr; }
+.plan-why-item { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: rgb(255 255 255 / 0.02); min-width: 0; }
+.plan-why-item svg { margin-top: 2px; color: var(--accent); }
+.plan-why-item strong { display: block; font-size: 14.5px; line-height: 1.35; text-wrap: pretty; }
+.plan-why-item span { display: block; margin-top: 4px; color: var(--muted-foreground); font-size: 13.5px; line-height: 1.5; text-wrap: pretty; }
+
+@media (max-width: 959px) {
+  .plan-pick[data-plan="done_for_you"] { order: -1; }
+  .plan-cta-sticky {
+    position: sticky;
+    /* Nằm trên thanh điều hướng đáy (~52px + padding + safe area), không đè lên nó. */
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 8;
+    margin: 16px -20px 0;
+    padding: 10px 16px 10px;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 -10px 28px rgb(0 0 0 / .28);
+  }
+  .plan-periods { display: grid; grid-template-columns: 1fr 1fr; }
+  .plan-periods .primary-button, .plan-periods .secondary-button { width: 100%; min-height: 52px; padding: 8px 8px; font-size: 13px; line-height: 1.25; }
+  .period-short { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .period-short strong { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .plan-pay-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .plan-pay-row .plan-cta { width: 100%; }
+  .plan-cta-sticky .plan-pay-note { display: none; }
+  .period-full { display: none; }
+  .plan-choose { padding-bottom: 0; }
+}
+
+@media (min-width: 960px) {
+  .plan-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plan-why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-why-item:last-child { grid-column: 1 / -1; }
+  /* Desktop: luôn mở khối lý do, không gấp. */
+  .plan-why > summary { pointer-events: none; cursor: default; }
+  .plan-why > summary::after { content: none; }
+  .plan-why:not([open]) > *:not(summary) { display: grid; }
+}
+
+@media (max-width: 640px) {
+  .plan-pick-price { font-size: 24px; }
+  .plan-pick-name, .plan-pick-desc, .plan-bullets li { font-size: 15px; }
+  .plan-pick-day { font-size: 15px; }
+}
