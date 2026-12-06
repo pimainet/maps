@@ -309,7 +309,7 @@ async function main() {
   })
 
   // ---------- Hạn mức theo gói ----------
-  await test('hạn mức gói: Free 1 lần quét thử 5x5, 349k 5x5/5 từ khoá/2 tuần, 799k 7x7(9x9)/10 từ khoá/tuần', () => {
+  await test('hạn mức gói: Free 1 lần quét thử 5x5, Tự Động 5x5/5 từ khoá/2 tuần, Toàn Diện (= Làm Hộ) 7x7(9x9)/10 từ khoá/tuần', () => {
     const f = RANK_GRID_LIMITS.free
     assert.deepEqual(f.gridSizes, [5])
     assert.equal(f.maxKeywords, 1)
@@ -329,9 +329,9 @@ async function main() {
     assert.equal(p.defaultGridSize, 7)
     assert.equal(p.maxKeywords, 10)
     assert.equal(p.frequency, 'weekly')
-    assert.equal(p.manualScansPerMonth, 8)
-    // 10 từ khoá × 69 điểm (9x9 tròn) × 5 tuần + 8 lần tay 9x9
-    assert.ok(p.monthlyPointCap >= 10 * 69 * 5 + 8 * 69)
+    assert.equal(p.manualScansPerMonth, 12)
+    // 10 từ khoá × 69 điểm (9x9 tròn) × 5 tuần + 12 lần tay 9x9
+    assert.ok(p.monthlyPointCap >= 10 * 69 * 5 + 12 * 69)
     for (const k of Object.keys(ENTITLEMENTS) as Array<keyof typeof ENTITLEMENTS>) assert.ok(ENTITLEMENTS[k].rankGrid)
   })
 

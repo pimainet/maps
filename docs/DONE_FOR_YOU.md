@@ -1,10 +1,14 @@
-# Gói "Làm hộ" (done_for_you) — 2.490.000đ / tháng
+# Gói "Làm Hộ" (done_for_you) — 2.992.000đ / tháng, và gói "Toàn Diện" (full) — 5.363.000đ / tháng
 
-Gói do đội ngũ vận hành thay khách. Khách KHÔNG duyệt gì: nhân viên (Super Admin) duyệt và đăng thay.
-Không có thanh toán tự phục vụ: khách bấm "Liên hệ tư vấn" → admin liên hệ → admin tạo đơn → khách chuyển khoản (SePay, SML-8) → tự kích hoạt.
+> SML-21 (6/12/2026): bảng giá mới gồm 3 gói tự mua trên /billing — Tự Động (`basic`) 1.351.000đ, Làm Hộ (`done_for_you`) 2.992.000đ,
+> Toàn Diện (`full`) 5.363.000đ; ưu đãi chung "trả 2 tháng, dùng 3 tháng" (đơn 3 tháng thu 2 × giá tháng). Toàn Diện = Làm Hộ + website/tên miền
+> (cùng quyền lợi phần mềm, `staffManaged` = true nên cũng nằm trong hàng đợi /agency). Giá và quyền lợi: `lib/billing/plans.ts`.
+
+Gói do đội ngũ vận hành thay khách (Làm Hộ, Toàn Diện). Khách KHÔNG duyệt gì trong app: nhân viên (Super Admin) duyệt và đăng thay.
+Khách tự mua trên /billing (mã QR, SePay SML-8, tự kích hoạt); admin vẫn tạo được đơn riêng ở /agency.
 
 ## Bật / tắt
-- `NEXT_PUBLIC_DONE_FOR_YOU_ENABLED=true` (mặc định TẮT). Tắt thì: thẻ trên /billing, các route admin/khách, cron, mục menu đều ẩn / trả 404.
+- `NEXT_PUBLIC_DONE_FOR_YOU_ENABLED=true` (mặc định TẮT). Tắt thì: công cụ nhân viên (/agency), các route admin/khách, cron, mục menu đều ẩn / trả 404.
 - Phải áp dụng migration `032_done_for_you.sql` TRƯỚC khi bật cờ (cần cho đơn gói mới, bảng yêu cầu tư vấn, báo cáo, nhật ký).
 - Tính năng con vẫn theo cờ riêng: bài tự đăng (`AUTO_POST_ENABLED`), hộp thư review (`NEXT_PUBLIC_REVIEW_INBOX_ENABLED`), lưới thứ hạng (`NEXT_PUBLIC_RANK_GRID_ENABLED`). Hàng đợi /agency chỉ hiện mục nào cờ đang bật.
 

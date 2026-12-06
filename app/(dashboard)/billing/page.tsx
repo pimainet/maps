@@ -4,46 +4,55 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
-import { ConsultCard } from '@/components/agency/consult-card'
 import { Details, InfoTip, SectionTitle } from '@/components/ui/info-tip'
+import { PLAN_LABEL, PROMO_ACCESS_MONTHS, PROMO_PAID_MONTHS, isPaidPlan, type PaidPlan } from '@/lib/billing/plans'
 
-type Catalog = { plan: 'basic' | 'full'; label: string; monthly: number; entitlements: any; prices: { months: number; amount: number }[] }
-type PlanInfo = { plan: string; label: string; period_end: string | null; scheduled: { plan: string; start: string } | null; catalog: Catalog[]; done_for_you?: { label: string; monthly: number } | null }
+type Catalog = { plan: PaidPlan; label: string; monthly: number; effective_monthly: number; entitlements: any; prices: { months: number; paid_months: number; amount: number }[] }
+type PlanInfo = { plan: string; label: string; period_end: string | null; scheduled: { plan: string; start: string } | null; catalog: Catalog[] }
 type Transfer = { bank_id: string; account_no: string; account_name: string; amount: number; content: string; qr_url: string }
 type Order = { order_code: number; plan: string; period_months: number; amount_vnd: number; paid_amount_vnd?: number | null; status: string; created_at: string; paid_at: string | null; expires_at?: string; receipt_no?: string | null; transfer?: Transfer }
 
 const vnd = (n: number) => n.toLocaleString('vi-VN') + 'đ'
-const PLAN_NAME: Record<string, string> = { basic: 'Khởi động', full: 'Nâng cao', done_for_you: 'Làm hộ' }
+const PLAN_NAME: Record<string, string> = PLAN_LABEL
 const date = (s: string | null) => (s ? new Date(s).toLocaleDateString('vi-VN') : '')
 
-// Tính năng đang bật theo cờ (bản dựng nào tắt thì không quảng cáo)
-const REVIEW_INBOX_ON = process.env.NEXT_PUBLIC_REVIEW_INBOX_ENABLED === 'true'
-const RANK_GRID_ON = process.env.NEXT_PUBLIC_RANK_GRID_ENABLED === 'true'
+const BADGE: Partial<Record<PaidPlan, string>> = { done_for_you: 'Được chọn nhiều nhất' }
 
-// Khớp REVIEW_LIMITS / RANK_GRID_LIMITS trong lib/billing/plans.ts
-const FEATURES: Record<'basic' | 'full', string[]> = {
+// Lời giới thiệu ngắn (hiện sẵn) và chi tiết (gấp lại dưới "Gồm những gì").
+const TAGLINE: Record<PaidPlan, string> = {
+  basic: 'Hệ thống tự soạn, anh/chị chỉ bấm duyệt.',
+  done_for_you: 'Đội ngũ làm hộ, anh/chị chỉ bấm duyệt trên Zalo.',
+  full: 'Làm Hộ, thêm website và tên miền miễn phí.',
+}
+
+const FEATURES: Record<PaidPlan, string[]> = {
   basic: [
-    'Phân tích tình trạng Google Maps của doanh nghiệp',
-    'Xác định điểm đang làm tốt và điểm cần cải thiện',
-    'Kế hoạch tối ưu cá nhân hóa trong 30 ngày',
-    'Hướng dẫn chi tiết từng công việc cần thực hiện',
-    'Toàn bộ danh sách nhiệm vụ và theo dõi tiến độ',
-    'AI hỗ trợ tư vấn và tạo nội dung',
-    'Gợi ý danh mục phụ và mô tả có căn cứ',
-    ...(REVIEW_INBOX_ON ? ['Hộp thư đánh giá: quét đánh giá mới hàng tuần, AI soạn sẵn phản hồi (40 bản nháp/tháng)'] : []),
-    ...(RANK_GRID_ON ? ['Bản đồ thứ hạng 5x5 cho 5 từ khoá, 2 tuần/lần'] : []),
-    '1 doanh nghiệp',
+    'Hệ thống soạn sẵn bài đăng, ảnh và câu trả lời đánh giá',
+    'Tự đăng lên Google sau khi anh/chị duyệt',
+    'Kiểm tra hồ sơ Google, chỉ ra chỗ cần sửa',
+    'Theo dõi thứ hạng so với 3 đối thủ',
+    'Báo cáo hằng tháng',
+  ],
+  done_for_you: [
+    'Gồm mọi thứ của gói Tự Động',
+    'Đội ngũ làm hộ: giờ mở cửa, ngày lễ, thông tin, menu, đánh giá khó, theo dõi thứ hạng',
+    'Duyệt 1 chạm qua Zalo',
+    'Màn hình chủ quán: xem từng việc đã làm',
+    'Tặng trợ lý AI cho fanpage: lên nội dung, đăng bài (ảnh có sẵn hoặc AI tạo), quét bình luận theo yêu cầu của chủ quán và soạn câu trả lời; anh/chị chỉ bấm duyệt',
   ],
   full: [
-    'Bao gồm toàn bộ gói Khởi động, cộng thêm:',
-    ...(REVIEW_INBOX_ON
-      ? ['Quét đánh giá mới hàng ngày, báo ngay khi có đánh giá thấp sao', 'AI soạn phản hồi đánh giá (150 bản nháp/tháng)']
-      : ['Theo dõi đánh giá mới và nhắc khi có đánh giá thấp sao']),
-    ...(RANK_GRID_ON ? ['Bản đồ thứ hạng tới 9x9 cho 10 từ khoá, quét hàng tuần'] : ['Theo dõi thứ hạng Google Maps']),
-    'Chủ động phát hiện biến động và vấn đề cần xử lý',
-    'Hỗ trợ quản lý sự hiện diện trực tuyến một cách liên tục',
+    'Gồm mọi thứ của gói Làm Hộ',
+    'Tặng website (hosting miễn phí) và tên miền',
+    'Làm SEO cho website',
+    'Ngừng dùng thì website và tên miền vẫn được bàn giao cho anh/chị',
   ],
 }
+
+const TRUST: { title: string; text: string }[] = [
+  { title: 'Thấy tận mắt từng việc', text: 'Màn hình chủ quán liệt kê từng việc đã làm trong tháng.' },
+  { title: 'So với giá thuê lẻ', text: 'Mỗi tháng đối chiếu với giá nếu thuê người làm lẻ từng việc.' },
+  { title: 'Không hứa top 1', text: 'Chúng tôi không hứa thứ hạng. Chúng tôi làm đủ việc và báo cáo rõ ràng.' },
+]
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Chờ chuyển khoản',
@@ -55,22 +64,12 @@ const STATUS_LABEL: Record<string, string> = {
   refunded: 'Đã hoàn tiền',
 }
 
-const AUDIENCE: Record<'basic' | 'full', string> = {
-  basic: 'Tự làm, có hướng dẫn từng bước.',
-  full: 'Theo dõi sát đánh giá và thứ hạng.',
-}
-
-const FIT: Record<'basic' | 'full', string> = {
-  basic: 'Hợp với quán muốn tự làm Google Maps, có hướng dẫn rõ ràng, chưa cần thuê người.',
-  full: 'Hợp với quán có nhiều khách tìm qua Google Maps và muốn theo dõi thường xuyên.',
-}
-
 export default function BillingPage() {
   const { showToast } = useToast()
   const [info, setInfo] = useState<PlanInfo | null>(null)
   const [error, setError] = useState('')
-  const [plan, setPlan] = useState<'basic' | 'full'>('basic')
-  const [months, setMonths] = useState(1)
+  const [plan, setPlan] = useState<PaidPlan>('done_for_you')
+  const [months, setMonths] = useState<number>(PROMO_ACCESS_MONTHS)
   const [busy, setBusy] = useState(false)
   const [transfer, setTransfer] = useState<Transfer | null>(null)
   const [orders, setOrders] = useState<Order[]>([])
@@ -92,7 +91,7 @@ export default function BillingPage() {
     if (!res.ok) return setError(data.error || 'Không tải được thông tin gói.')
     setInfo(data)
     // Link "Gia hạn" trong email: chọn sẵn gói đang dùng
-    if (!preselected.current && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('renew') && (data.plan === 'basic' || data.plan === 'full')) {
+    if (!preselected.current && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('renew') && isPaidPlan(data.plan)) {
       setPlan(data.plan)
       preselected.current = true
     }
@@ -158,21 +157,26 @@ export default function BillingPage() {
       </Card>
 
       <Card>
-        <SectionTitle title="Chọn gói" info="Mỗi gói dùng cho 1 doanh nghiệp. Đổi gói sẽ áp dụng từ kỳ sau, không tính lại tiền giữa kỳ." />
+        <SectionTitle
+          title="Chọn gói"
+          info="Mỗi gói dùng cho 1 doanh nghiệp. Trả 2 tháng, dùng 3 tháng áp dụng cho cả 3 gói. Đổi gói sẽ áp dụng từ kỳ sau, không tính lại tiền giữa kỳ."
+        />
+        <p className="plan-promo">Trả {PROMO_PAID_MONTHS} tháng, dùng {PROMO_ACCESS_MONTHS} tháng</p>
         <div className="plan-picks">
           {info.catalog.map((c) => (
             <div key={c.plan} className={`plan-pick ${plan === c.plan ? 'active' : ''}`}>
+              {BADGE[c.plan] && <span className="plan-badge">{BADGE[c.plan]}</span>}
               <button type="button" className="plan-pick-main" onClick={() => setPlan(c.plan)} aria-pressed={plan === c.plan}>
                 <span className="plan-pick-name">{c.label}</span>
                 <span className="plan-pick-price">
                   {vnd(c.monthly)}
                   <small> / tháng</small>
                 </span>
-                <span className="plan-pick-desc">{AUDIENCE[c.plan]}</span>
+                <span className="plan-pick-promo">hoặc ~{vnd(c.effective_monthly)} / tháng khi trả 2 dùng 3</span>
+                <span className="plan-pick-desc">{TAGLINE[c.plan]}</span>
               </button>
               <Details summary="Gồm những gì">
                 <ul>{FEATURES[c.plan].map((f) => <li key={f}>{f}</li>)}</ul>
-                <p style={{ margin: '8px 0 0' }}>{FIT[c.plan]}</p>
               </Details>
             </div>
           ))}
@@ -182,7 +186,7 @@ export default function BillingPage() {
           {chosen.prices.map((p) => (
             <button key={p.months} type="button" role="radio" aria-checked={months === p.months} onClick={() => setMonths(p.months)}
               className={months === p.months ? 'primary-button' : 'secondary-button'}>
-              {p.months} tháng · {vnd(p.amount)}
+              {p.months === PROMO_ACCESS_MONTHS ? `Trả ${p.paid_months} tháng, dùng ${p.months} tháng` : `${p.months} tháng`} · {vnd(p.amount)}
             </button>
           ))}
         </div>
@@ -196,7 +200,17 @@ export default function BillingPage() {
         {error && <div className="alert alert-error" style={{ marginTop: 12 }}>{error}</div>}
       </Card>
 
-      {info.done_for_you && <ConsultCard monthly={info.done_for_you.monthly} currentPlan={info.plan} periodEnd={info.period_end} />}
+      <Card>
+        <SectionTitle title="Vì sao anh/chị không lo bị hớ" />
+        <div className="plan-trust">
+          {TRUST.map((t) => (
+            <div key={t.title} className="plan-trust-item">
+              <strong>{t.title}</strong>
+              <span>{t.text}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {transfer && (
         <Card>

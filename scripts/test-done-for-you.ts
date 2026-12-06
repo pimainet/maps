@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {
   ENTITLEMENTS, MONTHLY_PRICE_VND, PLAN_LABEL, RANK_GRID_LIMITS, REVIEW_LIMITS, isPaidPlan, isSelfServePlan, isStaffManaged,
-  normalizePlan, periodDiscountFor, priceFor, resolveEffectivePlan,
+  normalizePlan, priceFor, resolveEffectivePlan,
 } from '../lib/billing/plans'
 import { DEFAULT_EXPIRES_DAYS, buildPaymentMessage, parseAdminOrder } from '../lib/agency/order'
 import { normalizePhone, parseLead } from '../lib/agency/lead'
@@ -13,22 +13,19 @@ import {
 import { agencyDigestHasWork, buildAgencyDigestEmail, buildConsultationAdminEmail, buildMonthlyReportEmail } from '../lib/agency/emails'
 
 // ── Gói ─────────────────────────────────────────────────────────────────────
-assert.equal(MONTHLY_PRICE_VND.done_for_you, 2_490_000)
-assert.equal(PLAN_LABEL.done_for_you, 'Làm hộ')
-assert.equal(priceFor('done_for_you', 1), 2_490_000)
-assert.equal(priceFor('done_for_you', 3), 7_470_000) // không giảm theo kỳ hạn
-assert.equal(priceFor('done_for_you', 12), 29_880_000)
-assert.equal(periodDiscountFor('done_for_you', 12), 0)
-assert.ok(periodDiscountFor('full', 12) > 0)
-assert.equal(priceFor('full', 3), 2_277_000) // không đổi các gói cũ
-assert.ok(isPaidPlan('done_for_you') && !isSelfServePlan('done_for_you') && isSelfServePlan('full') && isSelfServePlan('basic'))
-assert.ok(isStaffManaged('done_for_you') && !isStaffManaged('full') && !isStaffManaged('free') && !isStaffManaged('lạ'))
+assert.equal(MONTHLY_PRICE_VND.done_for_you, 2_992_000)
+assert.equal(PLAN_LABEL.done_for_you, 'Làm Hộ')
+assert.equal(priceFor('done_for_you', 1), 2_992_000)
+assert.equal(priceFor('done_for_you', 3), 5_984_000) // trả 2 tháng, dùng 3 tháng
+assert.ok(isPaidPlan('done_for_you') && isSelfServePlan('done_for_you') && isSelfServePlan('full') && isSelfServePlan('basic'))
+assert.ok(isStaffManaged('done_for_you') && isStaffManaged('full') && !isStaffManaged('basic') && !isStaffManaged('free') && !isStaffManaged('lạ'))
 assert.equal(normalizePlan('done_for_you'), 'done_for_you')
 
-// quyền lợi >= Nâng cao
+// Toàn Diện (full) = Làm Hộ + website
 const dfy = ENTITLEMENTS.done_for_you
 const full = ENTITLEMENTS.full
-assert.ok(dfy.staffManaged && dfy.monthlyReport && !full.staffManaged && !full.monthlyReport && !ENTITLEMENTS.free.monthlyReport)
+assert.ok(dfy.staffManaged && dfy.monthlyReport && full.staffManaged && full.monthlyReport && !ENTITLEMENTS.free.monthlyReport)
+assert.ok(full.website && !dfy.website && !ENTITLEMENTS.basic.website)
 const rg = RANK_GRID_LIMITS.done_for_you, rf = RANK_GRID_LIMITS.full
 assert.equal(rg.defaultGridSize, 7)
 assert.ok(rg.gridSizes.includes(7) && rg.gridSizes.length >= rf.gridSizes.length)
@@ -38,7 +35,7 @@ assert.ok(rg.manualScansPerMonth >= rf.manualScansPerMonth && rg.monthlyPointCap
 const rv = REVIEW_LIMITS.done_for_you, rvf = REVIEW_LIMITS.full
 assert.equal(rv.frequency, 'daily')
 assert.ok(rv.autoDraft && rv.postViaMake)
-assert.ok(rv.monthlyDrafts >= rvf.monthlyDrafts * 2, 'trần soạn nháp đủ cao để trả lời mọi review')
+assert.ok(rv.monthlyDrafts >= REVIEW_LIMITS.basic.monthlyDrafts * 2 && rvf.monthlyDrafts >= rv.monthlyDrafts, 'trần soạn nháp đủ cao để trả lời mọi review')
 assert.equal(rv.ownerLink, false, 'khách không duyệt: không có link duyệt cho chủ')
 assert.ok(dfy.monitoring && dfy.advanceAdvice && dfy.taskLimit === null && dfy.auditActionLimit === null)
 
@@ -51,18 +48,18 @@ assert.equal(resolveEffectivePlan('done_for_you', { current_period_end: new Date
 
 // ── Đơn admin tạo ───────────────────────────────────────────────────────────
 const o = parseAdminOrder({ workspace_id: 'x' })
-assert.ok(o.ok && o.value.plan === 'done_for_you' && o.value.months === 1 && o.value.amount === 2_490_000 && !o.value.customAmount && o.value.expiresDays === DEFAULT_EXPIRES_DAYS)
+assert.ok(o.ok && o.value.plan === 'done_for_you' && o.value.months === 1 && o.value.amount === 2_992_000 && !o.value.customAmount && o.value.expiresDays === DEFAULT_EXPIRES_DAYS)
 const o3 = parseAdminOrder({ months: 3 })
-assert.ok(o3.ok && o3.value.amount === 7_470_000)
+assert.ok(o3.ok && o3.value.amount === 5_984_000)
 const oc = parseAdminOrder({ amount_vnd: 2_000_000 })
 assert.ok(oc.ok && oc.value.amount === 2_000_000 && oc.value.customAmount)
-assert.ok(parseAdminOrder({ amount_vnd: 2_490_000 }).ok && !(parseAdminOrder({ amount_vnd: 2_490_000 }) as any).value.customAmount)
-for (const bad of [{ plan: 'free' }, { plan: 'agency' }, { months: 2 }, { months: 'abc' }, { amount_vnd: 0 }, { amount_vnd: -5 }, { amount_vnd: 12.5 }, { amount_vnd: 999_999_999 }, { amount_vnd: 'x' }, { expires_days: 0 }, { expires_days: 61 }]) {
+assert.ok(parseAdminOrder({ amount_vnd: 2_992_000 }).ok && !(parseAdminOrder({ amount_vnd: 2_992_000 }) as any).value.customAmount)
+for (const bad of [{ plan: 'free' }, { plan: 'agency' }, { months: 2 }, { months: 12 }, { months: 'abc' }, { amount_vnd: 0 }, { amount_vnd: -5 }, { amount_vnd: 12.5 }, { amount_vnd: 999_999_999 }, { amount_vnd: 'x' }, { expires_days: 0 }, { expires_days: 61 }]) {
   assert.equal(parseAdminOrder(bad).ok, false, JSON.stringify(bad))
 }
 assert.equal(parseAdminOrder(null).ok, true) // mặc định hợp lệ: gói Làm hộ 1 tháng
-const msg = buildPaymentMessage({ workspaceName: 'Quán A', plan: 'done_for_you', months: 1, amount: 2_490_000, bankId: 'ACB', accountNo: '123', accountName: 'NGUYEN VAN A', orderCode: 170000000042, expiresAt: '2026-12-12T00:00:00.000Z', qrUrl: 'https://qr/x.png' })
-for (const part of ['Làm hộ', 'Quán A', '2.490.000', 'ACB', '123', 'NGUYEN VAN A', 'LGOS170000000042', 'https://qr/x.png', '12/12/2026']) assert.ok(msg.includes(part), part)
+const msg = buildPaymentMessage({ workspaceName: 'Quán A', plan: 'done_for_you', months: 1, amount: 2_992_000, bankId: 'ACB', accountNo: '123', accountName: 'NGUYEN VAN A', orderCode: 170000000042, expiresAt: '2026-12-12T00:00:00.000Z', qrUrl: 'https://qr/x.png' })
+for (const part of ['Làm Hộ', 'Quán A', '2.992.000', 'ACB', '123', 'NGUYEN VAN A', 'LGOS170000000042', 'https://qr/x.png', '12/12/2026']) assert.ok(msg.includes(part), part)
 
 // ── Yêu cầu tư vấn ──────────────────────────────────────────────────────────
 assert.equal(normalizePhone('0901 234 567'), '0901234567')

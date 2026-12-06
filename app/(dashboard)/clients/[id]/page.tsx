@@ -8,6 +8,7 @@ import { TASK_TYPE_LABEL, PRIORITY_LABEL } from '@/lib/ui-constants'
 import { EmptyState, SectionTitle } from '@/components/ui/info-tip'
 import { useToast } from '@/components/dashboard/toast-context'
 import { ClientInfoCard } from '@/components/dashboard/client-info-card'
+import { isStaffManaged } from '@/lib/billing/plans'
 import { AUTO_POST_ENABLED, DONE_FOR_YOU_ENABLED, OWNER_VIEW_ENABLED, PHOTO_GALLERY_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED, photosLibraryOn } from '@/lib/features'
 
 export default function ClientDetailPage() {
@@ -25,7 +26,7 @@ export default function ClientDetailPage() {
 
   useEffect(() => {
     if (!DONE_FOR_YOU_ENABLED) return
-    fetch('/api/billing/plan').then((r) => (r.ok ? r.json() : null)).then((d) => setManaged(d?.plan === 'done_for_you')).catch(() => {})
+    fetch('/api/billing/plan').then((r) => (r.ok ? r.json() : null)).then((d) => setManaged(isStaffManaged(d?.plan))).catch(() => {})
   }, [])
 
   useEffect(() => {

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { EntityBlock, LegalPage } from '@/components/legal/legal-page'
 import { LEGAL_ENTITY } from '@/lib/privacy/policy'
-import { MONTHLY_PRICE_VND, PERIOD_DISCOUNT, PLAN_LABEL } from '@/lib/billing/plans'
+import { MONTHLY_PRICE_VND, PLAN_LABEL, PROMO_ACCESS_MONTHS, PROMO_PAID_MONTHS } from '@/lib/billing/plans'
 
 export const metadata: Metadata = { title: 'Điều khoản sử dụng — Local Growth OS' }
 
@@ -51,7 +51,7 @@ export default function TermsPage() {
       <h2>4. Nội dung do AI tạo và dữ liệu bên thứ ba</h2>
       <ul>
         <li>
-          Gợi ý, bài viết và trả lời review do AI soạn có thể chưa chính xác. Bạn (hoặc nhân viên của chúng tôi với gói Làm hộ,
+          Gợi ý, bài viết và trả lời review do AI soạn có thể chưa chính xác. Bạn (hoặc nhân viên của chúng tôi với gói Làm Hộ và Toàn Diện,
           theo phạm vi đã thoả thuận) cần đọc lại trước khi đăng.
         </li>
         <li>
@@ -64,12 +64,16 @@ export default function TermsPage() {
       <ul>
         <li>Gói {PLAN_LABEL.free}: dùng thử các tính năng cơ bản, có giới hạn.</li>
         <li>
-          Gói {PLAN_LABEL.basic}: {vnd(MONTHLY_PRICE_VND.basic)}/tháng. Gói {PLAN_LABEL.full}: {vnd(MONTHLY_PRICE_VND.full)}
-          /tháng. Trả trước 3 tháng giảm {PERIOD_DISCOUNT[3] * 100}%, 12 tháng giảm {PERIOD_DISCOUNT[12] * 100}%.
+          Gói {PLAN_LABEL.basic}: {vnd(MONTHLY_PRICE_VND.basic)}/tháng. Gói {PLAN_LABEL.done_for_you}:{' '}
+          {vnd(MONTHLY_PRICE_VND.done_for_you)}/tháng. Gói {PLAN_LABEL.full}: {vnd(MONTHLY_PRICE_VND.full)}/tháng.
         </li>
         <li>
-          Gói {PLAN_LABEL.done_for_you}: từ {vnd(MONTHLY_PRICE_VND.done_for_you)}/tháng, bán qua tư vấn và hợp đồng riêng (kèm
-          phụ lục xử lý dữ liệu).
+          Ưu đãi chung cho cả ba gói: trả {PROMO_PAID_MONTHS} tháng, dùng {PROMO_ACCESS_MONTHS} tháng (thanh toán{' '}
+          {PROMO_PAID_MONTHS} × giá tháng cho kỳ {PROMO_ACCESS_MONTHS} tháng sử dụng).
+        </li>
+        <li>
+          Gói {PLAN_LABEL.done_for_you} và {PLAN_LABEL.full} có đội ngũ của chúng tôi thực hiện công việc thay bạn, kèm phụ lục xử lý
+          dữ liệu. Với gói {PLAN_LABEL.full}, website và tên miền được bàn giao cho bạn khi bạn ngừng sử dụng.
         </li>
         <li>
           Thanh toán bằng chuyển khoản ngân hàng theo mã đơn và mã QR trên trang Thanh toán; gói được kích hoạt tự động khi hệ
@@ -93,7 +97,7 @@ export default function TermsPage() {
           Hoàn tiền cho thời gian chưa dùng: [CHƯA CHỐT — chủ doanh nghiệp quyết định, ví dụ: hoàn 100% nếu yêu cầu trong 7
           ngày đầu của kỳ trả phí đầu tiên; sau đó không hoàn cho kỳ đang dùng].
         </li>
-        <li>Gói Làm hộ: điều kiện chấm dứt, hoàn tiền theo hợp đồng dịch vụ đã ký.</li>
+        <li>Gói Làm Hộ và Toàn Diện: điều kiện chấm dứt, hoàn tiền theo hợp đồng dịch vụ đã ký.</li>
       </ul>
 
       <h2>7. Kết nối Google</h2>

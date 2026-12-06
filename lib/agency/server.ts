@@ -50,9 +50,9 @@ export async function logAgencyAction(
   if (error) console.error('agency_actions insert failed:', error.message) // nhật ký lỗi không được chặn thao tác chính
 }
 
-/** Workspace nào đang ở gói Làm hộ (theo gói HIỆU LỰC: hết hạn quá ân hạn thì không còn). */
+/** Workspace nào đang ở gói do nhân viên làm hộ (Làm Hộ hoặc Toàn Diện) (theo gói HIỆU LỰC: hết hạn quá ân hạn thì không còn). */
 export async function doneForYouWorkspaces(admin: SupabaseClient): Promise<{ id: string; name: string; periodEnd: string | null }[]> {
-  const { data: ws, error } = await admin.from('workspaces').select('id, name').eq('plan', 'done_for_you').limit(500)
+  const { data: ws, error } = await admin.from('workspaces').select('id, name').in('plan', ['done_for_you', 'full']).limit(500)
   if (error) throw error
   const ids = (ws || []).map((w: any) => w.id as string)
   if (!ids.length) return []

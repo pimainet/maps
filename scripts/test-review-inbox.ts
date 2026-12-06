@@ -234,7 +234,7 @@ async function run() {
   assert.equal(REVIEW_LIMITS.free.frequency, 'none')
   assert.equal(REVIEW_LIMITS.basic.frequency, 'weekly')
   assert.equal(REVIEW_LIMITS.full.frequency, 'daily')
-  assert.ok(REVIEW_LIMITS.full.monthlyDrafts > REVIEW_LIMITS.basic.monthlyDrafts && REVIEW_LIMITS.basic.monthlyDrafts > REVIEW_LIMITS.free.monthlyDrafts)
+  assert.ok(REVIEW_LIMITS.full.monthlyDrafts >= REVIEW_LIMITS.done_for_you.monthlyDrafts && REVIEW_LIMITS.full.monthlyDrafts > REVIEW_LIMITS.basic.monthlyDrafts && REVIEW_LIMITS.basic.monthlyDrafts > REVIEW_LIMITS.free.monthlyDrafts)
   for (const k of Object.keys(ENTITLEMENTS) as Array<keyof typeof ENTITLEMENTS>) assert.ok(ENTITLEMENTS[k].reviews)
   assert.equal(reviewEntitlement('basic', { REVIEW_DRAFTS_BASIC: '80' }).monthlyDrafts, 80)
   assert.equal(reviewEntitlement('basic', { REVIEW_DRAFTS_BASIC: 'abc' }).monthlyDrafts, 40)

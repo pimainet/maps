@@ -1,4 +1,4 @@
-// Đơn gói Làm hộ do admin tạo (thuần: chuẩn hoá đầu vào + soạn tin để gửi khách; test được).
+// Đơn do admin tạo (mặc định gói Làm Hộ) (thuần: chuẩn hoá đầu vào + soạn tin để gửi khách; test được).
 import { isPaidPlan, isPeriod, priceFor, PLAN_LABEL, transferContent, type PaidPlan, type PeriodMonths } from '@/lib/billing/plans'
 
 export const MIN_CUSTOM_AMOUNT_VND = 1_000
@@ -11,7 +11,7 @@ export function parseAdminOrder(body: unknown): { ok: true; value: AdminOrderInp
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
   const plan = b.plan ?? 'done_for_you'
   const months = Number(b.months ?? 1)
-  if (!isPaidPlan(plan) || !isPeriod(months)) return { ok: false, error: 'Gói hoặc kỳ hạn không hợp lệ (kỳ hạn 1, 3 hoặc 12 tháng).' }
+  if (!isPaidPlan(plan) || !isPeriod(months)) return { ok: false, error: 'Gói hoặc kỳ hạn không hợp lệ (kỳ hạn 1 tháng hoặc 3 tháng = trả 2 tháng).' }
   let amount = priceFor(plan, months)
   let customAmount = false
   if (b.amount_vnd != null && b.amount_vnd !== '') {

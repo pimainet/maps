@@ -44,7 +44,7 @@ export function reviewWatchCronOn(): boolean {
 }
 
 /**
- * DONE_FOR_YOU_ENABLED (mặc định TẮT) -> gói "Làm hộ" (2.490.000đ/tháng): thẻ gói + form "Liên hệ tư vấn" trên /billing,
+ * DONE_FOR_YOU_ENABLED (mặc định TẮT) -> công cụ cho nhân viên của gói Làm Hộ / Toàn Diện (các gói tự mua trên /billing, không phụ thuộc cờ này):
  * hàng đợi công việc của nhân viên (/agency), tạo đơn cho khách (/api/admin/billing/orders), báo cáo tháng.
  * Bật bằng NEXT_PUBLIC_DONE_FOR_YOU_ENABLED=true rồi redeploy. Trước khi bật: chạy migration 032_done_for_you.sql.
  * Từng phần của hàng đợi vẫn theo cờ riêng: bài tự đăng cần AUTO_POST_ENABLED, thư viện ảnh Maps cần PHOTO_GALLERY_ENABLED, phản hồi review cần REVIEW_INBOX_ENABLED,

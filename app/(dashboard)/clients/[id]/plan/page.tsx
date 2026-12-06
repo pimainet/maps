@@ -380,7 +380,7 @@ export default function ClientPlanPage() {
             </div>
           </div>
           <div className="prose">{result}</div>
-          {planLocked && <LockedCard title="Từ Tuần 2 trở đi" note="Lộ trình đủ 4 tuần và việc từng ngày nằm trong gói Khởi động." />}
+          {planLocked && <LockedCard title="Từ Tuần 2 trở đi" note="Lộ trình đủ 4 tuần và việc từng ngày nằm trong gói Tự Động." />}
         </Card>
       )}
 

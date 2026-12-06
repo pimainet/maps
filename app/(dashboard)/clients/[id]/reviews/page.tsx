@@ -8,6 +8,7 @@ import { Check, Copy, ExternalLink, Link2, MessageSquareReply, RefreshCw, Sparkl
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
 import { DONE_FOR_YOU_ENABLED, REVIEW_INBOX_ENABLED } from '@/lib/features'
+import { isStaffManaged } from '@/lib/billing/plans'
 
 type Review = {
   id: string
@@ -293,7 +294,7 @@ export default function ClientReviewsPage() {
         ) : (
           <div style={{ display: 'grid', gap: 12 }}>
             {list.map((r) => (
-              <ReviewCard key={r.id} r={r} busy={busy} autoPost={autoPost} canDraft={data.drafts_used < ent.monthlyDrafts} managed={DONE_FOR_YOU_ENABLED && data.plan === 'done_for_you'} onAct={act} />
+              <ReviewCard key={r.id} r={r} busy={busy} autoPost={autoPost} canDraft={data.drafts_used < ent.monthlyDrafts} managed={DONE_FOR_YOU_ENABLED && isStaffManaged(data.plan)} onAct={act} />
             ))}
           </div>
         )}

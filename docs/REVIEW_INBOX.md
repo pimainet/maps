@@ -25,17 +25,16 @@ Review xử lý xong thì việc (task) gắn với nó tự đóng.
 
 ## 2. Gói (lib/billing/plans.ts `REVIEW_LIMITS`)
 
-| | Miễn phí | Khởi động 349k | Nâng cao 799k |
+| | Miễn phí | Tự Động 1.351k (`basic`) | Làm Hộ 2.992k / Toàn Diện 5.363k (`done_for_you` / `full`) |
 |---|---|---|---|
 | Tự kiểm tra review | không (chỉ review từ lần kiểm tra hồ sơ) | hàng tuần | hàng ngày |
 | Tự soạn nháp AI | không | có | có |
-| Lượt nháp AI / tháng | 5 (bấm tay) | 40 | 150 |
-| "Kiểm tra review ngay" / tháng | 0 | 2 | 8 |
-| Link duyệt cho chủ quán | không | có | có |
+| Lượt nháp AI / tháng | 5 (bấm tay) | 40 | 400 |
+| "Kiểm tra review ngay" / tháng | 0 | 2 | 30 |
+| Link duyệt cho chủ quán | không | có | không (nhân viên duyệt thay) |
 | Đăng qua Make | không (copy dán) | có | có |
 
-Ghi đè trần nháp: `REVIEW_DRAFTS_FREE|BASIC|FULL`. Trần doanh nghiệp / lượt cron: `REVIEW_WATCH_MAX_CLIENTS` (mặc định 30).
-Lưu ý: trang /billing hiện chỉ ghi "Cảnh báo đánh giá thấp sao" ở gói Nâng cao — cần sửa lời giới thiệu nếu giữ mặc định trên.
+Ghi đè trần nháp: `REVIEW_DRAFTS_FREE|BASIC|DONE_FOR_YOU|FULL`. Trần doanh nghiệp / lượt cron: `REVIEW_WATCH_MAX_CLIENTS` (mặc định 30).
 
 ## 3. Dữ liệu & chi phí nguồn
 

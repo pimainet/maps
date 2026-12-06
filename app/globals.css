@@ -1291,3 +1291,15 @@ div.ring[role='img'] { box-shadow: none; }
   .page-heading { align-items: flex-start; }
   .progress-strip-text strong { font-size: 15px; }
 }
+
+/* ── Bảng gói (SML-21): 3 gói, ưu đãi trả 2 dùng 3 ── */
+.plan-promo { display: inline-block; margin: 0 0 16px; padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid rgb(227 201 143 / .3); font-size: 13px; font-weight: 600; }
+.plan-pick { position: relative; }
+.plan-pick.active { background: rgb(124 140 255 / 0.07); }
+.plan-badge { position: absolute; top: -11px; right: 14px; padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-foreground); font-size: 12px; font-weight: 700; letter-spacing: .01em; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
+.plan-pick-promo { color: var(--accent); font-size: 13px; font-variant-numeric: tabular-nums; }
+.plan-trust { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.plan-trust-item { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: rgb(255 255 255 / 0.02); }
+.plan-trust-item strong { font-size: 14.5px; }
+.plan-trust-item span { color: var(--muted-foreground); font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 640px) { .plan-picks { grid-template-columns: 1fr; } }

@@ -2,7 +2,7 @@
 // Đơn là 'manual' + 'pending' như đơn khách tự tạo => SePay/đối soát (migration 030) tự kích hoạt khi tiền về đúng mã LGOS...,
 // hoặc kích hoạt tay ở /billing/admin. Khách thấy đơn (kèm mã QR) trong "Lịch sử thanh toán" của /billing.
 //  GET  -> danh sách workspace (chọn khi tạo đơn) + các đơn Làm hộ gần đây
-//  POST { workspace_id, plan?='done_for_you', months?=1|3|12, amount_vnd?, expires_days?, lead_id?, force? }
+//  POST { workspace_id, plan?='done_for_you', months?=1|3 (3 = trả 2 tháng, dùng 3 tháng), amount_vnd?, expires_days?, lead_id?, force? }
 import { NextResponse } from 'next/server'
 import { supabaseAdmin as admin } from '@/lib/supabase/admin'
 import { isUuid } from '@/lib/autopost/secret'
@@ -21,7 +21,7 @@ export async function GET() {
   try {
     const [{ data: ws, error: wErr }, { data: orders, error: oErr }] = await Promise.all([
       admin.from('workspaces').select('id, name, plan').order('created_at', { ascending: false }).limit(500),
-      admin.from('payments').select('order_code, workspace_id, plan, period_months, amount_vnd, paid_amount_vnd, status, created_at, expires_at').eq('plan', 'done_for_you').order('created_at', { ascending: false }).limit(30),
+      admin.from('payments').select('order_code, workspace_id, plan, period_months, amount_vnd, paid_amount_vnd, status, created_at, expires_at').in('plan', ['done_for_you', 'full']).order('created_at', { ascending: false }).limit(30),
     ])
     if (wErr) throw wErr
     if (oErr) throw oErr

@@ -1,6 +1,6 @@
 'use client'
 
-// Thẻ gói "Làm hộ" trên /billing: mô tả phạm vi + nút "Liên hệ tư vấn" (không thanh toán tự phục vụ).
+// (SML-21: không còn hiện trên /billing — cả 3 gói đã tự mua được. Giữ lại cho form tư vấn nếu cần dùng lại.)
 import { useEffect, useState } from 'react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
@@ -14,7 +14,7 @@ export const DONE_FOR_YOU_SCOPE = [
   'Tối ưu hồ sơ Google theo kết quả kiểm tra, từng việc một',
   'Báo cáo thứ hạng trên bản đồ hằng tháng gửi qua email',
   'Bạn không cần duyệt: đội ngũ của chúng tôi duyệt và đăng thay bạn',
-  'Có sẵn mọi tính năng của gói Nâng cao (bản đồ thứ hạng 7x7, 10 từ khoá, quét hàng tuần)',
+  'Có sẵn bản đồ thứ hạng 7x7, 10 từ khoá, quét hàng tuần',
 ]
 
 type Req = { id: string; status: string; created_at: string } | null
@@ -60,7 +60,7 @@ export function ConsultCard({ monthly, currentPlan, periodEnd }: { monthly: numb
       <div className="section-head">
         <div>
           <h2>
-            Gói Làm hộ · {vnd(monthly)} / tháng
+            Gói Làm Hộ · {vnd(monthly)} / tháng
             <InfoTip>Bạn không phải tự làm: đội ngũ của chúng tôi vận hành Google Maps cho doanh nghiệp của bạn.</InfoTip>
           </h2>
         </div>

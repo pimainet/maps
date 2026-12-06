@@ -10,6 +10,7 @@ import { useToast } from '@/components/dashboard/toast-context'
 import { periodLabel } from '@/lib/agency/report'
 import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
 import { InfoTip } from '@/components/ui/info-tip'
+import { MONTHLY_PRICE_VND, PLAN_LABEL, PLAN_ORDER, priceFor, type PaidPlan } from '@/lib/billing/plans'
 
 const vnd = (n: number | null | undefined) => `${Number(n || 0).toLocaleString('vi-VN')}đ`
 const day = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—')
@@ -220,7 +221,7 @@ function LeadsTab() {
     }
   }
   async function createOrder(l: any) {
-    if (!confirm(`Tạo đơn Làm hộ ${vnd(2_490_000)} / 1 tháng cho "${l.workspace_name}"?`)) return
+    if (!confirm(`Tạo đơn Làm Hộ ${vnd(priceFor('done_for_you', 1))} / 1 tháng cho "${l.workspace_name}"?`)) return
     setBusy(l.id)
     try {
       setOrder({ lead: l, ...(await call('/api/admin/billing/orders', { workspace_id: l.workspace_id, plan: 'done_for_you', months: 1, lead_id: l.id })) })
@@ -259,7 +260,7 @@ function LeadsTab() {
               {['new', 'contacted', 'quoted'].includes(l.status) && (
                 <>
                   {l.status === 'new' && <button className="secondary-button" disabled={busy === l.id} onClick={() => update(l.id, { status: 'contacted' })}>Đã liên hệ</button>}
-                  <button className="primary-button" disabled={busy === l.id || !l.workspace_id} onClick={() => createOrder(l)}>Tạo đơn 2.490.000đ</button>
+                  <button className="primary-button" disabled={busy === l.id || !l.workspace_id} onClick={() => createOrder(l)}>Tạo đơn {vnd(priceFor('done_for_you', 1))}</button>
                   <button className="secondary-button" disabled={busy === l.id} onClick={() => confirm('Đánh dấu không chốt?') && update(l.id, { status: 'lost' })}>Không chốt</button>
                 </>
               )}
@@ -296,6 +297,7 @@ function OrdersTab() {
   const [error, setError] = useState('')
   const [ws, setWs] = useState('')
   const [months, setMonths] = useState(1)
+  const [orderPlan, setOrderPlan] = useState<PaidPlan>('done_for_you')
   const [amount, setAmount] = useState('')
   const [result, setResult] = useState<any>(null)
   const [busy, setBusy] = useState(false)
@@ -314,7 +316,7 @@ function OrdersTab() {
   async function create() {
     setBusy(true)
     try {
-      setResult(await call('/api/admin/billing/orders', { workspace_id: ws, plan: 'done_for_you', months, amount_vnd: amount ? Number(amount) : undefined }))
+      setResult(await call('/api/admin/billing/orders', { workspace_id: ws, plan: orderPlan, months, amount_vnd: amount ? Number(amount) : undefined }))
       await load()
     } catch (e: any) {
       showToast(e.message)
@@ -327,7 +329,7 @@ function OrdersTab() {
   return (
     <>
       <Card>
-        <div className="section-head"><div><h2>Tạo đơn Làm hộ<InfoTip>Đơn tự kích hoạt khi tiền về đúng mã chuyển khoản; cũng có thể kích hoạt tay ở <Link href="/billing/admin">Đối soát</Link>. Bỏ trống số tiền = giá niêm yết ({vnd(2_490_000)} × số tháng).</InfoTip></h2></div></div>
+        <div className="section-head"><div><h2>Tạo đơn<InfoTip>Đơn tự kích hoạt khi tiền về đúng mã chuyển khoản; cũng có thể kích hoạt tay ở <Link href="/billing/admin">Đối soát</Link>. Bỏ trống số tiền = giá niêm yết ({vnd(MONTHLY_PRICE_VND[orderPlan])}/tháng; kỳ 3 tháng = trả 2 tháng).</InfoTip></h2></div></div>
         {!data.bank_ready && <div className="alert alert-error" style={{ marginBottom: 10 }}>Chưa cấu hình tài khoản nhận tiền (BILLING_BANK_ID / BILLING_ACCOUNT_NO / BILLING_ACCOUNT_NAME).</div>}
         <div style={{ display: 'grid', gap: 10, maxWidth: 520 }}>
           <input placeholder="Tìm workspace…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm workspace" />
@@ -335,8 +337,11 @@ function OrdersTab() {
             <option value="">— Chọn workspace —</option>
             {list.map((w: any) => <option key={w.id} value={w.id}>{w.name} ({w.plan})</option>)}
           </select>
+          <select value={orderPlan} onChange={(e) => setOrderPlan(e.target.value as PaidPlan)} aria-label="Gói">
+            {PLAN_ORDER.map((p) => <option key={p} value={p}>{PLAN_LABEL[p]} · {vnd(MONTHLY_PRICE_VND[p])}/tháng</option>)}
+          </select>
           <select value={months} onChange={(e) => setMonths(Number(e.target.value))} aria-label="Kỳ hạn">
-            <option value={1}>1 tháng</option><option value={3}>3 tháng</option><option value={12}>12 tháng</option>
+            <option value={1}>1 tháng</option><option value={3}>Trả 2 tháng, dùng 3 tháng</option>
           </select>
           <input placeholder="Số tiền tuỳ chỉnh (đ, tuỳ chọn)" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} aria-label="Số tiền" />
           <button className="primary-button" disabled={busy || !ws || !data.bank_ready} onClick={create}>{busy ? 'Đang tạo…' : 'Tạo đơn'}</button>

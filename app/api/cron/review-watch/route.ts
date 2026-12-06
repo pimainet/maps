@@ -1,5 +1,5 @@
 // Vercel Cron gọi route này MỖI NGÀY 09:00 giờ VN (xem vercel.json). Tần suất thật theo gói (lib/billing/plans.ts REVIEW_LIMITS):
-// Nâng cao hàng ngày, Khởi động hàng tuần, Miễn phí không quét. Xem lib/review-watch.ts.
+// Làm Hộ/Toàn Diện hàng ngày, Tự Động hàng tuần, Miễn phí không quét. Xem lib/review-watch.ts.
 //
 // Bật bằng NEXT_PUBLIC_REVIEW_INBOX_ENABLED=true + REVIEW_WATCH_ENABLED=true (mặc định TẮT vì mỗi lần chạy tốn credit Outscraper/SearchApi/SerpApi + Claude).
 // Cần đã chạy migration 029_review_inbox.sql.

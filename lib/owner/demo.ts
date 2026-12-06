@@ -1,6 +1,7 @@
 // DỮ LIỆU MINH HOẠ cho trang /owner-preview (và ảnh chụp màn hình). KHÔNG phải số thật của khách nào.
 // demo: true → giao diện luôn hiện nhãn "Dữ liệu minh hoạ" ở đầu trang và trên từng khối số liệu.
 import { buildValueLedger, computeReviewHealth, coverageSentence, standingSentence, type ReviewRow } from './math'
+import { MONTHLY_PRICE_VND, PLAN_LABEL } from '@/lib/billing/plans'
 import { roiDefaultsFor } from './price-list'
 import type { OwnerViewData } from './types'
 
@@ -11,8 +12,8 @@ const tile = (label: string, a: string, b: string) =>
 
 export function demoOwnerView(state: 'connected' | 'not_connected', now = new Date()): OwnerViewData {
   const iso = (daysAgo: number, h = 10) => new Date(now.getTime() - daysAgo * 86_400_000 - h * 3_600_000).toISOString()
-  const planPrice = 799_000
-  const ledger = buildValueLedger({ photo: 12, review_reply: 9, post: 8, profile_update: 3, rank_check: 8, audit: 1 }, planPrice)
+  const planPrice = MONTHLY_PRICE_VND.done_for_you
+  const ledger = buildValueLedger({ photo: 20, review_reply: 30, post: 12, profile_update: 8, rank_check: 12, audit: 1 }, planPrice)
   const reviewRows: ReviewRow[] = [
     ...Array.from({ length: 9 }, (_, i) => ({ rating: i === 4 ? 4 : 5, first_seen_at: iso(i * 3 + 1), reviewed_at: iso(i * 3 + 1, 14), reviewed_at_exact: true, status: 'posted', owner_reply: null, posted_at: iso(i * 3 + 1, 9) })),
     { rating: 3, first_seen_at: iso(0, 2), reviewed_at: iso(0, 3), reviewed_at_exact: true, status: 'drafted', owner_reply: null, posted_at: null },
@@ -23,7 +24,7 @@ export function demoOwnerView(state: 'connected' | 'not_connected', now = new Da
     demo: true,
     generatedAt: now.toISOString(),
     client: { id: '00000000-0000-4000-8000-000000000000', name: 'Lotus Spa Sầm Sơn', industry, area: 'Sầm Sơn, Thanh Hoá' },
-    plan: { key: 'full', label: 'Nâng cao', monthlyPrice: planPrice },
+    plan: { key: 'done_for_you', label: PLAN_LABEL.done_for_you, monthlyPrice: planPrice },
     results:
       state === 'connected'
         ? {

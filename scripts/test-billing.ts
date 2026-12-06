@@ -4,13 +4,13 @@ import { ENTITLEMENTS, resolveEffectivePlan, parseOrderCode, priceFor, transferC
 import { limitActionsInText, limitPlanText, shapeAuditPayload, shapeReport } from '../lib/billing/shape'
 import { newOrderCode, readBankInfo, vietQrUrl } from '../lib/billing/orders'
 
-// giá: server tính, làm tròn nghìn
-assert.equal(priceFor('basic', 1), 349_000)
-assert.equal(priceFor('full', 1), 799_000)
-assert.equal(priceFor('full', 3), 2_277_000)   // 799k*3*0.95 = 2,277,150 -> 2,277,000
-assert.equal(priceFor('full', 12), 8_150_000)  // 799k*12*0.85 = 8,149,800 -> 8,150,000
+// giá: server tính (chi tiết ưu đãi/đối soát ở scripts/test-pricing.ts)
+assert.equal(priceFor('basic', 1), 1_351_000)
+assert.equal(priceFor('done_for_you', 1), 2_992_000)
+assert.equal(priceFor('full', 1), 5_363_000)
+assert.equal(priceFor('full', 3), 10_726_000) // trả 2 tháng, dùng 3 tháng
 assert.ok(isPaidPlan('basic') && !isPaidPlan('free') && !isPaidPlan('x'))
-assert.ok(isPeriod(3) && !isPeriod(2))
+assert.ok(isPeriod(1) && isPeriod(3) && !isPeriod(2) && !isPeriod(12))
 
 // mã đơn + nội dung chuyển khoản
 const code = newOrderCode(1_700_000_000_000, 0.42)
@@ -64,7 +64,7 @@ assert.equal(limitPlanText(plan, ENTITLEMENTS.full).text, plan)
   assert.equal(resolveEffectivePlan('agency', null, now), 'full')                            // gói thủ công = đầy đủ
   assert.equal(resolveEffectivePlan(undefined, null, now), 'free')
   assert.equal(resolveEffectivePlan(null, end('2020-01-01T00:00:00Z'), now), 'free')
-  // chỉ gói Nâng cao có monitoring
+  // Tự Động chưa có monitoring; Toàn Diện (và Làm Hộ) có
   assert.equal(ENTITLEMENTS[resolveEffectivePlan('free', null, now)].monitoring, false)
   assert.equal(ENTITLEMENTS[resolveEffectivePlan('basic', null, now)].monitoring, false)
   assert.equal(ENTITLEMENTS[resolveEffectivePlan('full', end('2026-12-01T00:00:00Z'), now)].monitoring, true)

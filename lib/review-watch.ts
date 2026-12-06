@@ -1,7 +1,7 @@
 /**
  * Review Watch — "người canh hồ sơ" (bản 2, dùng hộp thư review client_reviews của migration 029).
  *
- * Mỗi lượt cron (hàng ngày 09:00 giờ VN; tần suất thật theo gói: Nâng cao hàng ngày, Khởi động hàng tuần, Miễn phí không quét):
+ * Mỗi lượt cron (hàng ngày 09:00 giờ VN; tần suất thật theo gói: Làm Hộ/Toàn Diện hàng ngày, Tự Động hàng tuần, Miễn phí không quét):
  *   1. Lấy review MỚI từ lần kiểm tra trước (Outscraper sort newest + cutoff, tính tiền theo review; dự phòng SearchApi/SerpApi).
  *      Mỗi 7 ngày quét rộng hơn: từ review CÒN MỞ cũ nhất (tối đa 30 ngày) để bắt phản hồi chủ đã làm thẳng trên Google.
  *      Hồ sơ đã được Make đồng bộ từ Business Profile API trong 48 giờ qua thì bỏ qua bước này (dữ liệu GBP chính xác và miễn phí).

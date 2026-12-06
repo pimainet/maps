@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server'
 import { errorStatus, publicError } from '@/lib/api-error'
 import { requireActiveWorkspaceId } from '@/lib/auth'
 import { getPlanState } from '@/lib/billing/server'
-import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
-import { ENTITLEMENTS, MONTHLY_PRICE_VND, PERIODS, PLAN_LABEL, priceFor } from '@/lib/billing/plans'
+import { ENTITLEMENTS, MONTHLY_PRICE_VND, PERIODS, PLAN_LABEL, PLAN_ORDER, effectiveMonthlyDisplay, paidMonthsFor, priceFor } from '@/lib/billing/plans'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -19,14 +18,14 @@ export async function GET() {
       period_end: state.periodEnd,
       scheduled: state.scheduled,
       entitlements: state.entitlements,
-      // Gói Làm hộ: không tự mua (không có trong catalog); chỉ hiện thẻ "Liên hệ tư vấn" khi bật cờ
-      done_for_you: DONE_FOR_YOU_ENABLED ? { label: PLAN_LABEL.done_for_you, monthly: MONTHLY_PRICE_VND.done_for_you, entitlements: ENTITLEMENTS.done_for_you } : null,
-      catalog: (['basic', 'full'] as const).map((p) => ({
+      // 3 gói (SML-21): Tự Động, Làm Hộ, Toàn Diện. months=3 là ưu đãi "trả 2 tháng, dùng 3 tháng" (paid_months=2).
+      catalog: PLAN_ORDER.map((p) => ({
         plan: p,
         label: PLAN_LABEL[p],
         monthly: MONTHLY_PRICE_VND[p],
+        effective_monthly: effectiveMonthlyDisplay(p),
         entitlements: ENTITLEMENTS[p],
-        prices: PERIODS.map((m) => ({ months: m, amount: priceFor(p, m) })),
+        prices: PERIODS.map((m) => ({ months: m, paid_months: paidMonthsFor(m), amount: priceFor(p, m) })),
       })),
     })
   } catch (error) {

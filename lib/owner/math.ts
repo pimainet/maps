@@ -105,7 +105,7 @@ export type ValueLedger = {
   lines: LedgerLine[] // chỉ các dòng có count > 0, theo LEDGER_ORDER
   total: number
   planPrice: number // giá gói / tháng (0 = gói miễn phí)
-  /** Tổng giá trị ÷ giá gói, làm tròn XUỐNG 1 chữ số thập phân. null khi gói 0đ hoặc chưa có việc. */
+  /** Tổng giá trị ÷ giá gói, làm tròn XUỐNG 1 chữ số thập phân. null khi gói 0đ, chưa có việc, hoặc khi chưa đạt 1 lần (không nói "gấp 0,x lần"). */
   multiple: number | null
 }
 
@@ -122,7 +122,8 @@ export function buildValueLedger(counts: LedgerCounts, planPrice: number, prices
   }
   const total = lines.reduce((a, l) => a + l.subtotal, 0)
   const price = Number.isFinite(planPrice) && planPrice > 0 ? Math.round(planPrice) : 0
-  const multiple = price > 0 && total > 0 ? Math.floor((total / price) * 10) / 10 : null
+  const raw = price > 0 && total > 0 ? Math.floor((total / price) * 10) / 10 : null
+  const multiple = raw !== null && raw >= 1 ? raw : null
   return { lines, total, planPrice: price, multiple }
 }
 
@@ -162,7 +163,8 @@ export function estimateRoi(current: MetricTotals | null, previous: MetricTotals
   if (extraActions <= 0) return { ok: false, reason: 'no_growth' }
   const extraCustomers = Math.floor(extraActions * a.conversionRate)
   const revenue = extraCustomers * a.avgOrderValue
-  const vsPlan = planPrice > 0 && revenue > 0 ? Math.floor((revenue / planPrice) * 10) / 10 : null
+  const rawVs = planPrice > 0 && revenue > 0 ? Math.floor((revenue / planPrice) * 10) / 10 : null
+  const vsPlan = rawVs !== null && rawVs >= 1 ? rawVs : null
   return { ok: true, extraActions, extraCustomers, revenue, vsPlan }
 }
 
