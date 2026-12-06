@@ -26,26 +26,13 @@
 import { createClient as createSupabaseServerClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 import { auditQuotaPlaceKey } from '@/lib/audit-quota-key'
+import { AI_BURST_LIMITS, FAIR_USE, FAIR_USE_MESSAGE, UNIT_COST_VND, vnDayStartUtc } from '@/lib/billing/fair-use'
+import { auditsTodayForClient, checkDailyBudget } from '@/lib/billing/fair-use-server'
+import { getPlanState } from '@/lib/billing/server'
 
-type EndpointLimit = {
-  /** Số lượt gọi tối đa mỗi USER được phép trong userWindowMinutes. */
-  perUserMax: number
-  perUserWindowMinutes: number
-  /** Số lượt gọi tối đa cả WORKSPACE được phép trong workspaceWindowMinutes. */
-  perWorkspaceMax: number
-  perWorkspaceWindowMinutes: number
-}
-
-// Giới hạn mặc định cho từng endpoint gọi AI. Chỉnh ở đây nếu cần nới/
-// siết — không cần sửa logic trong route.
-const LIMITS: Record<string, EndpointLimit> = {
-  audit: { perUserMax: 5, perUserWindowMinutes: 10, perWorkspaceMax: 20, perWorkspaceWindowMinutes: 60 },
-  plan: { perUserMax: 5, perUserWindowMinutes: 10, perWorkspaceMax: 20, perWorkspaceWindowMinutes: 60 },
-  content: { perUserMax: 10, perUserWindowMinutes: 10, perWorkspaceMax: 40, perWorkspaceWindowMinutes: 60 },
-  'tasks-generate-from-plan': { perUserMax: 5, perUserWindowMinutes: 10, perWorkspaceMax: 15, perWorkspaceWindowMinutes: 60 },
-  // Tìm doanh nghiệp để chọn khi tạo/sửa hồ sơ: mỗi lượt tốn 1 lần gọi Places/Outscraper nên cần trần; ghi nhận NGAY khi gọi (kể cả không có kết quả).
-  'place-search': { perUserMax: 20, perUserWindowMinutes: 10, perWorkspaceMax: 60, perWorkspaceWindowMinutes: 60 },
-}
+// Giới hạn tốc độ (burst) từng endpoint: cấu hình tập trung ở lib/billing/fair-use.ts (AI_BURST_LIMITS) cùng với trần ngày
+// và cầu dao chi phí. Chỉnh ở đó, không cần sửa logic trong route.
+const LIMITS = AI_BURST_LIMITS
 
 // Audit không phải việc làm liên tục — nó đánh dấu điểm bắt đầu (và
 // thỉnh thoảng kiểm tra lại) của 1 chu kỳ 30 ngày cho 1 doanh nghiệp cụ
@@ -54,8 +41,14 @@ const LIMITS: Record<string, EndpointLimit> = {
 // mới là giới hạn "thật": mỗi CLIENT chỉ được audit tối đa
 // AUDIT_QUOTA_PER_CLIENT lần trong AUDIT_QUOTA_WINDOW_DAYS ngày gần
 // nhất (rolling window, không cần chờ đúng ngày đầu tháng).
+// Gói Miễn phí: 3 lần/30 ngày (GIỮ NGUYÊN). Gói trả phí: trần chống lạm dụng FAIR_USE.auditPerClientPer30Days (+ trần ngày), không hiện cho khách.
 export const AUDIT_QUOTA_PER_CLIENT = 3
 export const AUDIT_QUOTA_WINDOW_DAYS = 30
+
+/** Số audit tối đa mỗi doanh nghiệp trong AUDIT_QUOTA_WINDOW_DAYS ngày, theo gói. */
+export function auditQuotaLimitFor(plan: string): number {
+  return plan === 'free' ? AUDIT_QUOTA_PER_CLIENT : FAIR_USE.auditPerClientPer30Days
+}
 
 type Endpoint = keyof typeof LIMITS
 
@@ -113,6 +106,14 @@ export async function checkAiRateLimit(workspaceId: string, endpoint: Endpoint):
     )
   }
 
+  // Trần ngày của workspace + cầu dao chi phí (chống lạm dụng; một quán bình thường không bao giờ chạm tới).
+  const dayCap = FAIR_USE.aiPerWorkspacePerDay[endpoint]
+  const dayRes = await supabase.rpc('count_ai_usage', { p_workspace_id: workspaceId, p_user_id: null, p_endpoint: endpoint, p_since: vnDayStartUtc().toISOString() })
+  if (dayRes.error) throw dayRes.error
+  if (((dayRes.data as number) ?? 0) >= dayCap) throw new Error(`RateLimited: ${FAIR_USE_MESSAGE}`)
+  const budget = await checkDailyBudget(workspaceId, endpoint, UNIT_COST_VND[endpoint])
+  if (!budget.ok) throw new Error(`RateLimited: ${FAIR_USE_MESSAGE}`)
+
   return { userId: user.id }
 }
 
@@ -166,10 +167,16 @@ export async function reserveClientAuditQuota(
   workspaceId: string,
 ): Promise<AuditQuotaReservation> {
   const supabase = await createSupabaseServerClient()
+  const { plan } = await getPlanState(workspaceId)
+  const limit = auditQuotaLimitFor(plan)
+  if (plan !== 'free') {
+    // Gói trả phí: không có "3 lần/chu kỳ", chỉ trần ngày chống lạm dụng (trần 30 ngày nằm ở p_limit bên dưới).
+    if ((await auditsTodayForClient(client.id, workspaceId)) >= FAIR_USE.auditPerClientPerDay) throw new Error(`RateLimited: ${FAIR_USE_MESSAGE}`)
+  }
   const { data, error } = await supabase.rpc('reserve_audit_quota', {
     p_workspace_id: workspaceId,
     p_place_key: auditQuotaPlaceKey(client),
-    p_limit: AUDIT_QUOTA_PER_CLIENT,
+    p_limit: limit,
     p_window_days: AUDIT_QUOTA_WINDOW_DAYS,
   })
 
@@ -177,7 +184,7 @@ export async function reserveClientAuditQuota(
     const missing = error.code === '42883' || error.code === 'PGRST202' || /Could not find the function/i.test(error.message || '')
     if (!missing) throw error
     console.warn('reserve_audit_quota chưa có trên DB (chưa chạy migration 019) — dùng kiểm tra quota cũ.')
-    await enforceClientAuditQuota(client.id, workspaceId)
+    await enforceClientAuditQuota(client.id, workspaceId, limit)
     const noop = async () => {}
     return { commit: noop, release: noop }
   }
@@ -211,7 +218,7 @@ export async function reserveClientAuditQuota(
  * vì bảng audits đã có sẵn client_id + created_at cho đúng mục đích
  * này.
  */
-export async function enforceClientAuditQuota(clientId: string, workspaceId: string): Promise<void> {
+export async function enforceClientAuditQuota(clientId: string, workspaceId: string, limit: number = AUDIT_QUOTA_PER_CLIENT): Promise<void> {
   const supabase = await createSupabaseServerClient()
 
   const since = new Date(Date.now() - AUDIT_QUOTA_WINDOW_DAYS * 24 * 60 * 60_000).toISOString()
@@ -225,7 +232,8 @@ export async function enforceClientAuditQuota(clientId: string, workspaceId: str
 
   if (error) throw error
 
-  if ((count ?? 0) >= AUDIT_QUOTA_PER_CLIENT) {
+  if ((count ?? 0) >= limit) {
+    if (limit !== AUDIT_QUOTA_PER_CLIENT) throw new Error(`RateLimited: ${FAIR_USE_MESSAGE}`) // gói trả phí: không nêu con số
     throw new Error(
       `RateLimited: Doanh nghiệp này đã được audit ${count} lần trong ${AUDIT_QUOTA_WINDOW_DAYS} ngày qua ` +
         `(giới hạn ${AUDIT_QUOTA_PER_CLIENT} lần/chu kỳ). Audit dùng để mở đầu và kiểm tra lại 1 chu kỳ 30 ngày, ` +

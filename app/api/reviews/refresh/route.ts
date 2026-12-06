@@ -1,12 +1,14 @@
 // POST /api/reviews/refresh { client_id, fetch?: boolean }
 //  - Luôn: nhập review mới có trong bản chụp hồ sơ gần nhất (miễn phí).
-//  - fetch=true: gọi nguồn dữ liệu trả phí ngay ("Kiểm tra review ngay") nếu gói còn lượt (manualChecksPerMonth),
+//  - fetch=true: gọi nguồn dữ liệu trả phí ngay ("Kiểm tra review ngay") nếu chưa chạm trần (gói Miễn phí: 0 lần; gói trả phí: trần chống lạm dụng ở lib/billing/fair-use.ts),
 //    cách lần trước ≥ 1 giờ, và đã có OUTSCRAPER_API_KEY / SEARCHAPI_API_KEY / SERPAPI_API_KEY.
 import { NextResponse } from 'next/server'
 import { requireActiveWorkspaceId } from '@/lib/auth'
 import { getClientById } from '@/lib/db'
 import { isUuid } from '@/lib/autopost/secret'
 import { getReviewEntitlement } from '@/lib/billing/server'
+import { FAIR_USE_MESSAGE, UNIT_COST_VND } from '@/lib/billing/fair-use'
+import { checkDailyBudget } from '@/lib/billing/fair-use-server'
 import { autoDraftPending, importFromLatestSnapshot, runReviewWatchForClient } from '@/lib/review-watch'
 import { inboxOff, routeError, vnMonthKey } from '@/lib/reviews/server'
 
@@ -15,6 +17,7 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 120
 
 const COOLDOWN_MS = 60 * 60 * 1000
+const REVIEW_CHECK_COST_VND = UNIT_COST_VND.reviewCheck
 
 export async function POST(req: Request) {
   const off = inboxOff()
@@ -49,7 +52,10 @@ export async function POST(req: Request) {
     const month = vnMonthKey(now)
     const used = (st as any)?.manual_checks_month === month ? (st as any).manual_checks_count : 0
     if (used >= ent.manualChecksPerMonth) {
-      return NextResponse.json({ error: `Đã dùng hết ${ent.manualChecksPerMonth} lần kiểm tra ngay trong tháng.`, code: 'quota' }, { status: 429 })
+      return NextResponse.json({ error: ent.metered ? `Đã dùng hết ${ent.manualChecksPerMonth} lần kiểm tra ngay trong tháng.` : FAIR_USE_MESSAGE, code: 'quota' }, { status: 429 })
+    }
+    if (!ent.metered && !(await checkDailyBudget(workspaceId, 'review-check', REVIEW_CHECK_COST_VND)).ok) {
+      return NextResponse.json({ error: FAIR_USE_MESSAGE, code: 'quota' }, { status: 429 })
     }
     if ((st as any)?.last_checked_at && now.getTime() - Date.parse((st as any).last_checked_at) < COOLDOWN_MS) {
       return NextResponse.json({ error: 'Vừa kiểm tra xong, hãy thử lại sau 1 giờ.', code: 'cooldown' }, { status: 429 })
@@ -61,7 +67,7 @@ export async function POST(req: Request) {
       await admin.from('review_watch_state').update({ manual_checks_month: month, manual_checks_count: used + 1 }).eq('client_id', client.id)
     }
     if (r.error) return NextResponse.json({ error: `Không lấy được review: ${r.error}` }, { status: 502 })
-    return NextResponse.json({ ok: true, imported: snap.imported, ...r, manual_checks_left: ent.manualChecksPerMonth - used - 1 })
+    return NextResponse.json({ ok: true, imported: snap.imported, ...r, manual_checks_left: ent.metered ? ent.manualChecksPerMonth - used - 1 : null })
   } catch (error: any) {
     return routeError(error)
   }

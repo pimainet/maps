@@ -40,7 +40,7 @@ type Inbox = {
   urgent_open: number
   state: { last_checked_at: string | null; last_source: string | null; last_error: string | null; gbp_synced_at: string | null } | null
   plan: string
-  entitlement: { frequency: string; autoDraft: boolean; monthlyDrafts: number; ownerLink: boolean; postViaMake: boolean; manualChecksPerMonth: number }
+  entitlement: { frequency: string; autoDraft: boolean; monthlyDrafts: number; ownerLink: boolean; postViaMake: boolean; manualChecksPerMonth: number; metered: boolean }
   drafts_used: number
   manual_checks_used: number
   make_ready: boolean
@@ -212,7 +212,7 @@ export default function ClientReviewsPage() {
               Hộp thư
               <InfoTip>
                 Gói hiện tại: {FREQ_LABEL[ent.frequency] || ent.frequency}
-                {ent.autoDraft ? ', tự soạn nháp' : ''}. Đã dùng {data.drafts_used}/{ent.monthlyDrafts} lượt soạn nháp AI tháng này.
+                {ent.autoDraft ? ', tự soạn nháp' : ''}.{ent.metered ? ` Đã dùng ${data.drafts_used}/${ent.monthlyDrafts} lượt soạn nháp AI tháng này.` : ''}
                 {data.state?.last_checked_at
                   ? ` Lần kiểm tra gần nhất: ${fmt(data.state.last_checked_at)} (${data.state.last_source || 'không rõ nguồn'})${data.state.gbp_synced_at ? ` · đồng bộ Google: ${fmt(data.state.gbp_synced_at)}` : ''}.`
                   : ''}{' '}
@@ -230,9 +230,11 @@ export default function ClientReviewsPage() {
                   <b>{data.urgent_open}</b> khẩn
                 </span>
               ) : null}
-              <span className="home-stat">
-                AI <b>{data.drafts_used}/{ent.monthlyDrafts}</b>
-              </span>
+              {ent.metered ? (
+                <span className="home-stat">
+                  AI <b>{data.drafts_used}/{ent.monthlyDrafts}</b>
+                </span>
+              ) : null}
             </div>
             {data.state?.last_error ? <p className="empty-note error">Lỗi lần trước: {data.state.last_error}</p> : null}
           </div>
@@ -246,8 +248,8 @@ export default function ClientReviewsPage() {
             <RefreshCw size={16} /> {busy === 'import' ? 'Đang cập nhật…' : 'Lấy từ lần kiểm tra'}
           </button>
           {ent.manualChecksPerMonth > 0 ? (
-            <button className="primary-button" disabled={!!busy || data.manual_checks_used >= ent.manualChecksPerMonth} onClick={() => refresh(true)}>
-              <RefreshCw size={16} /> {busy === 'fetch' ? 'Đang kiểm tra…' : `Kiểm tra ngay · còn ${Math.max(0, ent.manualChecksPerMonth - data.manual_checks_used)}`}
+            <button className="primary-button" disabled={!!busy || (ent.metered && data.manual_checks_used >= ent.manualChecksPerMonth)} onClick={() => refresh(true)}>
+              <RefreshCw size={16} /> {busy === 'fetch' ? 'Đang kiểm tra…' : (ent.metered ? `Kiểm tra ngay · còn ${Math.max(0, ent.manualChecksPerMonth - data.manual_checks_used)}` : 'Kiểm tra ngay')}
             </button>
           ) : null}
           {data.maps_link ? (
@@ -294,7 +296,7 @@ export default function ClientReviewsPage() {
         ) : (
           <div style={{ display: 'grid', gap: 12 }}>
             {list.map((r) => (
-              <ReviewCard key={r.id} r={r} busy={busy} autoPost={autoPost} canDraft={data.drafts_used < ent.monthlyDrafts} managed={DONE_FOR_YOU_ENABLED && isStaffManaged(data.plan)} onAct={act} />
+              <ReviewCard key={r.id} r={r} busy={busy} autoPost={autoPost} canDraft={!ent.metered || data.drafts_used < ent.monthlyDrafts} managed={DONE_FOR_YOU_ENABLED && isStaffManaged(data.plan)} onAct={act} />
             ))}
           </div>
         )}

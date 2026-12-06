@@ -39,6 +39,7 @@ export async function applyReviewAction(
     const res = await draftReview(admin, review, client, {
       kind: input.via === 'owner_link' ? 'owner' : 'manual',
       monthlyDrafts: ent.monthlyDrafts,
+      metered: ent.metered,
       instruction: input.instruction ? String(input.instruction).slice(0, 300) : null,
     })
     if (!res.ok) return { ok: false, status: res.reason === 'quota' ? 429 : 503, error: res.message, code: res.reason }

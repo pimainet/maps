@@ -82,8 +82,8 @@ async function main() {
   assert.equal(db.review_watch_state[0].last_source, 'outscraper')
   assert.equal(db.review_watch_state[0].checks_count, 1)
 
-  // Lần 2 ngay sau đó: gói hàng tuần -> chưa tới lượt
-  const r2 = await runReviewWatchForClient(admin, client, { ent, now: new Date(NOW.getTime() + DAY) })
+  // Lần 2 sau 2 giờ: gói trả phí quét hàng ngày -> chưa tới lượt
+  const r2 = await runReviewWatchForClient(admin, client, { ent, now: new Date(NOW.getTime() + 2 * 3_600_000) })
   assert.equal(r2.skipped, 'recent')
   assert.equal(db.tasks.length, 3)
 

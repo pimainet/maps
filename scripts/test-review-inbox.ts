@@ -232,12 +232,12 @@ async function run() {
 
   // ---------- gói
   assert.equal(REVIEW_LIMITS.free.frequency, 'none')
-  assert.equal(REVIEW_LIMITS.basic.frequency, 'weekly')
+  assert.equal(REVIEW_LIMITS.basic.frequency, 'daily')
   assert.equal(REVIEW_LIMITS.full.frequency, 'daily')
-  assert.ok(REVIEW_LIMITS.full.monthlyDrafts >= REVIEW_LIMITS.done_for_you.monthlyDrafts && REVIEW_LIMITS.full.monthlyDrafts > REVIEW_LIMITS.basic.monthlyDrafts && REVIEW_LIMITS.basic.monthlyDrafts > REVIEW_LIMITS.free.monthlyDrafts)
+  assert.ok(REVIEW_LIMITS.full.monthlyDrafts === REVIEW_LIMITS.done_for_you.monthlyDrafts && REVIEW_LIMITS.full.monthlyDrafts === REVIEW_LIMITS.basic.monthlyDrafts && REVIEW_LIMITS.basic.monthlyDrafts > REVIEW_LIMITS.free.monthlyDrafts, 'gói trả phí cùng trần chống lạm dụng, không khác nhau theo gói')
   for (const k of Object.keys(ENTITLEMENTS) as Array<keyof typeof ENTITLEMENTS>) assert.ok(ENTITLEMENTS[k].reviews)
   assert.equal(reviewEntitlement('basic', { REVIEW_DRAFTS_BASIC: '80' }).monthlyDrafts, 80)
-  assert.equal(reviewEntitlement('basic', { REVIEW_DRAFTS_BASIC: 'abc' }).monthlyDrafts, 40)
+  assert.equal(reviewEntitlement('basic', { REVIEW_DRAFTS_BASIC: 'abc' }).monthlyDrafts, REVIEW_LIMITS.basic.monthlyDrafts)
   assert.equal(reviewEntitlement('free', {}).monthlyDrafts, 5)
 
   // ---------- tiện ích server

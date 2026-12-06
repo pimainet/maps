@@ -6,6 +6,8 @@
 //   done_for_you = Gói Làm Hộ    2.992.000đ/tháng  (đội ngũ làm hộ + duyệt 1 chạm qua Zalo + trợ lý fanpage)
 //   full         = Gói Toàn Diện 5.363.000đ/tháng  (Làm Hộ + website + tên miền)
 // Tên cũ: basic = "Khởi động" 349k, full = "Nâng cao" 799k, done_for_you = "Làm hộ" 2.490.000đ (bán qua tư vấn).
+import { FAIR_USE } from './fair-use'
+
 export type PlanKey = 'free' | 'basic' | 'full' | 'done_for_you'
 export type PaidPlan = Exclude<PlanKey, 'free'>
 /** Cả 3 gói đều tự mua (tạo đơn + QR trên /billing); admin vẫn tạo được đơn riêng ở /agency. */
@@ -54,8 +56,10 @@ export type RankGridEntitlement = {
   manualScansPerMonth: number
   /** Lần quét thử trọn đời của workspace (gói Miễn phí). */
   trialScans: number
-  /** Trần điểm quét mỗi tháng của workspace — chốt chặn chi phí cuối cùng (xem rankgrid_reserve_points). */
+  /** Trần điểm quét mỗi tháng của workspace — chốt chặn chi phí cuối cùng (xem rankgrid_reserve_points). Gói trả phí: trần chống lạm dụng (fair-use.ts), không hiện cho khách. */
   monthlyPointCap: number
+  /** true = gói có đếm lượt hiển thị cho khách (chỉ gói Miễn phí). Gói trả phí: false, UI không hiện "đã dùng X/Y". */
+  metered: boolean
 }
 
 /** Hộp thư review (Review Watch + phản hồi). Xem lib/reviews/* và supabase/migrations/029_review_inbox.sql. */
@@ -72,6 +76,8 @@ export type ReviewEntitlement = {
   postViaMake: boolean
   /** Số lần bấm "Kiểm tra review ngay" (gọi nguồn dữ liệu trả phí) mỗi tháng. */
   manualChecksPerMonth: number
+  /** true = hiện đếm lượt cho khách (chỉ gói Miễn phí). Gói trả phí: false; con số chỉ là trần chống lạm dụng (fair-use.ts). */
+  metered: boolean
 }
 
 export type Entitlements = {
@@ -95,38 +101,52 @@ export type Entitlements = {
 }
 
 /**
- * Hạn mức lưới thứ hạng (chốt 28/11/2026). Chi phí dữ liệu DataForSEO ~16đ/điểm (Standard), ~32đ/điểm (Priority):
- *  - Miễn phí: 1 lần quét thử 5x5, 1 từ khoá, không quét định kỳ (~800đ trọn đời).
- *  - Tự Động (basic, tên cũ Khởi động): 5x5, 5 từ khoá, 2 tuần/lần, 2 lần quét tay/tháng (tối đa ~7.000đ/tháng).
- *  - Làm Hộ / Toàn Diện: 7x7 (cho chọn 9x9), 10 từ khoá, hàng tuần, 12 lần quét tay/tháng (xem dòng done_for_you).
- * monthlyPointCap = trường hợp xấu nhất (5 tuần trong tháng / 3 kỳ 2 tuần) + quét tay, làm tròn lên.
+ * Lưới thứ hạng. Chi phí dữ liệu DataForSEO ~16đ/điểm (Standard), ~32đ/điểm (Priority).
+ *  - Miễn phí (GIỮ NGUYÊN): 1 lần quét thử 5x5, 1 từ khoá, không quét định kỳ (~800đ trọn đời).
+ *  - Gói trả phí (SML-21, 6/12/2026 — bỏ hạn mức số lượng theo gói): cùng một cấu hình cho cả 3 gói, quét hàng tuần, cho chọn lưới 5/7/9,
+ *    số từ khoá, điểm và lần quét tay lấy từ TRẦN CHỐNG LẠM DỤNG ở fair-use.ts (rất cao so với mức dùng bình thường, không hiện cho khách).
  */
+const PAID_RANK_GRID: RankGridEntitlement = {
+  gridSizes: [5, 7, 9],
+  defaultGridSize: 7,
+  maxKeywords: FAIR_USE.rank.maxKeywordsPerClient,
+  frequency: 'weekly',
+  manualScansPerMonth: FAIR_USE.rank.manualScansPerMonth,
+  trialScans: 0,
+  monthlyPointCap: FAIR_USE.rank.monthlyPointsPerClient,
+  metered: false,
+}
 export const RANK_GRID_LIMITS: Record<PlanKey, RankGridEntitlement> = {
-  free: { gridSizes: [5], defaultGridSize: 5, maxKeywords: 1, frequency: 'none', manualScansPerMonth: 0, trialScans: 1, monthlyPointCap: 25 },
-  basic: { gridSizes: [5], defaultGridSize: 5, maxKeywords: 5, frequency: 'biweekly', manualScansPerMonth: 2, trialScans: 0, monthlyPointCap: 450 },
-  // Toàn Diện (SML-21) dùng hạn mức của Làm Hộ (xem RANK_GRID_LIMITS.full được gán lại bên dưới).
-  full: { gridSizes: [5, 7, 9], defaultGridSize: 7, maxKeywords: 10, frequency: 'weekly', manualScansPerMonth: 12, trialScans: 0, monthlyPointCap: 5_500 },
-  // Làm Hộ (chốt 28/11/2026): 7x7 mặc định (cho chọn 9x9), 10 từ khoá, hàng tuần + báo cáo tháng.
-  // 12 lần quét tay/tháng để nhân viên quét lại sau khi tối ưu; trần 5.500 điểm = 5 tuần x 10 từ khoá x 81 điểm + 12 x 81 (xấu nhất, 9x9) ~ 5.000, dư chút.
-  done_for_you: { gridSizes: [5, 7, 9], defaultGridSize: 7, maxKeywords: 10, frequency: 'weekly', manualScansPerMonth: 12, trialScans: 0, monthlyPointCap: 5_500 },
+  free: { gridSizes: [5], defaultGridSize: 5, maxKeywords: 1, frequency: 'none', manualScansPerMonth: 0, trialScans: 1, monthlyPointCap: 25, metered: true },
+  basic: PAID_RANK_GRID,
+  done_for_you: PAID_RANK_GRID,
+  full: PAID_RANK_GRID,
 }
 
 /**
- * Hạn mức hộp thư review (chốt mặc định 28/11/2026, đổi ở đây là đủ).
+ * Hộp thư review.
  * Chi phí (ước tính, 26.800đ/USD): Outscraper ~$3/1.000 review (500 review đầu mỗi 30 ngày miễn phí cho cả tài khoản),
  * Claude Sonnet ~170đ/bản nháp. Hồ sơ nhỏ ở VN thường có 5–30 review mới/tháng.
- *  - Miễn phí: không tự quét; xem review lấy được từ lần kiểm tra hồ sơ gần nhất, 5 bản nháp AI bấm tay/tháng, copy và dán.
- *  - Tự Động (basic, tên cũ Khởi động): quét hàng tuần, tự soạn nháp, 40 nháp/tháng, link duyệt cho chủ quán, đăng qua Make, 2 lần quét tay/tháng.
- *  - Làm Hộ / Toàn Diện: quét hàng ngày, 400 nháp/tháng, nhân viên duyệt thay, đăng qua Make, 30 lần quét tay/tháng.
+ *  - Miễn phí (GIỮ NGUYÊN): không tự quét; xem review lấy được từ lần kiểm tra hồ sơ gần nhất, 5 bản nháp AI bấm tay/tháng, copy và dán.
+ *  - Gói trả phí (SML-21, 6/12/2026 — bỏ hạn mức số lượng theo gói): quét hàng ngày, tự soạn nháp cho MỌI review mới, đăng qua Make,
+ *    số nháp/tháng và lần "Kiểm tra ngay" lấy từ TRẦN CHỐNG LẠM DỤNG ở fair-use.ts (không hiện cho khách).
+ *    Khác nhau giữa các gói chỉ là tính năng: Tự Động có link duyệt cho chủ quán; Làm Hộ / Toàn Diện do nhân viên duyệt thay.
  * Có thể ghi đè trần nháp bằng env REVIEW_DRAFTS_FREE / REVIEW_DRAFTS_BASIC / REVIEW_DRAFTS_DONE_FOR_YOU / REVIEW_DRAFTS_FULL (xem reviewEntitlement()).
  */
+const PAID_REVIEWS = {
+  frequency: 'daily' as const,
+  autoDraft: true,
+  monthlyDrafts: FAIR_USE.review.draftsPerMonth,
+  postViaMake: true,
+  manualChecksPerMonth: FAIR_USE.review.manualChecksPerMonth,
+  metered: false,
+}
 export const REVIEW_LIMITS: Record<PlanKey, ReviewEntitlement> = {
-  free: { frequency: 'none', autoDraft: false, monthlyDrafts: 5, ownerLink: false, postViaMake: false, manualChecksPerMonth: 0 },
-  basic: { frequency: 'weekly', autoDraft: true, monthlyDrafts: 40, ownerLink: true, postViaMake: true, manualChecksPerMonth: 2 },
-  // Toàn Diện (SML-21) = Làm Hộ: nhân viên trả lời mọi review.
-  full: { frequency: 'daily', autoDraft: true, monthlyDrafts: 400, ownerLink: false, postViaMake: true, manualChecksPerMonth: 30 },
-  // Làm hộ: trả lời MỌI review (hàng ngày, soạn nháp tự động, trần nháp cao). Không gửi link duyệt cho chủ quán: nhân viên duyệt thay.
-  done_for_you: { frequency: 'daily', autoDraft: true, monthlyDrafts: 400, ownerLink: false, postViaMake: true, manualChecksPerMonth: 30 },
+  free: { frequency: 'none', autoDraft: false, monthlyDrafts: 5, ownerLink: false, postViaMake: false, manualChecksPerMonth: 0, metered: true },
+  basic: { ...PAID_REVIEWS, ownerLink: true },
+  // Làm Hộ / Toàn Diện: nhân viên duyệt thay, không gửi link duyệt cho chủ quán.
+  done_for_you: { ...PAID_REVIEWS, ownerLink: false },
+  full: { ...PAID_REVIEWS, ownerLink: false },
 }
 
 /** Hạn mức review sau khi áp env ghi đè (số không hợp lệ thì bỏ qua). Thuần, test được (truyền env giả). */

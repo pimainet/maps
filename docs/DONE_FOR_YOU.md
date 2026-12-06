@@ -13,7 +13,7 @@ Khách tự mua trên /billing (mã QR, SePay SML-8, tự kích hoạt); admin v
 - Tính năng con vẫn theo cờ riêng: bài tự đăng (`AUTO_POST_ENABLED`), hộp thư review (`NEXT_PUBLIC_REVIEW_INBOX_ENABLED`), lưới thứ hạng (`NEXT_PUBLIC_RANK_GRID_ENABLED`). Hàng đợi /agency chỉ hiện mục nào cờ đang bật.
 
 ## Quyền lợi (lib/billing/plans.ts)
-- Lưới thứ hạng: 5x5/7x7/9x9 (mặc định 7x7), 10 từ khoá, quét hàng tuần, 12 lần quét tay/tháng, trần điểm 5.500/tháng.
+- Lưới thứ hạng: 5x5/7x7/9x9 (mặc định 7x7), quét hàng tuần; số từ khoá/điểm/lần quét tay chỉ có trần chống lạm dụng, giống cả 3 gói (xem docs/PRICING.md, mục Fair-use).
 - Review: kiểm tra hằng ngày, tự soạn nháp, 400 lượt AI/tháng, đăng qua Make. Không có link duyệt cho chủ (`ownerLink:false`).
 - Entitlement mới: `staffManaged` (route khách bị chặn duyệt review: 403), `monthlyReport`.
 - Hết hạn quá 3 ngày ân hạn → về Free như các gói khác. Đổi gói áp dụng từ kỳ sau (quy tắc billing cũ).

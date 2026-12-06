@@ -27,14 +27,14 @@ Review xử lý xong thì việc (task) gắn với nó tự đóng.
 
 | | Miễn phí | Tự Động 1.351k (`basic`) | Làm Hộ 2.992k / Toàn Diện 5.363k (`done_for_you` / `full`) |
 |---|---|---|---|
-| Tự kiểm tra review | không (chỉ review từ lần kiểm tra hồ sơ) | hàng tuần | hàng ngày |
+| Tự kiểm tra review | không (chỉ review từ lần kiểm tra hồ sơ) | hàng ngày | hàng ngày |
 | Tự soạn nháp AI | không | có | có |
-| Lượt nháp AI / tháng | 5 (bấm tay) | 40 | 400 |
-| "Kiểm tra review ngay" / tháng | 0 | 2 | 30 |
+| Lượt nháp AI / tháng | 5 (bấm tay) | không giới hạn theo gói (trần chống lạm dụng, ẩn) | như Tự Động |
+| "Kiểm tra review ngay" / tháng | 0 | không giới hạn theo gói (trần chống lạm dụng, ẩn) | như Tự Động |
 | Link duyệt cho chủ quán | không | có | không (nhân viên duyệt thay) |
 | Đăng qua Make | không (copy dán) | có | có |
 
-Ghi đè trần nháp: `REVIEW_DRAFTS_FREE|BASIC|DONE_FOR_YOU|FULL`. Trần doanh nghiệp / lượt cron: `REVIEW_WATCH_MAX_CLIENTS` (mặc định 30).
+Gói trả phí không có hạn mức nháp theo gói, chỉ trần chống lạm dụng (`lib/billing/fair-use.ts`, docs/PRICING.md). Ghi đè trần nháp: `REVIEW_DRAFTS_FREE|BASIC|DONE_FOR_YOU|FULL`. Trần doanh nghiệp / lượt cron: `REVIEW_WATCH_MAX_CLIENTS` (mặc định 30).
 
 ## 3. Dữ liệu & chi phí nguồn
 

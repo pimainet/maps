@@ -29,6 +29,7 @@ type Overview = {
     manualScansPerMonth: number
     trialScans: number
     monthlyPointCap: number
+    metered: boolean
   }
   usage: { pointsUsed: number; manualUsed: number; trialUsed: number }
   client: { id: string; name: string; latitude: number | null; longitude: number | null }
@@ -320,8 +321,8 @@ export default function ClientRankPage() {
   if (error || !data) return <Card><div className="empty-note error">{error || 'Có lỗi xảy ra'}</div></Card>
 
   const ent = data.entitlement
-  const canManual = ent.manualScansPerMonth > 0 ? data.usage.manualUsed < ent.manualScansPerMonth : ent.trialScans > 0 && data.usage.trialUsed < ent.trialScans
-  const scanBtnLabel = ent.manualScansPerMonth > 0 ? `Quét ngay (còn ${Math.max(0, ent.manualScansPerMonth - data.usage.manualUsed)}/${ent.manualScansPerMonth} lần tháng này)` : canManual ? 'Quét thử miễn phí (1 lần)' : 'Đã dùng lượt quét thử'
+  const canManual = ent.manualScansPerMonth > 0 ? !ent.metered || data.usage.manualUsed < ent.manualScansPerMonth : ent.trialScans > 0 && data.usage.trialUsed < ent.trialScans
+  const scanBtnLabel = ent.manualScansPerMonth > 0 ? (ent.metered ? `Quét ngay (còn ${Math.max(0, ent.manualScansPerMonth - data.usage.manualUsed)}/${ent.manualScansPerMonth} lần tháng này)` : 'Quét ngay') : canManual ? 'Quét thử miễn phí (1 lần)' : 'Đã dùng lượt quét thử'
   const center = data.config ? { lat: data.config.center_lat, lng: data.config.center_lng } : null
   const scan = detail?.scan
 
@@ -332,8 +333,8 @@ export default function ClientRankPage() {
           <div>
             <h2>
               Lưới quét
-              <InfoTip>Đo quán đứng thứ mấy khi khách tìm ở nhiều điểm quanh cửa hàng. Gói hiện tại: lưới {ent.gridSizes.map((s) => `${s}×${s}`).join(' / ')}, tối đa {ent.maxKeywords} từ khoá, {FREQ_LABEL[ent.frequency]}
-              {ent.manualScansPerMonth ? `, ${ent.manualScansPerMonth} lần quét tay/tháng` : ''}. Kết quả là ước lượng tại thời điểm quét.</InfoTip>
+              <InfoTip>Đo quán đứng thứ mấy khi khách tìm ở nhiều điểm quanh cửa hàng. {ent.metered ? `Gói hiện tại: lưới ${ent.gridSizes.map((s) => `${s}×${s}`).join(' / ')}, tối đa ${ent.maxKeywords} từ khoá, ${FREQ_LABEL[ent.frequency]}` : `Tự quét ${FREQ_LABEL[ent.frequency]}`}
+              {ent.metered && ent.manualScansPerMonth ? `, ${ent.manualScansPerMonth} lần quét tay/tháng` : ''}. Kết quả là ước lượng tại thời điểm quét.</InfoTip>
             </h2>
           </div>
           <Link href={`/clients/${clientId}`} className="text-button">
@@ -363,7 +364,7 @@ export default function ClientRankPage() {
             <span className="rg-chip">
               Lưới {data.config.grid_size}×{data.config.grid_size} · {data.config.active_points} điểm · bán kính {(radiusM(data.config.grid_size, data.config.spacing_m) / 1000).toFixed(1)} km
             </span>
-            <span className="rg-chip" title="Số điểm đã quét trong tháng / hạn mức">Tháng này {data.usage.pointsUsed}/{ent.monthlyPointCap} điểm</span>
+            {ent.metered && <span className="rg-chip" title="Số điểm đã quét trong tháng / hạn mức">Tháng này {data.usage.pointsUsed}/{ent.monthlyPointCap} điểm</span>}
             {data.config.next_run_at && ent.frequency !== 'none' && <span className="rg-chip">Quét tới: {fmtDate(data.config.next_run_at)}</span>}
             <button className="secondary-button" onClick={setup ? () => setSetup(false) : openSetup}>
               <Settings2 size={16} /> {setup ? 'Đóng cài đặt' : 'Cài đặt lưới'}
@@ -440,7 +441,7 @@ export default function ClientRankPage() {
           <SectionTitle
             title={
               <>
-                Từ khoá <span className="count-chip">{data.keywords.length}/{ent.maxKeywords}</span>
+                Từ khoá <span className="count-chip">{ent.metered ? `${data.keywords.length}/${ent.maxKeywords}` : data.keywords.length}</span>
               </>
             }
             info="Nên có: 1 từ khoá ngành không kèm địa danh, 1 có tên thành phố, và các dịch vụ chính. Không cần thêm “gần đây”."

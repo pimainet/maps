@@ -18,6 +18,7 @@ import {
   type GridShape,
   type GridSize,
 } from './geometry'
+import { FAIR_USE_MESSAGE } from '@/lib/billing/fair-use'
 import { COST_PER_POINT_USD, getMapsTask, postMapsTasks, rankgridProviderConfigured, dfsBalanceUsd, type MapsQuery } from './dataforseo'
 import { findTargetRank } from './parse'
 import { nextRunAt, periodKey, usagePeriodStart, vnMonthStartUtc, type Frequency } from './period'
@@ -244,7 +245,7 @@ export async function startScan(args: {
     p_cost_usd: cost,
   })
   if (resErr || ok !== true) {
-    const msg = resErr ? `Không giữ được hạn mức: ${resErr.message}` : `Đã dùng hết hạn mức ${cap} điểm quét của tháng này.`
+    const msg = resErr ? `Không giữ được hạn mức: ${resErr.message}` : (ent.metered ? `Đã dùng hết hạn mức ${cap} điểm quét của tháng này.` : FAIR_USE_MESSAGE)
     await supabaseAdmin.from('rank_scans').update({ status: 'cancelled', error: msg, completed_at: new Date().toISOString() }).eq('id', scanId)
     return { scanId, status: 'cancelled', points: pts.length, error: msg }
   }

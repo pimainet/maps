@@ -1,9 +1,11 @@
 /**
  * Soạn nháp phản hồi bằng AI (Anthropic, cùng ANTHROPIC_API_KEY với phần còn lại) + chặn chi phí theo gói.
- * Mỗi lượt soạn thành công ghi 1 dòng review_draft_events; trần = ReviewEntitlement.monthlyDrafts / tháng (giờ VN).
+ * Mỗi lượt soạn thành công ghi 1 dòng review_draft_events; trần = ReviewEntitlement.monthlyDrafts / tháng (giờ VN): gói Miễn phí 5; gói trả phí là trần chống lạm dụng (lib/billing/fair-use.ts) cùng trần ngày + cầu dao chi phí.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { askClaude } from '@/lib/claude'
+import { FAIR_USE, FAIR_USE_MESSAGE, UNIT_COST_VND } from '@/lib/billing/fair-use'
+import { checkDailyBudget, reviewDraftsToday } from '@/lib/billing/fair-use-server'
 import { buildDraftPrompt, checkReply, parseDraftOutput, type DraftResult } from './reply-rules'
 import { maxUrgency } from './triage'
 import { WARN_REPLY_UNKNOWN } from './ingest'
@@ -88,12 +90,19 @@ export async function draftReview(
   admin: SupabaseClient,
   review: Pick<ReviewRow, 'id' | 'rating' | 'review_text' | 'author_name' | 'status' | 'urgency' | 'draft_warnings'>,
   client: DraftClient,
-  opts: { kind: 'auto' | 'manual' | 'owner'; monthlyDrafts: number; instruction?: string | null; now?: Date },
+  opts: { kind: 'auto' | 'manual' | 'owner'; monthlyDrafts: number; metered?: boolean; instruction?: string | null; now?: Date },
 ): Promise<DraftOutcome> {
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: 'no_ai', message: 'Chưa cấu hình ANTHROPIC_API_KEY.' }
   const used = await draftsUsedThisMonth(admin, client.workspace_id, opts.now)
   if (used >= opts.monthlyDrafts) {
-    return { ok: false, reason: 'quota', message: `Đã dùng hết ${opts.monthlyDrafts} lượt soạn nháp AI tháng này của gói hiện tại.` }
+    return { ok: false, reason: 'quota', message: opts.metered === false ? FAIR_USE_MESSAGE : `Đã dùng hết ${opts.monthlyDrafts} lượt soạn nháp AI tháng này của gói hiện tại.` }
+  }
+  // Trần ngày chống lạm dụng (mọi gói; bình thường 10–150 bản nháp/THÁNG). Bản nháp tự soạn còn dở sẽ được cron soạn nốt ngày hôm sau.
+  if ((await reviewDraftsToday(client.workspace_id, opts.now, admin)) >= FAIR_USE.review.draftsPerDay) {
+    return { ok: false, reason: 'quota', message: FAIR_USE_MESSAGE }
+  }
+  if (opts.kind !== 'auto' && !(await checkDailyBudget(client.workspace_id, 'review-draft', UNIT_COST_VND.reviewDraft, opts.now, admin)).ok) {
+    return { ok: false, reason: 'quota', message: FAIR_USE_MESSAGE }
   }
   const ctx = await contextFor(admin, client)
   let gen: Awaited<ReturnType<typeof generateDraft>> = null

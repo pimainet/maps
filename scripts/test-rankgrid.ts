@@ -309,29 +309,26 @@ async function main() {
   })
 
   // ---------- Hạn mức theo gói ----------
-  await test('hạn mức gói: Free 1 lần quét thử 5x5, Tự Động 5x5/5 từ khoá/2 tuần, Toàn Diện (= Làm Hộ) 7x7(9x9)/10 từ khoá/tuần', () => {
+  await test('hạn mức gói: Free giữ nguyên (1 lần quét thử 5x5); 3 gói trả phí cùng cấu hình, trần chỉ chống lạm dụng và không hiện cho khách', () => {
     const f = RANK_GRID_LIMITS.free
     assert.deepEqual(f.gridSizes, [5])
     assert.equal(f.maxKeywords, 1)
     assert.equal(f.frequency, 'none')
     assert.equal(f.manualScansPerMonth, 0)
     assert.equal(f.trialScans, 1)
-    assert.ok(f.monthlyPointCap >= 21)
-    const b = RANK_GRID_LIMITS.basic
-    assert.deepEqual(b.gridSizes, [5])
-    assert.equal(b.maxKeywords, 5)
-    assert.equal(b.frequency, 'biweekly')
-    assert.equal(b.manualScansPerMonth, 2)
-    // 5 từ khoá × 21 điểm × tối đa 3 kỳ 2 tuần/tháng + 2 lần tay
-    assert.ok(b.monthlyPointCap >= 5 * 21 * 3 + 2 * 21)
-    const p = RANK_GRID_LIMITS.full
-    assert.deepEqual(p.gridSizes, [5, 7, 9])
-    assert.equal(p.defaultGridSize, 7)
-    assert.equal(p.maxKeywords, 10)
-    assert.equal(p.frequency, 'weekly')
-    assert.equal(p.manualScansPerMonth, 12)
-    // 10 từ khoá × 69 điểm (9x9 tròn) × 5 tuần + 12 lần tay 9x9
-    assert.ok(p.monthlyPointCap >= 10 * 69 * 5 + 12 * 69)
+    assert.equal(f.monthlyPointCap, 25)
+    assert.equal(f.metered, true)
+    for (const k of ['basic', 'done_for_you', 'full'] as const) {
+      const p = RANK_GRID_LIMITS[k]
+      assert.deepEqual(p.gridSizes, [5, 7, 9])
+      assert.equal(p.defaultGridSize, 7)
+      assert.equal(p.frequency, 'weekly')
+      assert.equal(p.metered, false)
+      assert.ok(p.maxKeywords >= 20 && p.manualScansPerMonth >= 60)
+      // 30 từ khoá × 69 điểm (9x9 tròn) × 5 tuần + 12 lần tay 9x9: trần phải đủ chứa mức dùng đầy đủ theo lịch
+      assert.ok(p.monthlyPointCap >= 10 * 69 * 5 + 12 * 69)
+      assert.deepEqual(p, RANK_GRID_LIMITS.basic, 'không khác nhau theo gói')
+    }
     for (const k of Object.keys(ENTITLEMENTS) as Array<keyof typeof ENTITLEMENTS>) assert.ok(ENTITLEMENTS[k].rankGrid)
   })
 

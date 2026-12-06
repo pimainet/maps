@@ -15,7 +15,9 @@ import { getCurrentUser, requireActiveWorkspaceId } from '@/lib/auth'
 import { getClientById } from '@/lib/db'
 import { isUuid } from '@/lib/autopost/secret'
 import { rankGridFeatureOn } from '@/lib/rankgrid/secret'
-import { rankgridProviderConfigured } from '@/lib/rankgrid/dataforseo'
+import { COST_PER_POINT_USD, rankgridProviderConfigured } from '@/lib/rankgrid/dataforseo'
+import { FAIR_USE, FAIR_USE_MESSAGE, USD_VND } from '@/lib/billing/fair-use'
+import { checkDailyBudget, manualScansToday } from '@/lib/billing/fair-use-server'
 import {
   MAX_SPACING_M,
   MIN_SPACING_M,
@@ -215,7 +217,7 @@ export async function POST(req: Request) {
       const kw = cleanKeyword(body.keyword)
       if (!kw) throw new RankGridError('Từ khoá phải từ 2 đến 80 ký tự.', 'invalid')
       const { count } = await supabaseAdmin.from('rank_keywords').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('active', true)
-      if ((count || 0) >= ent.maxKeywords) throw new RankGridError(`Gói hiện tại theo dõi tối đa ${ent.maxKeywords} từ khoá.`, 'plan')
+      if ((count || 0) >= ent.maxKeywords) throw new RankGridError(ent.metered ? `Gói hiện tại theo dõi tối đa ${ent.maxKeywords} từ khoá.` : FAIR_USE_MESSAGE, 'plan')
       const norm = normalizeKeyword(kw)
       const { error } = await supabaseAdmin.from('rank_keywords').upsert(
         {
@@ -252,7 +254,13 @@ export async function POST(req: Request) {
       const usage = await usageThisMonth(workspaceId)
       let trigger: 'manual' | 'onboarding'
       if (ent.manualScansPerMonth > 0) {
-        if (usage.manualUsed >= ent.manualScansPerMonth) throw new RankGridError(`Đã dùng hết ${ent.manualScansPerMonth} lần quét tay của tháng này.`, 'quota')
+        if (usage.manualUsed >= ent.manualScansPerMonth) throw new RankGridError(ent.metered ? `Đã dùng hết ${ent.manualScansPerMonth} lần quét tay của tháng này.` : FAIR_USE_MESSAGE, 'quota')
+        if (!ent.metered) {
+          // Gói trả phí: trần ngày + cầu dao chi phí chống lạm dụng (không hiện số cho khách).
+          if ((await manualScansToday(workspaceId)) >= FAIR_USE.rank.manualScansPerDay) throw new RankGridError(FAIR_USE_MESSAGE, 'quota')
+          const worstScanUsd = (ent.gridSizes[ent.gridSizes.length - 1] ** 2) * COST_PER_POINT_USD.priority
+          if (!(await checkDailyBudget(workspaceId, 'rank-scan', Math.ceil(worstScanUsd * USD_VND))).ok) throw new RankGridError(FAIR_USE_MESSAGE, 'quota')
+        }
         trigger = 'manual'
       } else if (ent.trialScans > 0) {
         if (usage.trialUsed >= ent.trialScans) throw new RankGridError('Bạn đã dùng lượt quét thử miễn phí. Nâng cấp để quét định kỳ.', 'plan')

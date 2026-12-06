@@ -15,6 +15,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { vnTodayISO } from '@/lib/notifications'
 import type { ReviewEntitlement } from '@/lib/billing/plans'
+import { FAIR_USE } from '@/lib/billing/fair-use'
 import { fetchLatestReviews } from '@/lib/reviews/sources'
 import { applyIngest, type IngestOutcome } from '@/lib/reviews/ingest'
 
@@ -24,8 +25,8 @@ import { closesTask } from '@/lib/reviews/lifecycle'
 import type { IncomingReview, ReviewStatus } from '@/lib/reviews/types'
 
 export const NEGATIVE_MAX_RATING = 3
-const MAX_NEGATIVE_TASKS_PER_RUN = 5
-export const MAX_AUTO_DRAFTS_PER_CLIENT_RUN = 6
+const MAX_NEGATIVE_TASKS_PER_RUN = FAIR_USE.review.negativeTasksPerRun
+export const MAX_AUTO_DRAFTS_PER_CLIENT_RUN = FAIR_USE.review.autoDraftsPerClientRun
 export const FIRST_RUN_LOOKBACK_DAYS = 30
 /** Review cũ hơn mốc này (vd lần chạy đầu kéo về) chỉ lưu, không tạo việc / không tự soạn nháp. */
 export const ACTIONABLE_MAX_AGE_DAYS = 30
@@ -303,7 +304,7 @@ export async function autoDraftPending(admin: SupabaseClient, client: WatchClien
   const queue = ((data || []) as any[]).sort((a, b) => rank(a.urgency) - rank(b.urgency) || a.rating - b.rating).slice(0, MAX_AUTO_DRAFTS_PER_CLIENT_RUN)
   let n = 0
   for (const r of queue) {
-    const res = await draftReview(admin, r, client, { kind: 'auto', monthlyDrafts: ent.monthlyDrafts, now })
+    const res = await draftReview(admin, r, client, { kind: 'auto', monthlyDrafts: ent.monthlyDrafts, metered: ent.metered, now })
     if (res.ok) n += 1
     else if (res.reason === 'quota' || res.reason === 'no_ai') break
   }

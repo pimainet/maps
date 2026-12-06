@@ -29,13 +29,13 @@ assert.ok(full.website && !dfy.website && !ENTITLEMENTS.basic.website)
 const rg = RANK_GRID_LIMITS.done_for_you, rf = RANK_GRID_LIMITS.full
 assert.equal(rg.defaultGridSize, 7)
 assert.ok(rg.gridSizes.includes(7) && rg.gridSizes.length >= rf.gridSizes.length)
-assert.equal(rg.maxKeywords, 10)
+assert.ok(rg.maxKeywords >= 10 && !rg.metered)
 assert.equal(rg.frequency, 'weekly')
 assert.ok(rg.manualScansPerMonth >= rf.manualScansPerMonth && rg.monthlyPointCap >= rf.monthlyPointCap)
 const rv = REVIEW_LIMITS.done_for_you, rvf = REVIEW_LIMITS.full
 assert.equal(rv.frequency, 'daily')
 assert.ok(rv.autoDraft && rv.postViaMake)
-assert.ok(rv.monthlyDrafts >= REVIEW_LIMITS.basic.monthlyDrafts * 2 && rvf.monthlyDrafts >= rv.monthlyDrafts, 'trần soạn nháp đủ cao để trả lời mọi review')
+assert.ok(rv.monthlyDrafts >= 1000 && rvf.monthlyDrafts === rv.monthlyDrafts && !rv.metered, 'trần soạn nháp đủ cao để trả lời mọi review, không hiện cho khách')
 assert.equal(rv.ownerLink, false, 'khách không duyệt: không có link duyệt cho chủ')
 assert.ok(dfy.monitoring && dfy.advanceAdvice && dfy.taskLimit === null && dfy.auditActionLimit === null)
 
