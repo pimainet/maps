@@ -31,9 +31,9 @@ Khách tự mua trên /billing (mã QR, SePay SML-8, tự kích hoạt); admin v
 - Mọi thao tác ghi vào `agency_actions` (chỉ thêm, không sửa/xoá).
 
 ## Báo cáo hằng tháng
-- Dựng từ lưới thứ hạng (SoLV/ARP/Top10, so với mốc trước) + số việc đã làm (bài, review, việc hồ sơ). Code: `lib/agency/report.ts` (thuần, có test).
-- Cron `/api/cron/agency` (02:30 UTC hằng ngày): ngày 1–7 (giờ VN) tạo BẢN NHÁP tháng vừa qua cho từng khách; không tự gửi cho khách.
-- Nhân viên xem lại ở /agency/report → "Gửi cho khách": công bố trong app (`/clients/[id]/monthly-report`) + email cho chủ/quản trị workspace.
+Từ SML-23 báo cáo là **báo cáo giá trị** cho cả 3 gói trả phí, một màn hình điện thoại, so với tháng trước. Chi tiết, nguồn số liệu và quy tắc ẩn/hiện: `docs/MONTHLY_REPORT.md`.
+- Cron `/api/cron/agency` (02:30 UTC hằng ngày): ngày 1–7 (giờ VN) tạo báo cáo tháng vừa qua. Làm Hộ / Toàn Diện = BẢN NHÁP, không tự gửi; Tự Động = tự công bố + email (chỉ khi có số liệu).
+- Nhân viên xem lại ở /agency/report → "Gửi cho khách": công bố trong app (`/clients/[id]/monthly-report`), tạo link Zalo `/m/<token>` + email cho chủ/quản trị workspace.
 - Cron cũng gửi email tóm tắt việc đang chờ cho admin (chỉ khi có việc). Tắt: `AGENCY_DIGEST_DISABLED=true`.
 
 ## Biến môi trường

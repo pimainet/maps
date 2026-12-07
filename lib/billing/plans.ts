@@ -70,6 +70,9 @@ export const POPULAR_BADGE = 'Được chọn nhiều nhất'
 /** Banner ưu đãi trên /billing. */
 export const PROMO_BANNER = `Đăng ký ${PROMO_PAID_MONTHS} tháng, dùng ${PROMO_ACCESS_MONTHS} tháng — áp dụng cho cả 3 gói`
 
+/** Tên miền (gói Toàn Diện): miễn phí năm đầu, khách tự trả phí gia hạn từ năm 2 (SML-23). Nguồn duy nhất cho mọi chỗ nhắc tới. */
+export const DOMAIN_RENEWAL_NOTE = 'Tên miền miễn phí năm đầu; từ năm 2 anh/chị chỉ trả phí gia hạn tên miền (phí do nhà cung cấp tên miền thu).'
+
 export type PlanGift = { badge: string; note?: string }
 
 /** Lời bán trên thẻ gói (SML-21). Nguồn duy nhất; trang /billing chỉ hiển thị, không tự viết thêm. */
@@ -86,7 +89,7 @@ export const PLAN_COPY: Record<PaidPlan, PlanCopy> = {
       'Soạn bài đăng, ảnh và câu trả lời đánh giá',
       'Tự đăng lên Google sau khi anh/chị duyệt',
       'Kiểm tra hồ sơ, theo dõi thứ hạng với 3 đối thủ',
-      'Báo cáo hằng tháng',
+      'Báo cáo hằng tháng: khách tăng bao nhiêu, so với tháng trước',
     ],
     gift: null,
   },
@@ -104,10 +107,11 @@ export const PLAN_COPY: Record<PaidPlan, PlanCopy> = {
     tagline: 'Làm Hộ, thêm website và tên miền của anh/chị.',
     bullets: [
       'Gồm toàn bộ gói Làm Hộ',
-      'Tặng website (hosting miễn phí), tên miền và SEO',
+      'Tặng website (hosting miễn phí), SEO và tên miền năm đầu',
+      'Từ năm 2, anh/chị chỉ trả phí gia hạn tên miền',
       'Website thuộc về anh/chị, kể cả khi ngừng dùng',
     ],
-    gift: { badge: 'Tặng website + tên miền + SEO', note: 'Website thuộc về anh/chị' },
+    gift: { badge: 'Tặng website + tên miền năm đầu + SEO', note: 'Website thuộc về anh/chị. Tên miền miễn phí năm đầu, từ năm 2 anh/chị trả phí gia hạn.' },
   },
 }
 
@@ -173,9 +177,9 @@ export type Entitlements = {
   reviews: ReviewEntitlement
   /** Làm Hộ + Toàn Diện: nhân viên agency duyệt bài/phản hồi thay khách (khách không phải duyệt) và có báo cáo tháng. */
   staffManaged: boolean
-  /** Báo cáo tháng (tóm tắt từ lưới thứ hạng + việc agency đã làm). */
+  /** Báo cáo giá trị hằng tháng (SML-23): mọi gói trả phí. Tự Động tự công bố; Làm Hộ/Toàn Diện do nhân viên duyệt rồi gửi. */
   monthlyReport: boolean
-  /** Gói Toàn Diện: website miễn phí (hosting miễn phí) + tên miền + SEO website, do đội ngũ dựng, bàn giao cho khách khi ngừng. */
+  /** Gói Toàn Diện: website miễn phí (hosting miễn phí) + tên miền (miễn phí năm đầu, khách trả gia hạn từ năm 2) + SEO website, do đội ngũ dựng, bàn giao cho khách khi ngừng. */
   website: boolean
 }
 
@@ -238,7 +242,7 @@ export function reviewEntitlement(plan: PlanKey, env: Record<string, string | un
 
 export const ENTITLEMENTS: Record<PlanKey, Entitlements> = {
   free: { taskLimit: 3, auditActionLimit: 3, advanceAdvice: false, monitoring: false, maxClients: 1, rankGrid: RANK_GRID_LIMITS.free, reviews: REVIEW_LIMITS.free, staffManaged: false, monthlyReport: false, website: false },
-  basic: { taskLimit: null, auditActionLimit: null, advanceAdvice: true, monitoring: false, maxClients: 1, rankGrid: RANK_GRID_LIMITS.basic, reviews: REVIEW_LIMITS.basic, staffManaged: false, monthlyReport: false, website: false },
+  basic: { taskLimit: null, auditActionLimit: null, advanceAdvice: true, monitoring: false, maxClients: 1, rankGrid: RANK_GRID_LIMITS.basic, reviews: REVIEW_LIMITS.basic, staffManaged: false, monthlyReport: true, website: false },
   done_for_you: { taskLimit: null, auditActionLimit: null, advanceAdvice: true, monitoring: true, maxClients: 1, rankGrid: RANK_GRID_LIMITS.done_for_you, reviews: REVIEW_LIMITS.done_for_you, staffManaged: true, monthlyReport: true, website: false },
   // Toàn Diện = Làm Hộ + website/tên miền (quyền lợi phần mềm giống hệt Làm Hộ).
   full: { taskLimit: null, auditActionLimit: null, advanceAdvice: true, monitoring: true, maxClients: 1, rankGrid: RANK_GRID_LIMITS.full, reviews: REVIEW_LIMITS.full, staffManaged: true, monthlyReport: true, website: true },

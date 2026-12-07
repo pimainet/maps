@@ -144,6 +144,9 @@ for (const k of ['basic', 'done_for_you', 'full'] as const) {
 assert.equal(PLAN_COPY.done_for_you.gift?.badge.includes('fanpage'), true)
 assert.ok(PLAN_COPY.full.gift?.badge.toLowerCase().includes('website') && PLAN_COPY.full.gift?.note?.includes('thuộc về anh/chị'))
 assert.equal(PLAN_COPY.basic.gift, null)
+// SML-23: tên miền miễn phí năm đầu, khách trả gia hạn từ năm 2
+assert.ok(PLAN_COPY.full.bullets.some((b) => b.includes('năm 2') && b.includes('tên miền')) && PLAN_COPY.full.gift?.note?.includes('năm đầu') && PLAN_COPY.full.gift?.note?.includes('năm 2'))
+assert.ok(PLAN_COPY.basic.bullets.some((b) => b.includes('Báo cáo hằng tháng')))
 assert.equal(INVEST_REASONS.length, 5)
 assert.ok(PROMO_BANNER.includes('2 tháng') && PROMO_BANNER.includes('3 tháng') && PROMO_BANNER.includes('cả 3 gói'))
 assert.equal(POPULAR_PLAN, 'done_for_you')

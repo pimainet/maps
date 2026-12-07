@@ -64,3 +64,8 @@ export const OWNER_VIEW_ENABLED = process.env.NEXT_PUBLIC_OWNER_VIEW_ENABLED ===
 export function ownerPreviewOn(): boolean {
   return OWNER_VIEW_ENABLED && (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_OWNER_VIEW_DEMO === 'true')
 }
+
+/** Trang minh hoạ báo cáo tháng /report-preview (SML-23): chỉ khi chạy dev hoặc NEXT_PUBLIC_OWNER_VIEW_DEMO=true. Không phụ thuộc OWNER_VIEW_ENABLED vì báo cáo có ở mọi gói trả phí. */
+export function reportPreviewOn(): boolean {
+  return process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_OWNER_VIEW_DEMO === 'true'
+}

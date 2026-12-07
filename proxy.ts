@@ -40,6 +40,9 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/u/') ||
     pathname.startsWith('/g/') ||
     pathname.startsWith('/owner-preview') ||
+    pathname.startsWith('/report-preview') ||
+    // Link báo cáo tháng chia sẻ qua Zalo (token ngẫu nhiên, có hạn, chỉ đọc).
+    pathname.startsWith('/m/') ||
     pathname.startsWith('/api/photos/') ||
     pathname.startsWith('/api/autopost/') ||
     // Hộp thư review: link duyệt của chủ quán (token) và các API Make gọi (Bearer AUTOPOST_SECRET).

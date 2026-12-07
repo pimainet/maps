@@ -3,6 +3,7 @@
 import { escapeHtml } from '@/lib/notifications'
 import { deltaText, type MonthlyReport } from './report'
 import type { LeadInput } from './lead'
+import type { ValueReport } from '@/lib/report/value-report'
 
 export type AgencyEmail = { subject: string; html: string; text: string }
 
@@ -71,6 +72,30 @@ export function buildMonthlyReportEmail(r: MonthlyReport, reportUrl: string): Ag
   }
   text.push(`Xem báo cáo đầy đủ: ${reportUrl}`)
   return { subject, html: wrap(`Báo cáo ${r.periodLabel.toLowerCase()}`, html, { href: reportUrl, label: 'Xem báo cáo đầy đủ' }), text: text.join('\n') }
+}
+
+/** Email báo cáo giá trị hằng tháng (SML-23): ngắn, 1 màn hình, nút xem đầy đủ. */
+export function buildValueReportEmail(r: ValueReport, reportUrl: string): AgencyEmail {
+  const subject = `${r.periodLabel}: ${r.headline.text}`.slice(0, 150)
+  let html = p(r.headline.text)
+  const text: string[] = [r.headline.text, '']
+  const rows = r.tiles.map((t) => `${t.title}: ${t.big}${t.unit ? ` ${t.unit}` : ''}${t.delta ? ` (${t.delta.text})` : ''}`)
+  if (rows.length) {
+    html += li(rows)
+    text.push(...rows.map((x) => `- ${x}`), '')
+  }
+  if (r.estimate) {
+    const line = `Ước tính khách thêm: khoảng ${r.estimate.amountVnd.toLocaleString('vi-VN').replace(/,/g, '.')}đ (ước tính từ ${r.estimate.formula}, không phải doanh thu thực).`
+    html += p(line)
+    text.push(line, '')
+  }
+  if (r.missing.includes('actions')) {
+    const hint = 'Cập nhật số cuộc gọi, chỉ đường và lượt vào website của tháng để thấy khách tăng bao nhiêu.'
+    html += p(hint)
+    text.push(hint, '')
+  }
+  text.push(`Xem đầy đủ: ${reportUrl}`)
+  return { subject, html: wrap(`Báo cáo ${r.periodLabel.toLowerCase()} — ${r.clientName}`, html, { href: reportUrl, label: 'Xem báo cáo' }), text: text.join('\n') }
 }
 
 export type AgencyDigest = { posts: number; reviews: number; urgentReviews: number; tasks: number; reportsDue: number; leads: number }

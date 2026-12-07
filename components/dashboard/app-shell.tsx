@@ -46,7 +46,7 @@ function pageInfo(pathname: string, clientName: string): PageInfo {
     if (pathname.includes('/audit')) return { title: 'Kiểm tra hồ sơ', subtitle: 'Hồ sơ Google của quán đang mạnh ở đâu và cần sửa gì.' }
     if (pathname.includes('/plan')) return { title: 'Kế hoạch 30 ngày', subtitle: 'Từng bước để khách tìm thấy quán nhiều hơn trên Google Maps.' }
     if (pathname.endsWith('/owner')) return { title: 'Báo cáo chủ quán', subtitle: '' }
-    if (pathname.includes('/monthly-report')) return { title: 'Báo cáo tháng', subtitle: 'Thứ hạng trên bản đồ và việc đã làm trong tháng.' }
+    if (pathname.includes('/monthly-report')) return { title: 'Báo cáo tháng', subtitle: 'Khách liên hệ, đánh giá, thứ hạng và việc đã làm trong tháng.' }
     if (pathname.includes('/report')) return { title: 'Kết quả', subtitle: 'So sánh trước và sau để thấy kế hoạch có hiệu quả không.' }
     if (pathname.includes('/photos')) return { title: 'Kho ảnh', subtitle: '' }
     if (pathname.includes('/reviews')) return { title: 'Đánh giá', subtitle: '' }

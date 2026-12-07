@@ -83,6 +83,8 @@ export async function buildUserExport(
         rank_keywords: await ws('rank_keywords', 'client_id, keyword, is_primary, active, created_at'),
         rank_scans_summary: await ws('rank_scans', 'client_id, keyword, status, arp, atrp, solv, top10_pct, found_pct, created_at, completed_at', 'created_at'),
         agency_monthly_reports: await ws('agency_monthly_reports', 'client_id, period_month, status, summary, sent_at'),
+        client_monthly_metrics: await ws('client_monthly_metrics', 'client_id, period_month, calls, directions, website_clicks, views, rating, review_total, created_at'),
+        client_report_settings: await ws('client_report_settings', 'client_id, avg_order_value_vnd, conversion_pct, updated_at'),
       }
     : null
 

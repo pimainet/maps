@@ -8,8 +8,7 @@ import { TASK_TYPE_LABEL, PRIORITY_LABEL } from '@/lib/ui-constants'
 import { EmptyState, SectionTitle } from '@/components/ui/info-tip'
 import { useToast } from '@/components/dashboard/toast-context'
 import { ClientInfoCard } from '@/components/dashboard/client-info-card'
-import { isStaffManaged } from '@/lib/billing/plans'
-import { AUTO_POST_ENABLED, DONE_FOR_YOU_ENABLED, OWNER_VIEW_ENABLED, PHOTO_GALLERY_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED, photosLibraryOn } from '@/lib/features'
+import { AUTO_POST_ENABLED, OWNER_VIEW_ENABLED, PHOTO_GALLERY_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED, photosLibraryOn } from '@/lib/features'
 
 export default function ClientDetailPage() {
   const router = useRouter()
@@ -22,11 +21,11 @@ export default function ClientDetailPage() {
   const [error, setError] = useState('')
   const [pendingTasks, setPendingTasks] = useState<any[]>([])
   const [updatingId, setUpdatingId] = useState<string | null>(null)
-  const [managed, setManaged] = useState(false)
+  const [hasReport, setHasReport] = useState(false)
 
   useEffect(() => {
-    if (!DONE_FOR_YOU_ENABLED) return
-    fetch('/api/billing/plan').then((r) => (r.ok ? r.json() : null)).then((d) => setManaged(isStaffManaged(d?.plan))).catch(() => {})
+    // Báo cáo hằng tháng có ở cả 3 gói trả phí (SML-23), không phụ thuộc cờ Làm hộ.
+    fetch('/api/billing/plan').then((r) => (r.ok ? r.json() : null)).then((d) => setHasReport(d?.entitlements?.monthlyReport === true)).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -140,7 +139,7 @@ export default function ClientDetailPage() {
               <MapPinned size={18} /> <span>Thứ hạng</span>
             </button>
           )}
-          {managed && (
+          {hasReport && (
             <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/monthly-report`)}>
               <BarChart3 size={18} /> <span>Báo cáo tháng</span>
             </button>

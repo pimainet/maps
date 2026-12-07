@@ -60,8 +60,15 @@ là lựa chọn nhịp đăng của từng doanh nghiệp, không phải hạn 
 
 Nguồn duy nhất: `lib/billing/plans.ts` (`PLAN_COPY`, `INVEST_REASONS`, `PROMO_BANNER`, `dailyEquivalentDisplay`, `roiLine`). Trang `/billing` chỉ hiển thị, không tự viết thêm.
 
-- Mỗi thẻ: câu punchline, giá / tháng, giá quy ra ngày (giá tháng ÷ 30, làm tròn 100đ: ≈45.000 / ≈99.700 / ≈178.800), 3–4 gạch đầu dòng, huy hiệu quà (Làm Hộ: trợ lý AI fanpage; Toàn Diện: website + tên miền + SEO, kèm “website thuộc về anh/chị”), một dòng ROI.
+- Mỗi thẻ: câu punchline, giá / tháng, giá quy ra ngày (giá tháng ÷ 30, làm tròn 100đ: ≈45.000 / ≈99.700 / ≈178.800), 3–4 gạch đầu dòng, huy hiệu quà (Làm Hộ: trợ lý AI fanpage; Toàn Diện: website + tên miền năm đầu + SEO, kèm “website thuộc về anh/chị”), một dòng ROI.
+- **Tên miền (SML-23):** gói Toàn Diện tặng tên miền **miễn phí năm đầu**; từ **năm 2 khách tự trả phí gia hạn** (phí do nhà cung cấp tên miền thu, đội ngũ nhắc trước hạn). Câu chữ ngắn, không doạ: `DOMAIN_RENEWAL_NOTE` trong `lib/billing/plans.ts`; thẻ Toàn Diện có dòng “Từ năm 2, anh/chị chỉ trả phí gia hạn tên miền”. Báo cáo hằng tháng là bằng chứng giá trị để khách yên tâm gia hạn.
 - Huy hiệu “Được chọn nhiều nhất” gắn Làm Hộ. Banner ưu đãi: đăng ký 2 tháng, dùng 3 tháng — cả 3 gói.
 - Dòng ROI luôn mở đầu bằng “Ví dụ”, lấy `EXAMPLE_CUSTOMER_VALUE_VND` = 300.000đ (Tự Động ≈ 5 khách/tháng, Làm Hộ ≈ 10, Toàn Diện ≈ 18). Không đưa số liệu thống kê bịa.
 - Khối “Vì sao nên đầu tư Maps, fanpage, website”: 5 lý do (icon + dòng đậm + một câu). Trên điện thoại gấp lại; máy tính mở sẵn. Không còn khối “không lo bị hớ”.
 - Điện thoại (375px): một cột, Làm Hộ lên trước, nút bấm lớn, thanh chọn kỳ hạn + “Lấy mã chuyển khoản” dính đáy. Máy tính: 3 cột.
+
+
+## Báo cáo hằng tháng (SML-23)
+
+Cả 3 gói trả phí (Tự Động, Làm Hộ, Toàn Diện) có báo cáo giá trị hằng tháng (`ENTITLEMENTS[*].monthlyReport`). Gói Miễn phí không có. Chi tiết: `docs/MONTHLY_REPORT.md`.
+- Chỉ đọc DB (không AI, không API trả phí) nên không tốn hạn mức fair-use; mỗi khách tối đa 1 báo cáo/tháng do cron tạo, "xem ngay" chỉ là truy vấn nhẹ.

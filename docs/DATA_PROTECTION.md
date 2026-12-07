@@ -126,6 +126,7 @@ Trước khi chạy 033, mọi tính năng mới tự bỏ qua: không chặn ng
 | Ô đồng ý ở đăng ký (không đánh dấu sẵn; nút Google / email chỉ bật khi đủ mục bắt buộc) | `app/signup/page.tsx`, `components/legal/consent-checklist.tsx` |
 | Ghi đồng ý (cookie tạm 2 ngày / metadata signUp → `consent_records`) | `app/api/consent/route.ts`, `components/legal/consent-gate.tsx` |
 | Cài đặt → Dữ liệu & quyền riêng tư (`/settings?tab=privacy`) | `components/legal/privacy-settings.tsx` |
+| Số liệu báo cáo tháng do chủ quán/nhân viên nhập tay (`client_monthly_metrics`, `client_report_settings`; có trong bản xuất, xoá theo khách/workspace qua ON DELETE CASCADE) | `lib/report/server.ts`, `supabase/migrations/039_monthly_value_report.sql` |
 | Xuất dữ liệu JSON | `app/api/account/export/route.ts`, `lib/privacy/export.ts` |
 | Yêu cầu xoá / huỷ; thực thi trong cron | `app/api/account/delete-request/route.ts`, `lib/privacy/server.ts` (`executeDueDeletions`) |
 | Dọn dữ liệu quá hạn (gộp vào `/api/cron/billing` 01:30 UTC hằng ngày — Vercel Hobby giới hạn cron) | `lib/privacy/server.ts` (`runRetention`) → SQL `run_privacy_retention()` |

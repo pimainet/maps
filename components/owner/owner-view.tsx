@@ -531,6 +531,11 @@ export function OwnerView({ data, onApprove, staffBackHref }: Props) {
 
       <ResultsHero data={data} />
 
+      <Link href={data.demo ? '/report-preview' : `/clients/${data.client.id}/monthly-report`} className="owner-card owner-report-link" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textDecoration: 'none', color: 'inherit', padding: '18px 22px' }}>
+        <span><strong>Báo cáo tháng</strong><br /><span className="owner-muted">Khách liên hệ, đánh giá, thứ hạng, một màn hình, so với tháng trước.</span></span>
+        <span className="owner-link">Xem →</span>
+      </Link>
+
       <section className="owner-card owner-approvals">
         <p className="owner-eyebrow">
           Chờ anh/chị duyệt

@@ -4,11 +4,13 @@ import { NextResponse } from 'next/server'
 import { publicError } from '@/lib/api-error'
 import { getCurrentUser, requireSuperAdmin } from '@/lib/auth'
 import { effectivePlansFor } from '@/lib/billing/server'
-import { isStaffManaged } from '@/lib/billing/plans'
+import { ENTITLEMENTS, isStaffManaged } from '@/lib/billing/plans'
 import { AUTO_POST_ENABLED, DONE_FOR_YOU_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED } from '@/lib/features'
 import { appUrl, sendEmail } from '@/lib/notifications'
-import { buildMonthlyReport, periodMonthDate, periodStartUtc, addMonths, upcomingReportPeriod, type MonthlyReport, type RankPoint } from './report'
-import { buildMonthlyReportEmail } from './emails'
+import { periodMonthDate, addMonths, upcomingReportPeriod, vnPeriodOf } from './report'
+import { buildValueReportEmail } from './emails'
+import { buildValueReportForClient, ensureShareLink, loadClient } from '@/lib/report/server'
+import { isValueReport, reportHasContent, type ValueReport } from '@/lib/report/value-report'
 
 // ── Cổng vào của các API nhân viên ─────────────────────────────────────────
 export type Staff = { id: string | null; email?: string }
@@ -70,79 +72,26 @@ export async function isDoneForYouWorkspace(workspaceId: string): Promise<boolea
   return isStaffManaged(m.get(workspaceId))
 }
 
-// ── Dữ liệu báo cáo tháng ───────────────────────────────────────────────────
-const toPoint = (s: any): RankPoint => ({
-  keyword: s.keyword,
-  solv: s.solv != null ? Number(s.solv) : null,
-  arp: s.arp != null ? Number(s.arp) : null,
-  atrp: s.atrp != null ? Number(s.atrp) : null,
-  top10: s.top10_pct != null ? Number(s.top10_pct) : null,
-  centerRank: s.center_rank ?? null,
-  scannedAt: s.completed_at ?? null,
-})
+// ── Báo cáo giá trị hằng tháng (SML-23) ────────────────────────────────────
+// Dựng báo cáo: lib/report/server.ts (đọc DB, không tốn API trả phí). Ở đây: lưu nháp/công bố, email, link chia sẻ, cron.
 
-/** Gom các số liệu của 1 khách trong 1 tháng (giờ VN) rồi dựng báo cáo. */
-export async function buildReportForClient(admin: SupabaseClient, clientId: string, period: string, now = new Date()): Promise<{ report: MonthlyReport; workspaceId: string } | null> {
-  const { data: client } = await admin.from('clients').select('id, name, workspace_id').eq('id', clientId).maybeSingle()
-  if (!client) return null
-  const start = periodStartUtc(period).toISOString()
-  const end = periodStartUtc(addMonths(period, 1)).toISOString()
-
-  // Lưới thứ hạng: lần quét xong gần nhất của mỗi từ khoá trong tháng, và mốc gần nhất TRƯỚC tháng
-  let rank: { keyword: string; current: RankPoint | null; previous: RankPoint | null }[] | null = null
-  if (RANK_GRID_ENABLED) {
-    const { data: scans, error } = await admin
-      .from('rank_scans')
-      .select('keyword, solv, arp, atrp, top10_pct, center_rank, completed_at, status')
-      .eq('client_id', clientId)
-      .in('status', ['done', 'partial'])
-      .not('solv', 'is', null)
-      .lt('completed_at', end)
-      .order('completed_at', { ascending: false })
-      .limit(600)
-    if (error && error.code !== '42P01') throw error
-    if (!error) {
-      const byKw = new Map<string, { current: RankPoint | null; previous: RankPoint | null }>()
-      for (const s of (scans || []) as any[]) {
-        const e = byKw.get(s.keyword) || { current: null, previous: null }
-        const inMonth = s.completed_at >= start
-        if (inMonth && !e.current) e.current = toPoint(s)
-        else if (!inMonth && !e.previous) e.previous = toPoint(s)
-        byKw.set(s.keyword, e)
-      }
-      rank = [...byKw.entries()].map(([keyword, v]) => ({ keyword, ...v }))
-    }
-  }
-
-  const count = async (q: PromiseLike<{ count: number | null; error: any }>) => {
-    const r = await q
-    if (r.error && r.error.code !== '42P01') throw r.error
-    return r.error ? 0 : r.count || 0
-  }
-  const head = { count: 'exact' as const, head: true }
-  const [postsPublished, postsPlanned, reviewsNew, reviewsReplied, reviewsOpen, tasksDone, tasksOpen] = await Promise.all([
-    count(admin.from('autopost_log').select('id', head).eq('client_id', clientId).eq('success', true).gte('created_at', start).lt('created_at', end) as any),
-    count(admin.from('autopost_queue').select('id', head).eq('client_id', clientId).in('status', ['needs_review', 'captioned']) as any),
-    count(admin.from('client_reviews').select('id', head).eq('client_id', clientId).gte('first_seen_at', start).lt('first_seen_at', end) as any),
-    count(admin.from('client_reviews').select('id', head).eq('client_id', clientId).in('status', ['posted', 'manual_copied']).gte('status_changed_at', start).lt('status_changed_at', end) as any),
-    count(admin.from('client_reviews').select('id', head).eq('client_id', clientId).in('status', ['new', 'drafted', 'approved', 'posting', 'failed']) as any),
-    count(admin.from('tasks').select('id', head).eq('client_id', clientId).eq('status', 'done').gte('completed_at', start).lt('completed_at', end) as any),
-    count(admin.from('tasks').select('id', head).eq('client_id', clientId).eq('status', 'pending') as any),
-  ])
-
-  const report = buildMonthlyReport({
-    period,
-    clientName: (client as any).name,
-    now,
-    rank,
-    work: { postsPublished, postsPlanned, reviewsNew, reviewsReplied, reviewsOpen, tasksDone, tasksOpen },
-  })
-  return { report, workspaceId: (client as any).workspace_id }
+/** Workspace có quyền báo cáo tháng (gói hiệu lực có `monthlyReport`: cả 3 gói trả phí). */
+export async function isReportWorkspace(workspaceId: string): Promise<boolean> {
+  const m = await effectivePlansFor([workspaceId])
+  return ENTITLEMENTS[m.get(workspaceId) ?? 'free'].monthlyReport
 }
 
-export type ReportRow = { id: string; client_id: string; workspace_id: string; period_month: string; status: 'draft' | 'sent'; summary: MonthlyReport; generated_at: string; sent_at: string | null }
+/** Gom số liệu của 1 khách trong 1 tháng (giờ VN) rồi dựng báo cáo giá trị. */
+export async function buildReportForClient(admin: SupabaseClient, clientId: string, period: string, now = new Date()): Promise<{ report: ValueReport; workspaceId: string } | null> {
+  const client = await loadClient(admin, clientId)
+  if (!client) return null
+  return { report: await buildValueReportForClient(admin, client, period, now), workspaceId: client.workspace_id }
+}
 
-/** Tạo/ghi đè bản NHÁP. Báo cáo đã gửi khách thì không ghi đè (trả null). */
+export type ReportRow = { id: string; client_id: string; workspace_id: string; period_month: string; status: 'draft' | 'sent'; summary: ValueReport; generated_at: string; sent_at: string | null }
+const REPORT_COLS = 'id, client_id, workspace_id, period_month, status, summary, generated_at, sent_at'
+
+/** Tạo/ghi đè bản NHÁP. Báo cáo đã gửi khách thì không ghi đè (trả null) — muốn cập nhật bản đã gửi dùng refreshReport. */
 export async function generateReport(admin: SupabaseClient, clientId: string, period: string, actor: string | null, now = new Date()): Promise<{ row: ReportRow | null; reason?: 'already_sent' | 'no_client' }> {
   const built = await buildReportForClient(admin, clientId, period, now)
   if (!built) return { row: null, reason: 'no_client' }
@@ -153,28 +102,58 @@ export async function generateReport(admin: SupabaseClient, clientId: string, pe
   const q = existing
     ? admin.from('agency_monthly_reports').update(payload).eq('id', (existing as any).id).eq('status', 'draft')
     : admin.from('agency_monthly_reports').insert(payload)
-  const { data, error } = await q.select('id, client_id, workspace_id, period_month, status, summary, generated_at, sent_at').maybeSingle()
+  const { data, error } = await q.select(REPORT_COLS).maybeSingle()
   if (error) throw error
   return { row: (data as ReportRow) ?? null, reason: data ? undefined : 'already_sent' }
 }
 
-export type SendReportResult = { ok: true; emailed: number; recipients: number; emailSkipped: boolean } | { ok: false; error: string; status: number }
+/** Dựng lại nội dung báo cáo (kể cả bản ĐÃ GỬI) với số liệu mới nhập; giữ nguyên trạng thái và link chia sẻ. */
+export async function refreshReport(admin: SupabaseClient, reportId: string, actor: string | null, now = new Date()): Promise<ReportRow | null> {
+  const { data: row } = await admin.from('agency_monthly_reports').select('id, client_id, period_month').eq('id', reportId).maybeSingle()
+  if (!row) return null
+  const period = String((row as any).period_month).slice(0, 7)
+  const built = await buildReportForClient(admin, (row as any).client_id, period, now)
+  if (!built) return null
+  const { data, error } = await admin.from('agency_monthly_reports').update({ summary: built.report, generated_by: actor, generated_at: now.toISOString() }).eq('id', reportId).select(REPORT_COLS).maybeSingle()
+  if (error) throw error
+  await logAgencyAction(admin, { actor, workspaceId: built.workspaceId, clientId: (row as any).client_id, kind: 'report_refresh', refId: reportId, data: { period } })
+  return (data as ReportRow) ?? null
+}
 
-/** Công bố báo cáo cho khách (hiện ở trang báo cáo) và gửi email cho owner/admin của workspace. Email lỗi không chặn việc công bố. */
+export type SendReportResult = { ok: true; emailed: number; recipients: number; emailSkipped: boolean; shareUrl: string | null } | { ok: false; error: string; status: number }
+
+/** Công bố báo cáo cho khách (hiện ở trang báo cáo), tạo link chia sẻ và gửi email cho owner/admin của workspace. Email lỗi không chặn việc công bố. */
 export async function sendReport(admin: SupabaseClient, reportId: string, actor: string | null, opts: { email: boolean } = { email: true }): Promise<SendReportResult> {
   const { data: row } = await admin.from('agency_monthly_reports').select('id, client_id, workspace_id, period_month, status, summary').eq('id', reportId).maybeSingle()
   if (!row) return { ok: false, error: 'Không tìm thấy báo cáo.', status: 404 }
   const r = row as any
   if (r.status === 'sent') return { ok: false, error: 'Báo cáo này đã gửi cho khách.', status: 409 }
-  if (!(await isDoneForYouWorkspace(r.workspace_id))) return { ok: false, error: 'Khách không còn ở gói Làm hộ.', status: 409 }
+  if (!(await isReportWorkspace(r.workspace_id))) return { ok: false, error: 'Khách không còn ở gói có báo cáo tháng.', status: 409 }
+  if (!isValueReport(r.summary)) return { ok: false, error: 'Bản nháp cũ (định dạng trước SML-23). Hãy bấm "Tạo lại bản nháp" rồi gửi.', status: 409 }
+
+  const { data: upd, error } = await admin
+    .from('agency_monthly_reports')
+    .update({ status: 'sent', sent_at: new Date().toISOString(), sent_by: actor })
+    .eq('id', r.id)
+    .eq('status', 'draft')
+    .select('id')
+  if (error) throw error
+  if (!upd || upd.length === 0) return { ok: false, error: 'Báo cáo vừa được gửi ở nơi khác.', status: 409 }
+
+  let shareUrl: string | null = null
+  try {
+    shareUrl = (await ensureShareLink(admin, r.id, appUrl()))?.url ?? null
+  } catch (e: any) {
+    console.error('report share link failed:', e?.message) // chưa chạy migration 039: vẫn công bố trong app
+  }
+  const appLink = `${appUrl()}/clients/${r.client_id}/monthly-report?period=${String(r.period_month).slice(0, 7)}`
 
   let recipients: string[] = []
   if (opts.email) {
     const { data } = await admin.rpc('billing_recipients', { p_ws: r.workspace_id })
     recipients = [...new Set(((data as any[]) || []).map((x) => x.email).filter(Boolean))]
   }
-  const url = `${appUrl()}/clients/${r.client_id}/monthly-report?period=${String(r.period_month).slice(0, 7)}`
-  const mail = buildMonthlyReportEmail(r.summary as MonthlyReport, url)
+  const mail = buildValueReportEmail(r.summary as ValueReport, shareUrl ?? appLink)
   let emailed = 0
   let emailSkipped = false
   const sentTo: string[] = []
@@ -188,16 +167,59 @@ export async function sendReport(admin: SupabaseClient, reportId: string, actor:
       break
     } else console.error('monthly report email failed:', res.error)
   }
-  const { data: upd, error } = await admin
-    .from('agency_monthly_reports')
-    .update({ status: 'sent', sent_at: new Date().toISOString(), sent_by: actor, sent_to: sentTo })
-    .eq('id', r.id)
-    .eq('status', 'draft')
-    .select('id')
-  if (error) throw error
-  if (!upd || upd.length === 0) return { ok: false, error: 'Báo cáo vừa được gửi ở nơi khác.', status: 409 }
+  if (sentTo.length) await admin.from('agency_monthly_reports').update({ sent_to: sentTo }).eq('id', r.id)
   await logAgencyAction(admin, { actor, workspaceId: r.workspace_id, clientId: r.client_id, kind: 'report_send', refId: r.id, data: { emailed, recipients: recipients.length, emailSkipped } })
-  return { ok: true, emailed, recipients: recipients.length, emailSkipped }
+  return { ok: true, emailed, recipients: recipients.length, emailSkipped, shareUrl }
+}
+
+/** Workspace đang ở gói trả phí còn hiệu lực (đủ điều kiện nhận báo cáo tháng). */
+export async function paidWorkspaceIds(admin: SupabaseClient): Promise<{ ids: string[]; managed: Set<string> }> {
+  const { data: ws, error } = await admin.from('workspaces').select('id').in('plan', ['basic', 'done_for_you', 'full']).limit(1000)
+  if (error) throw error
+  const ids = (ws || []).map((w: any) => w.id as string)
+  if (!ids.length) return { ids: [], managed: new Set() }
+  const plans = await effectivePlansFor(ids)
+  const paid = ids.filter((id) => ENTITLEMENTS[plans.get(id) ?? 'free'].monthlyReport)
+  return { ids: paid, managed: new Set(paid.filter((id) => isStaffManaged(plans.get(id)))) }
+}
+
+/**
+ * Cron hằng tháng (ngày 1–7 giờ VN): tạo báo cáo tháng vừa qua cho mọi khách gói trả phí chưa có.
+ *  - Gói Làm Hộ / Toàn Diện (khi công cụ nhân viên bật): để BẢN NHÁP, nhân viên xem rồi gửi.
+ *  - Còn lại (Tự Động, hoặc công cụ nhân viên tắt): tự công bố + gửi email, nhưng CHỈ khi có ít nhất 1 khối số liệu (không gửi báo cáo rỗng).
+ * Chỉ đọc DB (không gọi API trả phí / AI) nên không tốn chi phí biên.
+ */
+export async function runMonthlyReportCron(admin: SupabaseClient, now: Date, deadlineMs: number): Promise<{ period: string; clients: number; drafted: number; published: number; skippedEmpty: number; errors: string[] }> {
+  const period = addMonths(vnPeriodOf(now), -1)
+  const { ids, managed } = await paidWorkspaceIds(admin)
+  const out = { period, clients: 0, drafted: 0, published: 0, skippedEmpty: 0, errors: [] as string[] }
+  if (!ids.length) return out
+  const { data: clients } = await admin.from('clients').select('id, workspace_id').in('workspace_id', ids).limit(500)
+  const cl = (clients || []) as { id: string; workspace_id: string }[]
+  out.clients = cl.length
+  const { data: have } = cl.length ? await admin.from('agency_monthly_reports').select('client_id').in('client_id', cl.map((c) => c.id)).eq('period_month', periodMonthDate(period)) : { data: [] as any[] }
+  const done = new Set((have || []).map((r: any) => r.client_id))
+  for (const c of cl) {
+    if (done.has(c.id)) continue
+    if (Date.now() > deadlineMs) break
+    try {
+      const staffReviews = DONE_FOR_YOU_ENABLED && managed.has(c.workspace_id)
+      const built = await buildReportForClient(admin, c.id, period, now)
+      if (!built) continue
+      if (!staffReviews && !reportHasContent(built.report)) { out.skippedEmpty++; continue }
+      const r = await generateReport(admin, c.id, period, null, now)
+      if (!r.row) continue
+      if (staffReviews) out.drafted++
+      else {
+        const s = await sendReport(admin, r.row.id, null)
+        if (s.ok) out.published++
+        else if (out.errors.length < 5) out.errors.push(`${c.id}: ${s.error}`)
+      }
+    } catch (e: any) {
+      if (out.errors.length < 5) out.errors.push(`${c.id}: ${String(e?.message || e).slice(0, 120)}`)
+    }
+  }
+  return out
 }
 
 // ── Hàng đợi công việc ──────────────────────────────────────────────────────
