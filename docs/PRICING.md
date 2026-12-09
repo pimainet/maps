@@ -1,12 +1,12 @@
-# Bảng giá (SML-21, chốt 6/12/2026)
+# Bảng giá (SML-21, chốt 6/12/2026; Toàn Diện 6.290.000đ từ 9/12/2026)
 
 Nguồn duy nhất: `lib/billing/plans.ts` (`MONTHLY_PRICE_VND`, `PLAN_LABEL`, `ENTITLEMENTS`). Mọi số tiền đơn do SERVER tính từ đây.
 
 | Gói | Khoá DB | Giá / tháng | Trả 2 tháng, dùng 3 tháng | ~ mỗi tháng |
 |---|---|---|---|---|
-| Tự Động | `basic` | 1.351.000đ | 2.702.000đ | ~900.000đ |
+| Toàn Diện | `full` | 6.290.000đ | 12.580.000đ | ~4.195.000đ |
 | Làm Hộ (Được chọn nhiều nhất) | `done_for_you` | 2.992.000đ | 5.984.000đ | ~1.995.000đ |
-| Toàn Diện | `full` | 5.363.000đ | 10.726.000đ | ~3.575.000đ |
+| Tự Động | `basic` | 1.351.000đ | 2.702.000đ | ~900.000đ |
 
 - Đơn 1 tháng: `period_months = 1`, `amount_vnd = giá tháng`. Ưu đãi: `period_months = 3` (cấp 3 tháng), `amount_vnd = 2 × giá tháng`, không làm tròn.
 - Không cần migration: `payments`/`subscriptions` đã cho phép 3 khoá gói (032) và kỳ 1/3/12 tháng (024). Đối soát SQL (030) so tiền với `amount_vnd` đã lưu trên đơn,
@@ -60,12 +60,13 @@ là lựa chọn nhịp đăng của từng doanh nghiệp, không phải hạn 
 
 Nguồn duy nhất: `lib/billing/plans.ts` (`PLAN_COPY`, `INVEST_REASONS`, `PROMO_BANNER`, `dailyEquivalentDisplay`, `roiLine`). Trang `/billing` chỉ hiển thị, không tự viết thêm.
 
-- Mỗi thẻ: câu punchline, giá / tháng, giá quy ra ngày (giá tháng ÷ 30, làm tròn 100đ: ≈45.000 / ≈99.700 / ≈178.800), 3–4 gạch đầu dòng, huy hiệu quà (Làm Hộ: trợ lý AI fanpage; Toàn Diện: website + tên miền năm đầu + SEO, kèm “website thuộc về anh/chị”), một dòng ROI.
+- Mỗi thẻ: câu punchline, giá / tháng, giá quy ra ngày (giá tháng ÷ 30, làm tròn 100đ, thứ tự Toàn Diện / Làm Hộ / Tự Động: ≈209.700 / ≈99.700 / ≈45.000), 3–4 gạch đầu dòng, huy hiệu quà (Làm Hộ: trợ lý AI fanpage; Toàn Diện: website + tên miền năm đầu + SEO, kèm “website thuộc về anh/chị”), một dòng ROI.
 - **Tên miền (SML-23):** gói Toàn Diện tặng tên miền **miễn phí năm đầu**; từ **năm 2 khách tự trả phí gia hạn** (phí do nhà cung cấp tên miền thu, đội ngũ nhắc trước hạn). Câu chữ ngắn, không doạ: `DOMAIN_RENEWAL_NOTE` trong `lib/billing/plans.ts`; thẻ Toàn Diện có dòng “Từ năm 2, anh/chị chỉ trả phí gia hạn tên miền”. Báo cáo hằng tháng là bằng chứng giá trị để khách yên tâm gia hạn.
 - Huy hiệu “Được chọn nhiều nhất” gắn Làm Hộ. Banner ưu đãi: đăng ký 2 tháng, dùng 3 tháng — cả 3 gói.
-- Dòng ROI luôn mở đầu bằng “Ví dụ”, lấy `EXAMPLE_CUSTOMER_VALUE_VND` = 300.000đ (Tự Động ≈ 5 khách/tháng, Làm Hộ ≈ 10, Toàn Diện ≈ 18). Không đưa số liệu thống kê bịa.
+- Dòng ROI luôn mở đầu bằng “Ví dụ”, lấy `EXAMPLE_CUSTOMER_VALUE_VND` = 300.000đ (Tự Động ≈ 5 khách/tháng, Làm Hộ ≈ 10, Toàn Diện ≈ 21). Không đưa số liệu thống kê bịa.
 - Khối “Vì sao nên đầu tư Maps, fanpage, website”: 5 lý do (icon + dòng đậm + một câu). Trên điện thoại gấp lại; máy tính mở sẵn. Không còn khối “không lo bị hớ”.
-- Điện thoại (375px): một cột, Làm Hộ lên trước, nút bấm lớn, thanh chọn kỳ hạn + “Lấy mã chuyển khoản” dính đáy. Máy tính: 3 cột.
+- Thứ tự hiển thị (`PLAN_ORDER`): gói cao nhất trước, **Toàn Diện → Làm Hộ → Tự Động**, giống nhau trên máy tính và điện thoại (huy hiệu “Được chọn nhiều nhất” vẫn ở Làm Hộ).
+- Điện thoại (375px): một cột theo thứ tự trên, nút bấm lớn, thanh chọn kỳ hạn + “Lấy mã chuyển khoản” dính đáy. Máy tính: 3 cột.
 
 
 ## Báo cáo hằng tháng (SML-23)

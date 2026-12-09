@@ -19,9 +19,9 @@ const root = join(__dirname, '..')
 const read = (p: string) => readFileSync(join(root, p), 'utf8')
 
 // ── Đúng 3 gói, đúng giá, đúng tên ─────────────────────────────────────────
-assert.deepEqual(PLAN_ORDER, ['basic', 'done_for_you', 'full'])
+assert.deepEqual(PLAN_ORDER, ['full', 'done_for_you', 'basic'])
 assert.deepEqual(PLAN_LABEL, { free: 'Miễn phí', basic: 'Tự Động', done_for_you: 'Làm Hộ', full: 'Toàn Diện' })
-assert.deepEqual(MONTHLY_PRICE_VND, { basic: 1_351_000, done_for_you: 2_992_000, full: 5_363_000 })
+assert.deepEqual(MONTHLY_PRICE_VND, { basic: 1_351_000, done_for_you: 2_992_000, full: 6_290_000 })
 assert.deepEqual(PERIODS, [1, 3])
 assert.ok(PLAN_ORDER.every((p) => isPaidPlan(p) && isSelfServePlan(p)))
 
@@ -33,7 +33,7 @@ assert.equal(paidMonthsFor(3), 2)
 const expected: Record<PaidPlan, [number, number]> = {
   basic: [1_351_000, 2_702_000],
   done_for_you: [2_992_000, 5_984_000],
-  full: [5_363_000, 10_726_000],
+  full: [6_290_000, 12_580_000],
 }
 for (const p of PLAN_ORDER) {
   assert.equal(priceFor(p, 1), expected[p][0], `${p} 1 tháng`)
@@ -41,10 +41,10 @@ for (const p of PLAN_ORDER) {
   assert.equal(priceFor(p, 3), 2 * MONTHLY_PRICE_VND[p])
   assert.ok(priceFor(p, 3) < 3 * MONTHLY_PRICE_VND[p])
 }
-// giá quy ra tháng hiển thị: ~900.000 / ~1.995.000 / ~3.575.000
+// giá quy ra tháng hiển thị: ~900.000 / ~1.995.000 / ~4.195.000
 assert.equal(effectiveMonthlyDisplay('basic'), 900_000)
 assert.equal(effectiveMonthlyDisplay('done_for_you'), 1_995_000)
-assert.equal(effectiveMonthlyDisplay('full'), 3_575_000)
+assert.equal(effectiveMonthlyDisplay('full'), 4_195_000)
 // kỳ hạn
 assert.ok(isPeriod(1) && isPeriod(3) && !isPeriod(2) && !isPeriod(12) && !isPeriod('3') && !isPeriod(0))
 
@@ -132,11 +132,11 @@ for (const f of ['lib/billing/plans.ts', 'app/(dashboard)/billing/page.tsx', 'ap
 }
 assert.equal(dailyEquivalentDisplay('basic'), 45_000)
 assert.equal(dailyEquivalentDisplay('done_for_you'), 99_700)
-assert.equal(dailyEquivalentDisplay('full'), 178_800)
+assert.equal(dailyEquivalentDisplay('full'), 209_700)
 assert.equal(EXAMPLE_CUSTOMER_VALUE_VND, 300_000)
 assert.equal(exampleCustomersToCover('basic'), 5)
 assert.equal(exampleCustomersToCover('done_for_you'), 10)
-assert.equal(exampleCustomersToCover('full'), 18)
+assert.equal(exampleCustomersToCover('full'), 21)
 for (const k of ['basic', 'done_for_you', 'full'] as const) {
   assert.ok(roiLine(k).startsWith('Ví dụ:'), k)
   assert.ok(PLAN_COPY[k].tagline.length > 0 && PLAN_COPY[k].bullets.length >= 3 && PLAN_COPY[k].bullets.length <= 4, k)

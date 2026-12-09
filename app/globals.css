@@ -1372,7 +1372,6 @@ div.ring[role='img'] { box-shadow: none; }
 .plan-why-item span { display: block; margin-top: 4px; color: var(--muted-foreground); font-size: 13.5px; line-height: 1.5; text-wrap: pretty; }
 
 @media (max-width: 959px) {
-  .plan-pick[data-plan="done_for_you"] { order: -1; }
   .plan-cta-sticky {
     position: sticky;
     /* Nằm trên thanh điều hướng đáy (~52px + padding + safe area), không đè lên nó. */

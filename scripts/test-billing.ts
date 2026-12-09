@@ -7,8 +7,8 @@ import { newOrderCode, readBankInfo, vietQrUrl } from '../lib/billing/orders'
 // giá: server tính (chi tiết ưu đãi/đối soát ở scripts/test-pricing.ts)
 assert.equal(priceFor('basic', 1), 1_351_000)
 assert.equal(priceFor('done_for_you', 1), 2_992_000)
-assert.equal(priceFor('full', 1), 5_363_000)
-assert.equal(priceFor('full', 3), 10_726_000) // trả 2 tháng, dùng 3 tháng
+assert.equal(priceFor('full', 1), 6_290_000)
+assert.equal(priceFor('full', 3), 12_580_000) // trả 2 tháng, dùng 3 tháng
 assert.ok(isPaidPlan('basic') && !isPaidPlan('free') && !isPaidPlan('x'))
 assert.ok(isPeriod(1) && isPeriod(3) && !isPeriod(2) && !isPeriod(12))
 

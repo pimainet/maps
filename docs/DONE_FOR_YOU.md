@@ -1,7 +1,7 @@
-# Gói "Làm Hộ" (done_for_you) — 2.992.000đ / tháng, và gói "Toàn Diện" (full) — 5.363.000đ / tháng
+# Gói "Làm Hộ" (done_for_you) — 2.992.000đ / tháng, và gói "Toàn Diện" (full) — 6.290.000đ / tháng
 
 > SML-21 (6/12/2026): bảng giá mới gồm 3 gói tự mua trên /billing — Tự Động (`basic`) 1.351.000đ, Làm Hộ (`done_for_you`) 2.992.000đ,
-> Toàn Diện (`full`) 5.363.000đ; ưu đãi chung "trả 2 tháng, dùng 3 tháng" (đơn 3 tháng thu 2 × giá tháng). Toàn Diện = Làm Hộ + website/tên miền
+> Toàn Diện (`full`) 6.290.000đ; ưu đãi chung "trả 2 tháng, dùng 3 tháng" (đơn 3 tháng thu 2 × giá tháng). Toàn Diện = Làm Hộ + website/tên miền
 > (cùng quyền lợi phần mềm, `staffManaged` = true nên cũng nằm trong hàng đợi /agency). Giá và quyền lợi: `lib/billing/plans.ts`.
 
 Gói do đội ngũ vận hành thay khách (Làm Hộ, Toàn Diện). Khách KHÔNG duyệt gì trong app: nhân viên (Super Admin) duyệt và đăng thay.

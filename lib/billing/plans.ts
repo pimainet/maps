@@ -4,7 +4,7 @@
 // đã cho phép 'basic' | 'full' | 'done_for_you' từ migration 032):
 //   basic        = Gói Tự Động   1.351.000đ/tháng  (hệ thống soạn, tự đăng lên Google sau khi chủ quán duyệt)
 //   done_for_you = Gói Làm Hộ    2.992.000đ/tháng  (đội ngũ làm hộ + duyệt 1 chạm qua Zalo + trợ lý fanpage)
-//   full         = Gói Toàn Diện 5.363.000đ/tháng  (Làm Hộ + website + tên miền)
+//   full         = Gói Toàn Diện 6.290.000đ/tháng  (Làm Hộ + website + tên miền)
 // Tên cũ: basic = "Khởi động" 349k, full = "Nâng cao" 799k, done_for_you = "Làm hộ" 2.490.000đ (bán qua tư vấn).
 import { FAIR_USE } from './fair-use'
 
@@ -17,13 +17,13 @@ export type PeriodMonths = 1 | 3
 
 export const PERIODS: PeriodMonths[] = [1, 3]
 
-/** Thứ tự hiển thị trên /billing. */
-export const PLAN_ORDER: PaidPlan[] = ['basic', 'done_for_you', 'full']
+/** Thứ tự hiển thị: gói cao nhất trước (Toàn Diện → Làm Hộ → Tự Động), cả máy tính lẫn điện thoại. */
+export const PLAN_ORDER: PaidPlan[] = ['full', 'done_for_you', 'basic']
 
 export const PLAN_LABEL: Record<PlanKey, string> = { free: 'Miễn phí', basic: 'Tự Động', done_for_you: 'Làm Hộ', full: 'Toàn Diện' }
 
 /** Giá 1 tháng (VND). Đổi giá = sửa ở đây (đơn đã tạo giữ nguyên số tiền lúc tạo). */
-export const MONTHLY_PRICE_VND: Record<PaidPlan, number> = { basic: 1_351_000, done_for_you: 2_992_000, full: 5_363_000 }
+export const MONTHLY_PRICE_VND: Record<PaidPlan, number> = { basic: 1_351_000, done_for_you: 2_992_000, full: 6_290_000 }
 
 /** Ưu đãi chung cho cả 3 gói: trả 2 tháng, dùng 3 tháng. */
 export const PROMO_PAID_MONTHS = 2
@@ -39,12 +39,12 @@ export function priceFor(plan: PaidPlan, months: PeriodMonths): number {
   return MONTHLY_PRICE_VND[plan] * paidMonthsFor(months)
 }
 
-/** Giá quy ra mỗi tháng khi dùng ưu đãi, làm tròn 5.000đ để hiển thị "~" (900.000 / 1.995.000 / 3.575.000). Chỉ để HIỂN THỊ. */
+/** Giá quy ra mỗi tháng khi dùng ưu đãi, làm tròn 5.000đ để hiển thị "~" (900.000 / 1.995.000 / 4.195.000). Chỉ để HIỂN THỊ. */
 export function effectiveMonthlyDisplay(plan: PaidPlan): number {
   return Math.round(priceFor(plan, 3) / PROMO_ACCESS_MONTHS / 5000) * 5000
 }
 
-/** Giá quy ra mỗi ngày (giá tháng ÷ 30), làm tròn 100đ để hiển thị "~" (45.000 / 99.700 / 178.800). Chỉ để HIỂN THỊ. */
+/** Giá quy ra mỗi ngày (giá tháng ÷ 30), làm tròn 100đ để hiển thị "~" (45.000 / 99.700 / 209.700). Chỉ để HIỂN THỊ. */
 export function dailyEquivalentDisplay(plan: PaidPlan): number {
   return Math.round(MONTHLY_PRICE_VND[plan] / 30 / 100) * 100
 }

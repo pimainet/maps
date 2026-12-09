@@ -25,7 +25,7 @@ Review xử lý xong thì việc (task) gắn với nó tự đóng.
 
 ## 2. Gói (lib/billing/plans.ts `REVIEW_LIMITS`)
 
-| | Miễn phí | Tự Động 1.351k (`basic`) | Làm Hộ 2.992k / Toàn Diện 5.363k (`done_for_you` / `full`) |
+| | Miễn phí | Tự Động 1.351k (`basic`) | Làm Hộ 2.992k / Toàn Diện 6.290k (`done_for_you` / `full`) |
 |---|---|---|---|
 | Tự kiểm tra review | không (chỉ review từ lần kiểm tra hồ sơ) | hàng ngày | hàng ngày |
 | Tự soạn nháp AI | không | có | có |
