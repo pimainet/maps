@@ -17,6 +17,7 @@ import {
 } from './math'
 import { fetchOwnerPerformance, periodLabels } from './performance'
 import { roiDefaultsFor } from './price-list'
+import { pickPriorityTask } from './assistant'
 import type { OwnerApproval, OwnerResults, OwnerStanding, OwnerViewData, TimelineItem } from './types'
 
 type Admin = SupabaseClient
@@ -47,7 +48,7 @@ export async function loadOwnerView(admin: Admin, client: any, workspaceId: stri
   const planState = await getPlanState(workspaceId)
   const monthlyPrice = planState.plan === 'free' ? 0 : MONTHLY_PRICE_VND[planState.plan]
 
-  const [conn, batches, replies, reviewRows, posts, autoposts, tasksDone, scans, audits, waitingPosts, snapshots] = await Promise.all([
+  const [conn, batches, replies, reviewRows, posts, autoposts, tasksDone, scans, audits, waitingPosts, snapshots, draftedReviews, openTasks] = await Promise.all([
     findGoogleConnection(admin, clientId, workspaceId).catch(() => null),
     rows(admin.from('photo_gallery_batches').select('id').eq('client_id', clientId).eq('workspace_id', workspaceId).gte('updated_at', since).limit(200)),
     rows(
@@ -146,6 +147,28 @@ export async function loadOwnerView(admin: Admin, client: any, workspaceId: stri
         .gte('captured_at', googleFresh)
         .order('captured_at', { ascending: false })
         .limit(1),
+    ),
+    // Trợ lý Bản đồ: phản hồi đánh giá đã soạn xong, chờ chủ cơ sở duyệt
+    REVIEW_INBOX_ENABLED
+      ? rows(
+          admin
+            .from('client_reviews')
+            .select('id')
+            .eq('client_id', clientId)
+            .eq('workspace_id', workspaceId)
+            .eq('status', 'drafted')
+            .limit(50),
+        )
+      : Promise.resolve([] as any[]),
+    // Trợ lý Bản đồ: việc đang mở của cơ sở
+    rows(
+      admin
+        .from('tasks')
+        .select('id, title, priority, due_date, created_at')
+        .eq('client_id', clientId)
+        .eq('workspace_id', workspaceId)
+        .eq('status', 'pending')
+        .limit(60),
     ),
   ])
 
@@ -317,5 +340,6 @@ export async function loadOwnerView(admin: Admin, client: any, workspaceId: stri
     timeline: timeline.slice(0, 40),
     reviews,
     standing,
+    assistant: { reviewsToApprove: draftedReviews.length, priorityTask: pickPriorityTask(openTasks) },
   }
 }

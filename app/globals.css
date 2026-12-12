@@ -1631,3 +1631,55 @@ strong.mb-low { color: var(--danger, #f58a8a); }
 }
 .content > .pay-anchor { margin-top: 16px; }
 .content > .pay-anchor + .panel { margin-top: 16px; }
+
+/* ── Trợ lý Bản đồ (Cú Tinh Anh) trên màn Tổng quan ───────────────── */
+.owl-card {
+  --tone: #fbbf24; --tone-soft: rgb(245 158 11 / 0.16); --tone-line: rgb(245 158 11 / 0.3);
+  position: relative; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 16px 18px 16px 12px; border-radius: 20px; overflow: hidden;
+  background: linear-gradient(180deg, #151d33, #111829); border: 1px solid var(--tone-line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 44px rgb(0 0 0 / 0.28);
+}
+.owl-card::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(240px 170px at 9% 28%, var(--tone-soft), transparent 72%); }
+.owl-card.owl-action { --tone: #8b9bff; --tone-soft: rgb(99 102 241 / 0.2); --tone-line: rgb(124 140 255 / 0.32); }
+.owl-card.owl-calm { --tone: #34d399; --tone-soft: rgb(16 185 129 / 0.14); --tone-line: rgb(52 211 153 / 0.26); }
+.owl-fig { position: relative; display: grid; place-items: start center; padding-top: 2px; }
+.owl-svg { display: block; overflow: visible; }
+.owl-body { position: relative; min-width: 0; }
+.owl-kicker { margin: 0 0 6px; display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--tone); }
+.owl-kicker i { width: 5px; height: 5px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 8px var(--tone); }
+.owl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.owl-text { margin: 0; font-size: 14.5px; line-height: 1.55; color: #dfe4f4; letter-spacing: -0.002em; overflow-wrap: anywhere; }
+.owl-text strong { color: #fff; font-weight: 600; }
+.owl-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.owl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px;
+  font: inherit; font-size: 14.5px; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid transparent; white-space: nowrap;
+  transition: transform 0.15s, filter 0.15s;
+}
+.owl-btn:hover { filter: brightness(1.06); }
+.owl-btn:active { transform: translateY(1px); }
+.owl-btn.attention { background: linear-gradient(180deg, #fcd06a, #f3ab2a); color: #231703; box-shadow: 0 6px 18px rgb(245 158 11 / 0.26), inset 0 1px 0 rgb(255 255 255 / 0.45); }
+.owl-btn.action { background: linear-gradient(180deg, #94a1ff, #7382f5); color: #0b0f1a; box-shadow: 0 6px 18px rgb(99 102 241 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.owl-btn svg { display: block; flex: 0 0 auto; }
+.owl-note { font-size: 12px; line-height: 1.3; color: var(--muted-foreground); }
+.owl-chip { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; padding: 5px 11px 5px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: #8fe3c2; background: rgb(52 211 153 / 0.09); border: 1px solid rgb(52 211 153 / 0.22); }
+.owl-chip i { width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgb(52 211 153 / 0.18); }
+#owner-approvals { scroll-margin-top: 76px; }
+
+/* Chuyển động rất nhẹ: lơ lửng và thở sáng 4 giây, tắt hẳn khi người dùng chọn giảm chuyển động */
+@keyframes owl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+@keyframes owl-breath { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+@keyframes owl-dot { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+.owl-float { animation: owl-float 4s ease-in-out infinite; }
+.owl-halo { animation: owl-breath 4s ease-in-out infinite; }
+.owl-dot { animation: owl-dot 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .owl-float, .owl-halo, .owl-dot { animation: none; }
+  .owl-btn { transition: none; }
+}
+@media (min-width: 641px) {
+  .owl-card { grid-template-columns: 88px minmax(0, 1fr); padding: 20px 26px 20px 18px; gap: 16px; }
+  .owl-text { font-size: 15.5px; }
+  .owl-svg { width: 76px; height: 76px; }
+}

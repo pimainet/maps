@@ -39,6 +39,9 @@ import {
 } from '@/lib/owner/math'
 import type { OwnerApproval, OwnerViewData, TimelineItem } from '@/lib/owner/types'
 import { Details, InfoTip } from '@/components/ui/info-tip'
+import { OwlAssistant } from '@/components/owner/owl-assistant'
+import { decideAssistant, greetingFor } from '@/lib/owner/assistant'
+import { REVIEW_INBOX_ENABLED as REVIEWS_ON } from '@/lib/features'
 
 type Props = {
   data: OwnerViewData
@@ -453,6 +456,45 @@ function Timeline({ data }: { data: OwnerViewData }) {
   )
 }
 
+/** Trợ lý Bản đồ: trạng thái lấy từ dữ liệu thật (xem lib/owner/assistant.ts). */
+function AssistantCard({ data }: { data: OwnerViewData }) {
+  const plan = useMemo(() => decideAssistant(data, { reviewsEnabled: REVIEWS_ON && !data.demo }), [data])
+  const [greeting, setGreeting] = useState<string | undefined>(undefined)
+  useEffect(() => setGreeting(greetingFor(new Date())), [])
+  const body = plan.segments.map((s, i) => (s.bold ? <strong key={i}>{s.text}</strong> : <span key={i}>{s.text}</span>))
+  const id = data.client.id
+  if (plan.mood === 'attention') {
+    const toApprovals = () => {
+      const el = document.getElementById('owner-approvals')
+      if (!el) return
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+    }
+    return (
+      <OwlAssistant
+        mood="attention"
+        greeting={greeting}
+        cta={plan.target === 'reviews' ? { label: 'Duyệt ngay', href: `/clients/${id}/reviews` } : { label: 'Duyệt ngay', onClick: toApprovals }}
+        note="Chỉ mất 15 giây"
+      >
+        {body}
+      </OwlAssistant>
+    )
+  }
+  if (plan.mood === 'action') {
+    return (
+      <OwlAssistant mood="action" cta={{ label: 'Mở làm ngay', href: `/tasks?task=${plan.taskId}` }}>
+        {body}
+      </OwlAssistant>
+    )
+  }
+  return (
+    <OwlAssistant mood="calm" chip="Đang theo dõi liên tục">
+      {body}
+    </OwlAssistant>
+  )
+}
+
 export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
   const greetingName = data.client.name
   const g = new Date(new Date(data.generatedAt).getTime() + 7 * 3_600_000)
@@ -475,6 +517,8 @@ export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
         <h1 className="owner-title">{greetingName}</h1>
       </header>
 
+      <AssistantCard data={data} />
+
       <ResultsHero data={data} />
 
       <Link href={data.demo ? '/report-preview' : `/clients/${data.client.id}/monthly-report`} className="owner-card owner-report-link" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textDecoration: 'none', color: 'inherit', padding: '18px 22px' }}>
@@ -495,7 +539,7 @@ export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
         </nav>
       )}
 
-      <section className="owner-card owner-approvals">
+      <section className="owner-card owner-approvals" id="owner-approvals">
         <p className="owner-eyebrow">
           Chờ anh/chị duyệt
           {data.approvals.length > 0 && <span className="count-chip">{data.approvals.length}</span>}

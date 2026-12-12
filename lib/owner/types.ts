@@ -30,6 +30,14 @@ export type OwnerStanding = {
   rivals: { name: string; rating: number | null; reviews: number | null; rank: number | null; isYou: boolean }[]
 }
 
+/** Dữ liệu cho Trợ lý Bản đồ trên màn Tổng quan (đều đã có sẵn trong CSDL, không thêm nguồn mới). */
+export type OwnerAssistantData = {
+  /** Phản hồi đánh giá đã có bản nháp, đang chờ chủ cơ sở duyệt (0 khi tính năng đánh giá tắt). */
+  reviewsToApprove: number
+  /** Việc đang mở quan trọng nhất của cơ sở (ưu tiên cao trước, hạn gần trước). */
+  priorityTask: { id: string; title: string } | null
+}
+
 export type OwnerViewData = {
   /** true = dữ liệu minh hoạ (giao diện luôn hiện nhãn rõ ràng). */
   demo: boolean
@@ -43,4 +51,6 @@ export type OwnerViewData = {
   timeline: TimelineItem[]
   reviews: { rating: number | null; total: number | null; ratingAsOf: string | null; health: ReviewHealth } | null
   standing: OwnerStanding[] | null
+  /** Không có ở bản minh hoạ cũ: giao diện coi như 0 đánh giá chờ và không có việc ưu tiên. */
+  assistant?: OwnerAssistantData
 }
