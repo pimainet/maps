@@ -46,7 +46,7 @@ export default function ClientAuditPage() {
   const [locks, setLocks] = useState<{ plan: string; locked_actions: number; locked_secondary: number; locked_drafts: number } | null>(null)
   // Audit đã lưu đang được xem (chưa bấm chạy lần mới): 'legacy' = audit kiểu cũ, chỉ đọc.
   const [stored, setStored] = useState<{ kind: StoredAuditKind; createdAt: string | null } | null>(null)
-  const [outputLanguage, setOutputLanguage] = useState('Tiếng Việt')
+  const outputLanguage = 'Tiếng Việt'
   const [note, setNote] = useState('')
 
   useEffect(() => {
@@ -139,13 +139,9 @@ export default function ClientAuditPage() {
           info="Hệ thống tự lấy hồ sơ hiện tại trên Google Maps rồi mới kiểm tra — bạn không cần nhập số liệu."
         />
 
-        <div className="form-grid" style={{ marginTop: 16 }}>
-          <label className="field">
-            <span>Ngôn ngữ kết quả</span>
-            <input value={outputLanguage} onChange={(e) => setOutputLanguage(e.target.value)} />
-          </label>
-          <label className="field wide">
-            <span>Ghi chú thêm (không bắt buộc)</span>
+        <details className="audit-note-fold" style={{ marginTop: 12 }}>
+          <summary style={{ cursor: 'pointer', color: 'var(--muted-foreground)', fontSize: 13.5 }}>Ghi chú thêm (không bắt buộc)</summary>
+          <label className="field wide" style={{ marginTop: 8 }}>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -154,7 +150,7 @@ export default function ClientAuditPage() {
               placeholder="Điều Google Maps không cho thấy, ví dụ: vừa đổi địa chỉ, đang chạy khuyến mãi…"
             />
           </label>
-        </div>
+        </details>
 
         {error && (
           <div style={{ color: 'var(--danger)', background: 'var(--danger-soft)', padding: 12, borderRadius: 8, marginTop: 12 }}>

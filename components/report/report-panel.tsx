@@ -91,7 +91,7 @@ export function ReportPanel({ clientId, mode, initialPeriod }: { clientId: strin
         </section>
       )}
 
-      {data.plan.enabled && (
+      {mode === 'staff' && (
         <section className="vr-share">
           <h3>Gửi cho khách qua Zalo<InfoTip>Link xem không cần đăng nhập, chỉ đọc, hết hạn sau 60 ngày. Có thể tạo link mới bất cứ lúc nào, link cũ sẽ ngừng dùng được.</InfoTip></h3>
           {saved?.status === 'sent' ? (
@@ -109,14 +109,14 @@ export function ReportPanel({ clientId, mode, initialPeriod }: { clientId: strin
               <div className="vr-share-row"><button className="primary-button" disabled={busy} onClick={() => post({ action: 'share' }, 'Đã tạo link.')}><Link2 size={14} aria-hidden /> Tạo link chia sẻ</button></div>
             )
           ) : (
-            <p>{mode === 'staff' ? 'Gửi báo cáo cho khách xong sẽ có link để dán vào Zalo.' : 'Link chia sẻ có sau khi báo cáo tháng được gửi.'}</p>
+            <p>Gửi báo cáo cho khách xong sẽ có link để dán vào Zalo.</p>
           )}
         </section>
       )}
 
       {data.plan.enabled && (
         <section className="vr-share">
-          <h3>Số liệu để báo cáo đẹp hơn<InfoTip>Mở Google Business Profile → Hiệu suất, rồi nhập số của tháng. Số này chỉ dùng cho báo cáo của quán, không lấy tự động từ Google.</InfoTip></h3>
+          <h3>Cập nhật số liệu tháng<InfoTip>Xem trong mục Hiệu suất trên Google Maps của cửa hàng, rồi nhập số của tháng. Số này chỉ dùng cho báo cáo của quán, không lấy tự động từ Google.</InfoTip></h3>
           {!open ? (
             <div className="vr-share-row"><button className="secondary-button" onClick={() => setOpen(true)}>Nhập / sửa số liệu {periodLabel(period).toLowerCase()}</button></div>
           ) : (

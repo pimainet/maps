@@ -48,6 +48,8 @@ export function isShopOwnerAllowedPath(pathname: string): boolean {
   if (id && /^\/clients\/[^/]+\/owner\/?$/.test(pathname)) return true
   // "Xem / sửa trước" từ thẻ duyệt: kho ảnh và trang bài viết.
   if (id && /^\/clients\/[^/]+\/photos\/?$/.test(pathname)) return true
+  // Báo cáo giá trị hằng tháng (SML-23): mở từ thẻ "Báo cáo tháng" trên màn hình chủ quán.
+  if (id && /^\/clients\/[^/]+\/monthly-report\/?$/.test(pathname)) return true
   if (/^\/contents\/[^/]+\/?$/.test(pathname)) return true
   return false
 }

@@ -57,7 +57,7 @@ export default function NewClientPage() {
       }
 
       showToast('Đã thêm doanh nghiệp')
-      router.push(`/clients/${data.id}`)
+      router.push(`/clients/${data.id}/audit`)
     } catch (err: any) {
       setError(err.message || 'Có lỗi xảy ra')
     } finally {
@@ -96,6 +96,9 @@ export default function NewClientPage() {
           </span>
           <input value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="Ví dụ: Nha khoa Tâm An" />
         </label>
+        <details className="field wide new-client-more">
+          <summary style={{ cursor: 'pointer' }}>Thêm thông tin (không bắt buộc)</summary>
+          <div className="form-grid" style={{ marginTop: 12 }}>
         <label className="field">
           <span>Ngành nghề</span>
           <input value={form.industry} onChange={(e) => update('industry', e.target.value)} placeholder="Ví dụ: Nha khoa" />
@@ -116,6 +119,16 @@ export default function NewClientPage() {
           <span>Giọng văn thương hiệu</span>
           <input value={form.brand_voice} onChange={(e) => update('brand_voice', e.target.value)} placeholder="Thân thiện, chuyên gia..." />
         </label>
+        <label className="field wide">
+          <span>Website (không bắt buộc)</span>
+          <input value={form.website_url} onChange={(e) => update('website_url', e.target.value)} placeholder="https://" />
+        </label>
+        <label className="field wide">
+          <span>Ghi chú</span>
+          <textarea value={form.notes} onChange={(e) => update('notes', e.target.value)} placeholder="Thêm thông tin hữu ích về doanh nghiệp..." />
+        </label>
+          </div>
+        </details>
         <details className="field wide">
           <summary style={{ cursor: 'pointer' }}>Nâng cao: dán link Google Maps hoặc Place ID thay vì tìm</summary>
           <label className="field wide">
@@ -127,14 +140,6 @@ export default function NewClientPage() {
             <input value={form.place_id} onChange={(e) => update('place_id', e.target.value)} placeholder="ChIJ..." />
           </label>
         </details>
-        <label className="field wide">
-          <span>Website (không bắt buộc)</span>
-          <input value={form.website_url} onChange={(e) => update('website_url', e.target.value)} placeholder="https://" />
-        </label>
-        <label className="field wide">
-          <span>Ghi chú</span>
-          <textarea value={form.notes} onChange={(e) => update('notes', e.target.value)} placeholder="Thêm thông tin hữu ích về doanh nghiệp..." />
-        </label>
       </div>
 
       {error && (

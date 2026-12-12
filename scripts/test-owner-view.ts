@@ -258,6 +258,11 @@ t('one shop → land on its owner screen; many shops → chooser; keep client if
   assert.equal(shopOwnerRedirect('/tasks', [a, b]), '/')
   assert.equal(shopOwnerRedirect(`/clients/${a.id}/owner`, [a]), null)
   assert.equal(shopOwnerRedirect(`/clients/${a.id}/photos`, [a]), null)
+  // Báo cáo tháng: thành viên được ở lại, không bị đẩy về màn hình chủ quán
+  assert.equal(isShopOwnerAllowedPath(`/clients/${a.id}/monthly-report`), true)
+  assert.equal(shopOwnerRedirect(`/clients/${a.id}/monthly-report`, [a]), null)
+  assert.equal(shopOwnerRedirect(`/clients/${b.id}/monthly-report`, [a, b]), null)
+  assert.equal(isShopOwnerAllowedPath(`/clients/${a.id}/monthly-report/x`), false)
   assert.equal(shopOwnerRedirect('/settings', [a]), null)
   assert.equal(shopOwnerRedirect('/workspaces', [a, b]), null)
   assert.equal(isShopOwnerAllowedPath('/clients/new'), false)
