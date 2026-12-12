@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowUpRight, Loader2, Sparkles } from 'lucide-react'
+import { Loader2, Sparkles } from 'lucide-react'
 import { Badge, Card } from '@/components/dashboard/shared'
 import { combineContentsAndIdeaTasks } from '@/lib/contents-list'
 import { useToast } from '@/components/dashboard/toast-context'
@@ -65,6 +65,8 @@ export default function ContentsPage() {
   )
 
   const pending = combined.filter((c) => filter === 'all' || c.status === filter)
+  // Số trên mỗi tab là số thật của tab đó, không phụ thuộc tab đang mở.
+  const tabCount = (key: string) => (key === 'all' ? combined.length : combined.filter((c) => c.status === key).length)
 
   async function handleWriteContent(item: any) {
     const client = item.client_id ? clientMap[item.client_id] : undefined
@@ -106,19 +108,19 @@ export default function ContentsPage() {
         <div className="approval-tabs">
           <button className={filter === 'idea' ? 'active' : ''} onClick={() => setFilter('idea')}>
             Ý tưởng
-            {filter === 'idea' && !loading ? <span className="count-chip">{pending.length}</span> : null}
+            {!loading ? <span className="count-chip">{tabCount('idea')}</span> : null}
           </button>
           <button className={filter === 'waiting_approval' ? 'active' : ''} onClick={() => setFilter('waiting_approval')}>
             Chờ duyệt
-            {filter === 'waiting_approval' && !loading ? <span className="count-chip">{pending.length}</span> : null}
+            {!loading ? <span className="count-chip">{tabCount('waiting_approval')}</span> : null}
           </button>
           <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>
             Tất cả
-            {filter === 'all' && !loading ? <span className="count-chip">{pending.length}</span> : null}
+            {!loading ? <span className="count-chip">{tabCount('all')}</span> : null}
           </button>
           <button className={filter === 'approved' ? 'active' : ''} onClick={() => setFilter('approved')}>
             Đã duyệt
-            {filter === 'approved' && !loading ? <span className="count-chip">{pending.length}</span> : null}
+            {!loading ? <span className="count-chip">{tabCount('approved')}</span> : null}
           </button>
         </div>
 
@@ -164,8 +166,8 @@ export default function ContentsPage() {
                       <Badge status={c.status || 'drafted'} />
                     </td>
                     <td className="muted-cell">{c.created_at ? new Date(c.created_at).toLocaleDateString('vi-VN') : '—'}</td>
-                    <td>
-                      {c.isTaskOnly ? (
+                    {c.isTaskOnly ? (
+                      <td>
                         <button
                           className="secondary-button"
                           disabled={writingId === c.id}
@@ -186,12 +188,8 @@ export default function ContentsPage() {
                             </>
                           )}
                         </button>
-                      ) : (
-                        <button className="icon-button">
-                          <ArrowUpRight size={16} />
-                        </button>
-                      )}
-                    </td>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

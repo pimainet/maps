@@ -42,9 +42,9 @@ export function CompetitorTable({
           <tr>
             <th>#</th>
             <th>Địa điểm</th>
-            <th title="% điểm lưới nằm trong top 3">SoLV</th>
-            <th title="Hạng TB toàn lưới (ngoài top 20 = 21)">ATRP</th>
-            <th title="Hạng TB ở các điểm có xuất hiện">ARP</th>
+            <th title="% điểm lưới nằm trong top 3">Lọt top 3</th>
+            <th title="Hạng trung bình toàn lưới (ngoài top 20 tính là 21)">Hạng TB</th>
+            <th title="Hạng trung bình ở các điểm có thấy quán">Hạng khi có mặt</th>
             <th>Xuất hiện</th>
             <th>Sao</th>
             <th>Đánh giá</th>

@@ -344,7 +344,7 @@ export default function ClientRankPage() {
         {!data.providerReady && (
           <p className="alert alert-warn" style={{ display: 'flex', alignItems: 'center' }}>
             Chưa quét được: thiếu nguồn dữ liệu.
-            <InfoTip>Cần cấu hình DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD trên máy chủ.</InfoTip>
+            <InfoTip>Tính năng quét thứ hạng tạm thời chưa được kích hoạt.</InfoTip>
           </p>
         )}
 
@@ -388,6 +388,10 @@ export default function ClientRankPage() {
                 ))}
               </select>
             </label>
+          </div>
+          <details style={{ margin: '8px 0' }}>
+            <summary style={{ cursor: 'pointer', color: 'var(--muted-foreground)', fontSize: 13.5 }}>Cài đặt nâng cao</summary>
+            <div className="rg-form" style={{ marginTop: 10 }}>
             <label>
               Khoảng cách điểm (m)
               <input type="number" min={200} max={5000} step={50} value={draft.spacing_m} onChange={(e) => setDraft({ ...draft, spacing_m: Number(e.target.value) })} />
@@ -412,7 +416,8 @@ export default function ClientRankPage() {
                 </small>
               )}
             </label>
-          </div>
+            </div>
+          </details>
           <p className="empty-note">
             {draftGrid.filter((p) => p.inShape && !p.disabled).length} điểm sẽ quét · bán kính {(radiusM(draft.grid_size, draft.spacing_m) / 1000).toFixed(1)} km
           </p>
@@ -514,9 +519,9 @@ export default function ClientRankPage() {
 
           {scan && (
             <div className="metrics-grid rg-metrics">
-              <div><span>Lọt top 3<InfoTip>Tỉ lệ điểm trên lưới mà quán nằm trong 3 kết quả đầu (SoLV).</InfoTip></span><strong>{pct(scan.solv)}</strong></div>
-              <div><span>Hạng trung bình<InfoTip>Hạng trung bình trên toàn lưới; điểm không thấy quán tính là 21 (ATRP).</InfoTip></span><strong>{scan.atrp == null ? '—' : Number(scan.atrp) >= 21 ? '20+' : Number(scan.atrp).toFixed(1)}</strong></div>
-              <div><span>Hạng nơi có mặt<InfoTip>Hạng trung bình, chỉ tính những điểm có thấy quán (ARP).</InfoTip></span><strong>{scan.arp == null ? '—' : Number(scan.arp).toFixed(1)}</strong></div>
+              <div><span>Lọt top 3<InfoTip>Tỉ lệ điểm trên lưới mà quán nằm trong 3 kết quả đầu.</InfoTip></span><strong>{pct(scan.solv)}</strong></div>
+              <div><span>Hạng trung bình<InfoTip>Hạng trung bình trên toàn lưới; điểm không thấy quán tính là hạng 21.</InfoTip></span><strong>{scan.atrp == null ? '—' : Number(scan.atrp) >= 21 ? '20+' : Number(scan.atrp).toFixed(1)}</strong></div>
+              <div><span>Hạng nơi có mặt<InfoTip>Hạng trung bình, chỉ tính những điểm có thấy quán.</InfoTip></span><strong>{scan.arp == null ? '—' : Number(scan.arp).toFixed(1)}</strong></div>
               <div><span>Có mặt top 20</span><strong>{pct(scan.found_pct)}</strong></div>
             </div>
           )}

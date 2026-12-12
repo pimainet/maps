@@ -21,7 +21,7 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
   const fmt = (s: string) => new Date(s).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
   return (
     <div className="rg-trend">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Xu hướng SoLV và ATRP">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Xu hướng tỉ lệ lọt top 3 và hạng trung bình">
         {[0, 50, 100].map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={ySolv(v)} y2={ySolv(v)} className="rg-grid-line" />
@@ -41,8 +41,8 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
         ))}
       </svg>
       <div className="rg-legend">
-        <span><i className="rg-swatch rg-solv" /> SoLV (% khu vực trong top 3, càng cao càng tốt)</span>
-        <span><i className="rg-swatch rg-atrp" /> ATRP (hạng TB toàn lưới, trục phải, càng thấp càng tốt)</span>
+        <span><i className="rg-swatch rg-solv" /> Lọt top 3 (% khu vực, càng cao càng tốt)</span>
+        <span><i className="rg-swatch rg-atrp" /> Hạng trung bình toàn lưới (trục phải, càng thấp càng tốt)</span>
       </div>
     </div>
   )

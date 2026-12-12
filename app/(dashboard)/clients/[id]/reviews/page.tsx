@@ -90,6 +90,14 @@ export default function ClientReviewsPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [onlyUrgent, setOnlyUrgent] = useState(false)
   const [ownerLink, setOwnerLink] = useState('')
+  // Link duyệt cho chủ quán là công cụ của nhân viên; chủ quán tự dùng app không cần thấy.
+  const [isStaff, setIsStaff] = useState(false)
+  useEffect(() => {
+    fetch('/api/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setIsStaff(!!d?.profile?.is_superadmin))
+      .catch(() => {})
+  }, [])
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/reviews?client_id=${clientId}&view=${view}`)
@@ -245,7 +253,7 @@ export default function ClientReviewsPage() {
 
         <div className="hero-actions" style={{ marginTop: 12, flexWrap: 'wrap' }}>
           <button className="secondary-button" disabled={!!busy} onClick={() => refresh(false)}>
-            <RefreshCw size={16} /> {busy === 'import' ? 'Đang cập nhật…' : 'Lấy từ lần kiểm tra'}
+            <RefreshCw size={16} /> {busy === 'import' ? 'Đang cập nhật…' : 'Cập nhật đánh giá từ lần kiểm tra'}
           </button>
           {ent.manualChecksPerMonth > 0 ? (
             <button className="primary-button" disabled={!!busy || (ent.metered && data.manual_checks_used >= ent.manualChecksPerMonth)} onClick={() => refresh(true)}>
@@ -260,7 +268,7 @@ export default function ClientReviewsPage() {
         </div>
 
 
-        {ent.ownerLink ? (
+        {ent.ownerLink && isStaff ? (
           <div style={{ marginTop: 12 }}>
             <SectionTitle as="h3" title="Link duyệt cho chủ quán" info="Chủ quán mở link để duyệt câu trả lời, không cần đăng nhập." />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -382,64 +390,85 @@ function ReviewCard({
           style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--background)', color: 'inherit', fontSize: 14, fontFamily: 'inherit' }}
         />
       ) : null}
-      {open && !managed ? (
-        <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-          <input
-            value={instruction}
-            onChange={(e) => setInstruction(e.target.value)}
-            maxLength={300}
-            placeholder="Ghi chú cho AI khi soạn lại (không bắt buộc), vd: nhắc đã thay nhân viên ca tối"
-            style={{ flex: 1, padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--background)', color: 'inherit', fontSize: 13 }}
-          />
-        </div>
-      ) : null}
-
       {managed ? (
         <p style={{ fontSize: 13, color: 'var(--muted-foreground)', marginTop: 8 }}>Gói Làm hộ: đội ngũ của chúng tôi soạn, duyệt và đăng phản hồi này thay bạn, bạn không cần làm gì.</p>
       ) : null}
-      <div style={{ display: managed ? 'none' : 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+      <div style={{ display: managed ? 'none' : 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, alignItems: 'center' }}>
         {open ? (
           <>
-            <button
-              className="secondary-button"
-              disabled={!!busy || !canDraft}
-              title={canDraft ? '' : 'Đã hết lượt soạn nháp AI tháng này'}
-              onClick={() => onAct(r, 'redraft', { instruction: instruction || undefined })}
-            >
-              <Sparkles size={16} /> {isBusy('redraft') ? 'Đang soạn…' : r.draft_reply ? 'Soạn lại' : 'Soạn bằng AI'}
-            </button>
-            {dirty ? (
-              <button className="secondary-button" disabled={!!busy} onClick={() => onAct(r, 'save', { text })}>
-                Lưu nháp
+            {!text.trim() ? (
+              <button
+                className="primary-button"
+                disabled={!!busy || !canDraft}
+                title={canDraft ? '' : 'Đã hết lượt soạn nháp AI tháng này'}
+                onClick={() => onAct(r, 'redraft', { instruction: instruction || undefined })}
+              >
+                <Sparkles size={16} /> {isBusy('redraft') ? 'Đang soạn…' : 'Soạn bằng AI'}
               </button>
-            ) : null}
-            {r.status !== 'approved' ? (
-              <button className="primary-button" disabled={!!busy || !text.trim()} onClick={() => onAct(r, 'approve', { text })}>
+            ) : r.status !== 'approved' ? (
+              <button className="primary-button" disabled={!!busy} onClick={() => onAct(r, 'approve', { text })}>
                 <Check size={16} /> Duyệt
               </button>
-            ) : (
-              <>
-                {dirty ? (
-                  <button className="primary-button" disabled={!!busy || !text.trim()} onClick={() => onAct(r, 'approve', { text })}>
-                    <Check size={16} /> Duyệt bản đã sửa
-                  </button>
-                ) : null}
-                <button className="secondary-button" disabled={!!busy} onClick={() => onAct(r, 'unapprove')}>
-                  <Undo2 size={16} /> Bỏ duyệt
-                </button>
-              </>
-            )}
-            <button className="secondary-button" disabled={!text.trim()} onClick={copy}>
-              <Copy size={16} /> Sao chép
-            </button>
-            {copied || (r.status === 'approved' && !autoPost) ? (
-              <button className="secondary-button" disabled={!!busy || !text.trim()} onClick={() => onAct(r, 'copied', { text })}>
-                <MessageSquareReply size={16} /> Đã dán lên Google
+            ) : dirty ? (
+              <button className="primary-button" disabled={!!busy} onClick={() => onAct(r, 'approve', { text })}>
+                <Check size={16} /> Duyệt bản đã sửa
               </button>
+            ) : !autoPost ? (
+              copied ? (
+                <button className="primary-button" disabled={!!busy} onClick={() => onAct(r, 'copied', { text })}>
+                  <MessageSquareReply size={16} /> Đã dán lên Google
+                </button>
+              ) : (
+                <button className="primary-button" onClick={copy}>
+                  <Copy size={16} /> Sao chép
+                </button>
+              )
             ) : null}
             <button className="secondary-button" disabled={!!busy} onClick={() => onAct(r, 'ignore')}>
               <X size={16} /> Bỏ qua
             </button>
+            <details className="review-more" style={{ flexBasis: '100%' }}>
+              <summary style={{ cursor: 'pointer', color: 'var(--muted-foreground)', fontSize: 13.5 }}>Thêm</summary>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                {text.trim() ? (
+                  <button
+                    className="secondary-button"
+                    disabled={!!busy || !canDraft}
+                    title={canDraft ? '' : 'Đã hết lượt soạn nháp AI tháng này'}
+                    onClick={() => onAct(r, 'redraft', { instruction: instruction || undefined })}
+                  >
+                    <Sparkles size={16} /> {isBusy('redraft') ? 'Đang soạn…' : 'Soạn lại'}
+                  </button>
+                ) : null}
+                {dirty ? (
+                  <button className="secondary-button" disabled={!!busy} onClick={() => onAct(r, 'save', { text })}>
+                    Lưu nháp
+                  </button>
+                ) : null}
+                {r.status === 'approved' ? (
+                  <button className="secondary-button" disabled={!!busy} onClick={() => onAct(r, 'unapprove')}>
+                    <Undo2 size={16} /> Bỏ duyệt
+                  </button>
+                ) : null}
+                {text.trim() && (autoPost || copied || dirty || r.status !== 'approved') ? (
+                  <button className="secondary-button" onClick={copy}>
+                    <Copy size={16} /> Sao chép
+                  </button>
+                ) : null}
+                {(copied || (r.status === 'approved' && !autoPost)) && !(r.status === 'approved' && !dirty && !autoPost && copied) ? (
+                  <button className="secondary-button" disabled={!!busy || !text.trim()} onClick={() => onAct(r, 'copied', { text })}>
+                    <MessageSquareReply size={16} /> Đã dán lên Google
+                  </button>
+                ) : null}
+              </div>
+              <input
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+                maxLength={300}
+                placeholder="Ghi chú cho AI khi soạn lại (không bắt buộc), vd: nhắc đã thay nhân viên ca tối"
+                style={{ width: '100%', marginTop: 8, padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--background)', color: 'inherit', fontSize: 13 }}
+              />
+            </details>
           </>
         ) : r.status !== 'posting' ? (
           <button className="secondary-button" disabled={!!busy} onClick={() => onAct(r, 'reopen')}>
@@ -448,7 +477,7 @@ function ReviewCard({
         ) : null}
       </div>
       {r.status === 'approved' && autoPost && !r.gbp_review_name ? (
-        <p style={{ fontSize: 12, color: 'var(--muted-foreground)', marginTop: 6 }}>Đang chờ Make ghép review với Google Business Profile. Nếu quá 1 ngày chưa đăng, hãy sao chép và dán tay.</p>
+        <p style={{ fontSize: 12, color: 'var(--muted-foreground)', marginTop: 6 }}>Đang chờ hệ thống đồng bộ với Google Maps. Nếu quá 1 ngày chưa đăng, hãy sao chép và dán tay.</p>
       ) : null}
     </div>
   )

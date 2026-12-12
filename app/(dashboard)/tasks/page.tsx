@@ -83,6 +83,8 @@ export default function TasksPage() {
   const [results, setResults] = useState<Record<string, ExecuteResult>>({})
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [ticks, setTicks] = useState<Record<string, number[]>>({})
+  // Mở từ trang chủ (?task=<id>): kéo tới đúng việc và làm nổi bật nó.
+  const [targetId, setTargetId] = useState<string | null>(null)
 
   useEffect(() => {
     async function load() {
@@ -112,6 +114,21 @@ export default function TasksPage() {
     }
     load()
   }, [])
+
+  useEffect(() => {
+    if (loading) return
+    const wanted = new URLSearchParams(window.location.search).get('task')
+    const found = wanted ? items.find((t) => t.id === wanted) : null
+    if (!found) return
+    setClientFilter('all')
+    setTab(found.status === 'done' ? 'done' : 'pending')
+    setTargetId(found.id)
+    const timer = window.setTimeout(() => {
+      document.getElementById(`task-${found.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading])
 
   const clientMap = useMemo(() => {
     const map: Record<string, any> = {}
@@ -336,7 +353,7 @@ export default function TasksPage() {
             const panelId = `guide-${t.id}`
 
             return (
-              <article key={t.id} className={`task-card ${isDone ? 'is-done' : ''} ${isExpanded ? 'open' : ''}`}>
+              <article key={t.id} id={`task-${t.id}`} className={`task-card ${isDone ? 'is-done' : ''} ${isExpanded || targetId === t.id ? 'open' : ''}`}>
                 <div className="task-card-head">
                   <button
                     type="button"

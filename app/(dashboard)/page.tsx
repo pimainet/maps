@@ -165,7 +165,7 @@ export default function HomePage() {
               <h2 className="focus-title">{next.title}</h2>
               {next.description && <p className="focus-desc">{next.description}</p>}
               <div className="focus-foot">
-                <button className="primary-button" onClick={() => router.push('/tasks')}>
+                <button className="primary-button" onClick={() => router.push(`/tasks?task=${next.id}`)}>
                   Bắt đầu làm <ArrowRight size={18} />
                 </button>
                 <div className="focus-meta">
@@ -206,7 +206,7 @@ export default function HomePage() {
                 {upcoming.map((t) => {
                   const due = dueInfo(t.due_date)
                   return (
-                    <button className="queue-row" key={t.id} onClick={() => router.push('/tasks')}>
+                    <button className="queue-row" key={t.id} onClick={() => router.push(`/tasks?task=${t.id}`)}>
                       <span className={`queue-dot ${t.priority === 'high' ? 'high' : ''}`} aria-hidden="true" />
                       <span className="row-main">
                         <strong>{t.title}</strong>

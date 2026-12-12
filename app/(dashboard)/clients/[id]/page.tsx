@@ -113,22 +113,9 @@ export default function ClientDetailPage() {
           </button>
         </div>
         <nav className="module-grid" aria-label="Công cụ cho doanh nghiệp này">
-          {OWNER_VIEW_ENABLED && (
-            <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/owner`)}>
-              <Sparkles size={18} /> <span>Báo cáo chủ quán</span>
-            </button>
-          )}
           <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/audit`)}>
             <ClipboardCheck size={18} /> <span>Kiểm tra hồ sơ</span>
           </button>
-          <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/report`)}>
-            <BarChart3 size={18} /> <span>Kết quả</span>
-          </button>
-          {photosLibraryOn() && (
-            <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/photos`)}>
-              <ImagePlus size={18} /> <span>Kho ảnh</span>
-            </button>
-          )}
           {REVIEW_INBOX_ENABLED && (
             <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/reviews`)}>
               <MessageSquareReply size={18} /> <span>Đánh giá</span>
@@ -144,10 +131,28 @@ export default function ClientDetailPage() {
               <BarChart3 size={18} /> <span>Báo cáo tháng</span>
             </button>
           )}
-          <button className="module-tile" onClick={() => router.push('/contents')}>
-            <FileText size={18} /> <span>Bài viết</span>
-          </button>
         </nav>
+        <details className="module-more" style={{ marginTop: 12 }}>
+          <summary style={{ cursor: 'pointer', color: 'var(--muted-foreground)', fontSize: 13.5 }}>Thêm</summary>
+          <nav className="module-grid" aria-label="Công cụ khác" style={{ marginTop: 10 }}>
+            {OWNER_VIEW_ENABLED && (
+              <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/owner`)}>
+                <Sparkles size={18} /> <span>Báo cáo chủ quán</span>
+              </button>
+            )}
+            <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/report`)}>
+              <BarChart3 size={18} /> <span>Kết quả</span>
+            </button>
+            {photosLibraryOn() && (
+              <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/photos`)}>
+                <ImagePlus size={18} /> <span>Kho ảnh</span>
+              </button>
+            )}
+            <button className="module-tile" onClick={() => router.push('/contents')}>
+              <FileText size={18} /> <span>Bài viết</span>
+            </button>
+          </nav>
+        </details>
       </Card>
 
       <Card className="next-action-card">

@@ -158,59 +158,79 @@ export default function ContentDetailPage() {
               : 'Bấm “Copy bài”, mở hồ sơ Google của đúng cơ sở, chọn “Thêm bản cập nhật”, dán bài rồi đăng. Sau đó quay lại đây và bấm “Đã đăng trên Google”.'}
           </Details>
           <div className="editor-actions">
-            <button
-              className="secondary-button"
-              disabled={saving || !finalText.trim()}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(finalText)
-                  showToast(isDescription ? 'Đã copy mô tả. Hãy dán vào hồ sơ Google của bạn' : 'Đã copy bài. Hãy dán lên Google của bạn')
-                } catch {
-                  showToast('Không copy được. Hãy chọn toàn bộ text và copy thủ công (Ctrl+C).')
-                }
-              }}
-            >
-              {isDescription ? 'Copy mô tả' : 'Copy bài'}
-            </button>
-            <button className="secondary-button" disabled={saving} onClick={() => patch({ final_content: finalText }, 'Đã lưu chỉnh sửa')}>
-              <Check size={16} />
-              Lưu chỉnh sửa
-            </button>
-            <button
-              className="primary-button"
-              disabled={saving || !finalText.trim()}
-              onClick={() =>
-                patch(
-                  { final_content: finalText, status: 'approved' },
-                  isDescription ? 'Đã duyệt mô tả — có thể copy và cập nhật lên Google' : 'Đã duyệt bài — có thể copy và đăng lên Google'
-                )
-              }
-            >
-              <Check size={16} />
-              {isDescription ? 'Duyệt mô tả' : 'Duyệt bài'}
-            </button>
-            <button
-              className="primary-button"
-              disabled={saving || !finalText.trim()}
-              onClick={() => {
-                if (!finalText.trim()) {
-                  showToast('Chưa có nội dung để lưu')
-                  return
-                }
-                const confirmMsg = isDescription
-                  ? 'Xác nhận bạn ĐÃ cập nhật mô tả này vào Google Business Profile (đúng cơ sở)?'
-                  : 'Xác nhận bạn ĐÃ đăng bài này lên Google Business Profile (đúng cơ sở)?'
-                if (!window.confirm(confirmMsg)) {
-                  return
-                }
-                patch(
-                  { final_content: finalText, status: 'published' },
-                  isDescription ? 'Đã ghi nhận: mô tả đã cập nhật trên Google' : 'Đã ghi nhận: bài đã đăng trên Google'
-                )
-              }}
-            >
-              {isDescription ? 'Đã cập nhật trên Google' : 'Đã đăng trên Google'}
-            </button>
+            {(() => {
+              const isPublished = content.status === 'published'
+              const isApproved = content.status === 'approved'
+              const approveBtn = (
+                <button
+                  className="primary-button"
+                  disabled={saving || !finalText.trim()}
+                  onClick={() =>
+                    patch(
+                      { final_content: finalText, status: 'approved' },
+                      isDescription ? 'Đã duyệt mô tả — có thể copy và cập nhật lên Google' : 'Đã duyệt bài — có thể copy và đăng lên Google'
+                    )
+                  }
+                >
+                  <Check size={16} />
+                  {isDescription ? 'Duyệt mô tả' : 'Duyệt bài'}
+                </button>
+              )
+              const publishedBtn = (cls: string) => (
+                <button
+                  className={cls}
+                  disabled={saving || !finalText.trim()}
+                  onClick={() => {
+                    if (!finalText.trim()) {
+                      showToast('Chưa có nội dung để lưu')
+                      return
+                    }
+                    const confirmMsg = isDescription
+                      ? 'Xác nhận bạn ĐÃ cập nhật mô tả này lên Google Maps (đúng cơ sở)?'
+                      : 'Xác nhận bạn ĐÃ đăng bài này lên Google Maps (đúng cơ sở)?'
+                    if (!window.confirm(confirmMsg)) {
+                      return
+                    }
+                    patch(
+                      { final_content: finalText, status: 'published' },
+                      isDescription ? 'Đã ghi nhận: mô tả đã cập nhật trên Google' : 'Đã ghi nhận: bài đã đăng trên Google'
+                    )
+                  }}
+                >
+                  {isDescription ? 'Đã cập nhật trên Google' : 'Đã đăng trên Google'}
+                </button>
+              )
+              return (
+                <>
+                  {!isPublished && !isApproved ? approveBtn : null}
+                  {isApproved ? publishedBtn('primary-button') : null}
+                  <button
+                    className="secondary-button"
+                    disabled={saving || !finalText.trim()}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(finalText)
+                        showToast(isDescription ? 'Đã copy mô tả. Hãy dán vào hồ sơ Google của bạn' : 'Đã copy bài. Hãy dán lên Google của bạn')
+                      } catch {
+                        showToast('Không copy được. Hãy chọn toàn bộ text và copy thủ công (Ctrl+C).')
+                      }
+                    }}
+                  >
+                    {isDescription ? 'Copy mô tả' : 'Copy bài'}
+                  </button>
+                  <details className="review-more" style={{ flexBasis: '100%' }}>
+                    <summary style={{ cursor: 'pointer', color: 'var(--muted-foreground)', fontSize: 13.5 }}>Thêm</summary>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                      <button className="secondary-button" disabled={saving} onClick={() => patch({ final_content: finalText }, 'Đã lưu chỉnh sửa')}>
+                        <Check size={16} />
+                        Lưu chỉnh sửa
+                      </button>
+                      {!isPublished && !isApproved ? publishedBtn('secondary-button') : null}
+                    </div>
+                  </details>
+                </>
+              )
+            })()}
           </div>
         </Card>
       </div>
