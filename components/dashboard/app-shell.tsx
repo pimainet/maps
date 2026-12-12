@@ -9,13 +9,14 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { InfoTip } from '@/components/ui/info-tip'
 import { usePathname, useRouter } from 'next/navigation'
-import { ChevronsUpDown, ClipboardCheck, CreditCard, FileText, House, ListChecks, LogOut, Menu, Plus, Settings, Sparkles, Store, X } from 'lucide-react'
+import { BarChart3, ChevronsUpDown, ClipboardCheck, CreditCard, FileText, House, ListChecks, LogOut, MapPinned, Menu, MessageSquareReply, Plus, Settings, Sparkles, Store, X } from 'lucide-react'
 import { ToastProvider } from './toast-context'
 import { ConsentGate } from '@/components/legal/consent-gate'
 import { Brand } from './brand'
 import { ROLE_LABEL } from '@/lib/ui-constants'
 import { dedupeFetch } from '@/lib/dedupe-fetch'
-import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
+import { DONE_FOR_YOU_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED } from '@/lib/features'
+import { clientIdInPath } from '@/lib/owner/access'
 import { ShopOwnerGate, useShopOwnerNav } from '@/components/owner/shop-owner-gate'
 
 function NavItem({ icon: Icon, label, active, href, count, onNavigate }: any) {
@@ -35,6 +36,7 @@ type CurrentUser = {
   workspaceName: string
   clientLimit: { maxClients: number; clientCount: number; canAddMore: boolean } | null
   isSuperadmin: boolean
+  workspaceCount: number
 }
 
 type PageInfo = { title: string; subtitle: string }
@@ -105,6 +107,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           workspaceName: data.activeWorkspace?.name || 'Chưa có không gian làm việc',
           clientLimit: data.clientLimit || null,
           isSuperadmin: !!data.profile.is_superadmin,
+          workspaceCount: Array.isArray(data.workspaces) ? data.workspaces.length : 1,
         })
         if (Array.isArray(data.workspaces) && data.workspaces.length === 0) {
           router.push('/workspaces/new')
@@ -148,6 +151,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const canAddMore = currentUser?.clientLimit?.canAddMore
   const roleLabel = shopNav.isShop ? 'Chủ quán' : ROLE_LABEL[currentUser?.role || ''] || 'Thành viên'
   const closeMenu = () => setMobileOpen(false)
+  // Chủ tài khoản tự đăng ký: lối tắt tới quán đang xem (hoặc quán duy nhất). Thành viên được mời không có các mục này.
+  const selfServe = shopNav.isShop && shopNav.role === 'owner'
+  const activeClientId = clientIdInPath(pathname) || (shopNav.clients.length === 1 ? shopNav.clients[0].id : null)
+  // Thành viên nhiều không gian làm việc vẫn đổi được; còn lại chỉ hiện tên, không có liên kết "Không gian làm việc".
+  const workspaceSwitchable = !shopNav.isShop || (currentUser?.workspaceCount ?? 1) > 1
 
   return (
     <div className="app-shell">
@@ -159,6 +167,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
+        {workspaceSwitchable ? (
         <Link href="/workspaces" className="workspace" onClick={closeMenu} title="Đổi không gian làm việc">
           <div className="workspace-avatar">{(currentUser?.workspaceName || 'LG').slice(0, 2).toUpperCase()}</div>
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -167,6 +176,15 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           </div>
           <ChevronsUpDown size={16} style={{ color: 'var(--muted-foreground)', flex: '0 0 auto' }} />
         </Link>
+        ) : (
+          <div className="workspace" style={{ cursor: 'default' }}>
+          <div className="workspace-avatar">{(currentUser?.workspaceName || 'LG').slice(0, 2).toUpperCase()}</div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <p className="workspace-name">{currentUser?.workspaceName || 'Đang tải…'}</p>
+            <p className="workspace-plan">{roleLabel}</p>
+          </div>
+          </div>
+        )}
 
         <nav>
           {shopNav.isShop ? (
@@ -191,7 +209,16 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                   />
                 ))
               )}
+              {selfServe && activeClientId && (
+                <>
+                  <NavItem icon={ClipboardCheck} label="Kiểm tra hồ sơ" active={pathname.includes('/audit')} href={`/clients/${activeClientId}/audit`} onNavigate={closeMenu} />
+                  {REVIEW_INBOX_ENABLED && <NavItem icon={MessageSquareReply} label="Đánh giá" active={pathname.includes('/reviews')} href={`/clients/${activeClientId}/reviews`} onNavigate={closeMenu} />}
+                  {RANK_GRID_ENABLED && <NavItem icon={MapPinned} label="Thứ hạng" active={pathname.includes('/rank')} href={`/clients/${activeClientId}/rank`} onNavigate={closeMenu} />}
+                  <NavItem icon={BarChart3} label="Báo cáo tháng" active={pathname.includes('/monthly-report')} href={`/clients/${activeClientId}/monthly-report`} onNavigate={closeMenu} />
+                </>
+              )}
               <div className="nav-gap" />
+              {selfServe && <NavItem icon={CreditCard} label="Gói dịch vụ" active={pathname.startsWith('/billing')} href="/billing" onNavigate={closeMenu} />}
               <NavItem icon={Settings} label="Cài đặt" active={pathname.startsWith('/settings')} href="/settings" onNavigate={closeMenu} />
             </>
           ) : (
@@ -276,6 +303,18 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               <Sparkles size={22} />
               <span>{shopNav.clients.length > 1 ? 'Quán' : 'Báo cáo'}</span>
             </Link>
+            {selfServe && activeClientId && (
+              <Link href={`/clients/${activeClientId}/audit`} className={pathname.includes('/audit') ? 'active' : ''}>
+                <ClipboardCheck size={22} />
+                <span>Kiểm tra</span>
+              </Link>
+            )}
+            {selfServe && (
+              <Link href="/billing" className={pathname.startsWith('/billing') ? 'active' : ''}>
+                <CreditCard size={22} />
+                <span>Gói</span>
+              </Link>
+            )}
             <Link href="/settings" className={pathname.startsWith('/settings') ? 'active' : ''}>
               <Settings size={22} />
               <span>Cài đặt</span>

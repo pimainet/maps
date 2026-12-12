@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { Card } from '@/components/dashboard/shared'
-import { OwnerView } from '@/components/owner/owner-view'
-import { OWNER_VIEW_ENABLED } from '@/lib/features'
-import { canSeeStaffUi } from '@/lib/owner/access'
+import { OwnerView, type OwnerTool } from '@/components/owner/owner-view'
+import { OWNER_VIEW_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED } from '@/lib/features'
+import { canSeeStaffUi, customerRoleOf } from '@/lib/owner/access'
 import type { OwnerApproval, OwnerViewData } from '@/lib/owner/types'
 
 export default function OwnerPage() {
@@ -15,6 +15,7 @@ export default function OwnerPage() {
   const [data, setData] = useState<OwnerViewData | null>(null)
   const [error, setError] = useState('')
   const [staffBack, setStaffBack] = useState(false)
+  const [selfServe, setSelfServe] = useState(false)
 
   const load = useCallback(async () => {
     setError('')
@@ -29,7 +30,11 @@ export default function OwnerPage() {
     load().catch((e) => setError(e.message))
     fetch('/api/me')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setStaffBack(canSeeStaffUi({ role: d?.activeRole, isSuperadmin: !!d?.profile?.is_superadmin })))
+      .then((d) => {
+        const who = { role: d?.activeRole, isSuperadmin: !!d?.profile?.is_superadmin }
+        setStaffBack(canSeeStaffUi(who))
+        setSelfServe(customerRoleOf(who) === 'owner')
+      })
       .catch(() => {})
   }, [load])
 
@@ -61,5 +66,14 @@ export default function OwnerPage() {
         <div className="owner-skeleton" />
       </div>
     )
-  return <OwnerView data={data} onApprove={approve} staffBackHref={staffBack ? `/clients/${id}` : null} />
+  // Chủ tài khoản tự đăng ký: lối tắt tới các màn hình họ dùng hằng ngày (thành viên được mời chỉ có báo cáo).
+  const tools: OwnerTool[] | undefined = selfServe
+    ? [
+        { key: 'audit', href: `/clients/${id}/audit`, label: 'Kiểm tra hồ sơ' },
+        ...(REVIEW_INBOX_ENABLED ? [{ key: 'reviews' as const, href: `/clients/${id}/reviews`, label: 'Đánh giá' }] : []),
+        ...(RANK_GRID_ENABLED ? [{ key: 'rank' as const, href: `/clients/${id}/rank`, label: 'Thứ hạng' }] : []),
+        { key: 'billing', href: '/billing', label: 'Gói dịch vụ' },
+      ]
+    : undefined
+  return <OwnerView data={data} onApprove={approve} staffBackHref={staffBack ? `/clients/${id}` : null} tools={tools} />
 }

@@ -21,7 +21,7 @@ import {
 import { LEDGER_ORDER, OWNER_PRICE_LIST, roiDefaultsFor, GENERIC_ROI_DEFAULT } from '../lib/owner/price-list'
 import { buildPerfUrl, perfLocationName } from '../lib/owner/performance'
 import { demoOwnerView } from '../lib/owner/demo'
-import { canSeeStaffUi, clientIdInPath, isShopOwnerAllowedPath, isShopOwnerViewer, shopOwnerHomePath, shopOwnerRedirect } from '../lib/owner/access'
+import { canSeeStaffUi, clientIdInPath, customerRoleOf, isShopOwnerAllowedPath, isShopOwnerViewer, shopOwnerHomePath, shopOwnerRedirect } from '../lib/owner/access'
 import { hasPhoneNumber } from '../lib/content-phone'
 
 let n = 0
@@ -233,11 +233,14 @@ t('hire-out comparison never says đơn giá and states the package is what they
 // ── Phân quyền / chuyển hướng ────────────────────────────────────────────────
 t('only invited members (not owner/admin/superadmin) are shop-owner viewers', () => {
   assert.equal(isShopOwnerViewer({ role: 'member' }), true)
-  assert.equal(isShopOwnerViewer({ role: 'owner' }), false)
+  // Chủ tài khoản tự đăng ký (owner, không phải superadmin) cũng là khách hàng
+  assert.equal(isShopOwnerViewer({ role: 'owner' }), true)
+  assert.equal(isShopOwnerViewer({ role: 'owner', isSuperadmin: true }), false)
   assert.equal(isShopOwnerViewer({ role: 'admin' }), false)
   assert.equal(isShopOwnerViewer({ role: 'member', isSuperadmin: true }), false)
   assert.equal(isShopOwnerViewer({ role: null }), false)
-  assert.equal(canSeeStaffUi({ role: 'owner' }), true)
+  assert.equal(canSeeStaffUi({ role: 'owner' }), false)
+  assert.equal(canSeeStaffUi({ role: 'owner', isSuperadmin: true }), true)
   assert.equal(canSeeStaffUi({ role: 'admin' }), true)
   assert.equal(canSeeStaffUi({ role: 'member' }), false)
   assert.equal(canSeeStaffUi({ role: 'member', isSuperadmin: true }), true)
@@ -270,6 +273,63 @@ t('one shop → land on its owner screen; many shops → chooser; keep client if
   assert.equal(shopOwnerRedirect('/clients/new', [a, b]), '/')
   assert.equal(shopOwnerRedirect('/billing', [a]), `/clients/${a.id}/owner`)
   assert.equal(isShopOwnerAllowedPath('/agency'), false)
+})
+
+t('customerRoleOf: superadmin/admin keep the staff UI; member and self-serve owner are customers', () => {
+  assert.equal(customerRoleOf({ role: 'member' }), 'member')
+  assert.equal(customerRoleOf({ role: 'owner' }), 'owner')
+  assert.equal(customerRoleOf({ role: 'owner', isSuperadmin: true }), null)
+  assert.equal(customerRoleOf({ role: 'member', isSuperadmin: true }), null)
+  assert.equal(customerRoleOf({ role: 'admin' }), null)
+  assert.equal(customerRoleOf({ role: null }), null)
+  assert.equal(customerRoleOf({}), null)
+})
+t('self-serve owner: 0 shops → /clients/new, 1 shop → owner screen, many → chooser', () => {
+  const a = { id: '11111111-1111-4111-8111-111111111111', name: 'A' }
+  const b = { id: '22222222-2222-4222-8222-222222222222', name: 'B' }
+  assert.equal(shopOwnerHomePath([], 'owner'), '/clients/new')
+  assert.equal(shopOwnerHomePath([], 'member'), '/') // thành viên được mời không tự thêm quán
+  assert.equal(shopOwnerHomePath([a], 'owner'), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerHomePath([a, b], 'owner'), '/')
+  assert.equal(shopOwnerRedirect('/', [], 'owner'), '/clients/new')
+  assert.equal(shopOwnerRedirect('/', [], 'member'), null)
+  assert.equal(shopOwnerRedirect('/', [a], 'owner'), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerRedirect('/', [a, b], 'owner'), null)
+  // Không vòng lặp: /clients/new là trang được ở lại, kể cả khi chưa có quán
+  assert.equal(shopOwnerRedirect('/clients/new', [], 'owner'), null)
+  assert.equal(shopOwnerRedirect('/clients/new', [a], 'owner'), null)
+  // Chưa có quán mà mở trang nhân viên → đưa tới thêm quán
+  assert.equal(shopOwnerRedirect('/clients', [], 'owner'), '/clients/new')
+  assert.equal(shopOwnerRedirect('/agency', [], 'owner'), '/clients/new')
+})
+t('self-serve owner reaches the core screens; staff-only screens still redirect', () => {
+  const a = { id: '11111111-1111-4111-8111-111111111111', name: 'A' }
+  for (const path of [
+    `/clients/${a.id}/owner`, `/clients/${a.id}/audit`, `/clients/${a.id}/reviews`, `/clients/${a.id}/rank`,
+    `/clients/${a.id}/monthly-report`, `/clients/${a.id}/photos`, `/clients/${a.id}/plan`,
+    '/clients/new', '/contents/abc', '/billing', '/settings', '/tasks', '/contents', '/workspaces',
+  ]) {
+    assert.equal(isShopOwnerAllowedPath(path, 'owner'), true, `owner should reach ${path}`)
+    assert.equal(shopOwnerRedirect(path, [a], 'owner'), null, `owner should stay on ${path}`)
+  }
+  // Màn hình nhân viên vẫn bị chặn
+  for (const path of ['/agency', '/billing/admin', '/clients', `/clients/${a.id}`, `/clients/${a.id}/report`, '/workspaces-x']) {
+    assert.equal(isShopOwnerAllowedPath(path, 'owner'), false, `owner should not stay on ${path}`)
+  }
+  assert.equal(shopOwnerRedirect('/agency', [a], 'owner'), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerRedirect(`/clients/${a.id}`, [a], 'owner'), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerRedirect('/billing/admin', [a], 'owner'), `/clients/${a.id}/owner`)
+  assert.equal(isShopOwnerAllowedPath(`/clients/${a.id}/audit/x`, 'owner'), false)
+})
+t('invited member stays tight: no self-serve screens', () => {
+  const a = { id: '11111111-1111-4111-8111-111111111111', name: 'A' }
+  for (const path of ['/clients/new', '/billing', '/tasks', '/contents', `/clients/${a.id}/audit`, `/clients/${a.id}/reviews`, `/clients/${a.id}/rank`, `/clients/${a.id}/plan`]) {
+    assert.equal(isShopOwnerAllowedPath(path), false, `member should not stay on ${path}`)
+    assert.equal(isShopOwnerAllowedPath(path, 'member'), false)
+  }
+  assert.equal(shopOwnerRedirect(`/clients/${a.id}/audit`, [a], 'member'), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerRedirect('/billing', [a], 'member'), `/clients/${a.id}/owner`)
+  assert.equal(shopOwnerRedirect('/clients/new', [], 'member'), '/')
 })
 
 console.log(`test-owner-view: ${n} nhóm kiểm tra đạt`)

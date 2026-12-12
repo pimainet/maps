@@ -1,12 +1,13 @@
 'use client'
 
-// Khi cờ OWNER_VIEW_ENABLED bật: thành viên được mời (role member) mở trang chủ
-// hoặc giao diện nhân viên sẽ được chuyển tới /clients/[id]/owner (hoặc trang chọn quán).
-// Nhân viên (owner/admin/superadmin) không bị đổi đường đi.
+// Khi cờ OWNER_VIEW_ENABLED bật (mặc định): khách hàng (thành viên được mời, hoặc chủ tài khoản
+// tự đăng ký không phải superadmin) mở trang chủ hoặc giao diện nhân viên sẽ được chuyển tới
+// /clients/[id]/owner, trang chọn quán, hoặc /clients/new khi chưa có quán nào.
+// Nhân viên (superadmin/admin) không bị đổi đường đi.
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { OWNER_VIEW_ENABLED } from '@/lib/features'
-import { isShopOwnerViewer, shopOwnerRedirect, type ClientOption } from '@/lib/owner/access'
+import { customerRoleOf, shopOwnerRedirect, type ClientOption, type CustomerRole } from '@/lib/owner/access'
 import { dedupeFetch } from '@/lib/dedupe-fetch'
 
 type Me = { activeRole?: string | null; profile?: { is_superadmin?: boolean } | null }
@@ -23,16 +24,16 @@ export function ShopOwnerGate({ children }: { children: React.ReactNode }) {
       try {
         const meRes = await dedupeFetch('/api/me')
         const me: Me | null = meRes.ok ? await meRes.json() : null
-        const shop = isShopOwnerViewer({ role: me?.activeRole, isSuperadmin: !!me?.profile?.is_superadmin })
+        const role = customerRoleOf({ role: me?.activeRole, isSuperadmin: !!me?.profile?.is_superadmin })
         if (cancelled) return
-        if (!shop) {
+        if (!role) {
           setReady(true)
           return
         }
         const cRes = await dedupeFetch('/api/clients')
         const raw = cRes.ok ? await cRes.json() : []
         const clients: ClientOption[] = (Array.isArray(raw) ? raw : []).map((c: any) => ({ id: c.id, name: c.name }))
-        const to = shopOwnerRedirect(pathname, clients)
+        const to = shopOwnerRedirect(pathname, clients, role)
         if (cancelled) return
         if (to && to !== pathname) {
           router.replace(to)
@@ -60,10 +61,13 @@ export function ShopOwnerGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-export function useShopOwnerNav(): { ready: boolean; isShop: boolean; clients: ClientOption[] } {
-  const [state, setState] = useState<{ ready: boolean; isShop: boolean; clients: ClientOption[] }>({
+export type ShopNav = { ready: boolean; isShop: boolean; role: CustomerRole | null; clients: ClientOption[] }
+
+export function useShopOwnerNav(): ShopNav {
+  const [state, setState] = useState<ShopNav>({
     ready: !OWNER_VIEW_ENABLED,
     isShop: false,
+    role: null,
     clients: [],
   })
   useEffect(() => {
@@ -73,17 +77,17 @@ export function useShopOwnerNav(): { ready: boolean; isShop: boolean; clients: C
       try {
         const meRes = await dedupeFetch('/api/me')
         const me: Me | null = meRes.ok ? await meRes.json() : null
-        const shop = isShopOwnerViewer({ role: me?.activeRole, isSuperadmin: !!me?.profile?.is_superadmin })
-        if (!shop) {
-          if (!cancelled) setState({ ready: true, isShop: false, clients: [] })
+        const role = customerRoleOf({ role: me?.activeRole, isSuperadmin: !!me?.profile?.is_superadmin })
+        if (!role) {
+          if (!cancelled) setState({ ready: true, isShop: false, role: null, clients: [] })
           return
         }
         const cRes = await dedupeFetch('/api/clients')
         const raw = cRes.ok ? await cRes.json() : []
         const clients: ClientOption[] = (Array.isArray(raw) ? raw : []).map((c: any) => ({ id: c.id, name: c.name }))
-        if (!cancelled) setState({ ready: true, isShop: true, clients })
+        if (!cancelled) setState({ ready: true, isShop: true, role, clients })
       } catch {
-        if (!cancelled) setState({ ready: true, isShop: false, clients: [] })
+        if (!cancelled) setState({ ready: true, isShop: false, role: null, clients: [] })
       }
     })()
     return () => {

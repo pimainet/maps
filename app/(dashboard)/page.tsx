@@ -11,7 +11,7 @@ import { TASK_TYPE_LABEL } from '@/lib/ui-constants'
 import { summarizeProgress } from '@/lib/progress'
 import { dedupeFetch } from '@/lib/dedupe-fetch'
 import { OWNER_VIEW_ENABLED } from '@/lib/features'
-import { isShopOwnerViewer, shopOwnerHomePath } from '@/lib/owner/access'
+import { customerRoleOf, shopOwnerHomePath } from '@/lib/owner/access'
 import { ShopOwnerHome } from '@/components/owner/shop-owner-home'
 import { InfoTip } from '@/components/ui/info-tip'
 
@@ -75,11 +75,15 @@ export default function HomePage() {
       setClients(list)
       setContents(Array.isArray(ct) ? ct : [])
       setTasks(Array.isArray(t) ? t : [])
-      const shop = OWNER_VIEW_ENABLED && isShopOwnerViewer({ role: me?.activeRole, isSuperadmin: !!me?.profile?.is_superadmin })
-      setShopView(shop)
-      if (shop && list.length === 1) {
-        router.replace(shopOwnerHomePath(list))
-        return
+      const role = OWNER_VIEW_ENABLED ? customerRoleOf({ role: me?.activeRole, isSuperadmin: !!me?.profile?.is_superadmin }) : null
+      setShopView(role !== null)
+      if (role) {
+        // Một quán → vào thẳng màn hình chủ quán; chưa có quán (chủ tài khoản tự đăng ký) → thêm quán đầu tiên.
+        const home = shopOwnerHomePath(list, role)
+        if (home !== '/') {
+          router.replace(home)
+          return
+        }
       }
       setLoading(false)
     }
@@ -117,6 +121,7 @@ export default function HomePage() {
 
   const nextDue = next ? dueInfo(next.due_date) : null
 
+  if (shopView && loading) return <div className="owner-page"><div className="owner-skeleton hero" /><div className="owner-skeleton" /></div>
   if (shopView) return <ShopOwnerHome clients={clients.map((c) => ({ id: c.id, name: c.name }))} />
 
   return (

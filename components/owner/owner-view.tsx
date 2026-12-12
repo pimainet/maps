@@ -10,12 +10,15 @@ import {
   Camera,
   Check,
   ClipboardCheck,
+  CreditCard,
   Eye,
   FileText,
   Globe,
   Link2,
   MapPin,
+  MapPinned,
   MessageSquareQuote,
+  MessageSquareReply,
   Navigation,
   PenLine,
   Phone,
@@ -44,7 +47,12 @@ type Props = {
   onApprove?: (a: OwnerApproval) => Promise<void>
   /** Chỉ hiện với owner/admin/superadmin: quay lại giao diện nhân viên. */
   staffBackHref?: string | null
+  /** Lối tắt 1 chạm cho chủ tài khoản tự đăng ký (Kiểm tra hồ sơ, Đánh giá, Thứ hạng, Gói dịch vụ). */
+  tools?: OwnerTool[]
 }
+
+export type OwnerTool = { key: 'audit' | 'reviews' | 'rank' | 'billing'; href: string; label: string }
+const TOOL_ICON = { audit: ClipboardCheck, reviews: MessageSquareReply, rank: MapPinned, billing: CreditCard } as const
 
 const METRICS: { key: ResultMetric; label: string; hint: string; icon: any }[] = [
   { key: 'views', label: 'Lượt khách nhìn thấy quán', hint: 'trên Google Maps và Google Tìm kiếm', icon: Eye },
@@ -507,7 +515,7 @@ function Timeline({ data }: { data: OwnerViewData }) {
   )
 }
 
-export function OwnerView({ data, onApprove, staffBackHref }: Props) {
+export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
   const greetingName = data.client.name
   const g = new Date(new Date(data.generatedAt).getTime() + 7 * 3_600_000)
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -535,6 +543,19 @@ export function OwnerView({ data, onApprove, staffBackHref }: Props) {
         <span><strong>Báo cáo tháng</strong><br /><span className="owner-muted">Khách liên hệ, đánh giá, thứ hạng, một màn hình, so với tháng trước.</span></span>
         <span className="owner-link">Xem →</span>
       </Link>
+
+      {tools && tools.length > 0 && !data.demo && (
+        <nav className="module-grid owner-tools" aria-label="Công cụ cho quán" style={{ marginTop: 0 }}>
+          {tools.map((t) => {
+            const Icon = TOOL_ICON[t.key]
+            return (
+              <Link key={t.key} href={t.href} className="module-tile" style={{ textDecoration: 'none' }}>
+                <Icon size={18} /> <span>{t.label}</span>
+              </Link>
+            )
+          })}
+        </nav>
+      )}
 
       <section className="owner-card owner-approvals">
         <p className="owner-eyebrow">

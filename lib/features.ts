@@ -53,13 +53,13 @@ export function reviewWatchCronOn(): boolean {
 export const DONE_FOR_YOU_ENABLED = process.env.NEXT_PUBLIC_DONE_FOR_YOU_ENABLED === 'true'
 
 /**
- * OWNER_VIEW_ENABLED (mặc định TẮT) -> màn hình dành cho CHỦ QUÁN (/clients/[id]/owner, API /api/owner):
+ * OWNER_VIEW_ENABLED (mặc định BẬT; tắt bằng NEXT_PUBLIC_OWNER_VIEW_ENABLED=false) -> màn hình dành cho CHỦ QUÁN (/clients/[id]/owner, API /api/owner):
  * kết quả từ Google (lượt xem, gọi, chỉ đường, bấm website), giá trị nhận được, việc chờ duyệt, việc đã làm.
- * Bật bằng NEXT_PUBLIC_OWNER_VIEW_ENABLED=true rồi redeploy. Không cần migration.
+ * Khách hàng (thành viên được mời và chủ tài khoản tự đăng ký, không phải superadmin) vào màn hình này mặc định. Đặt NEXT_PUBLIC_OWNER_VIEW_ENABLED=false rồi redeploy để tắt. Không cần migration.
  * Số liệu Google cần kết nối Google (business.manage) và bật "Business Profile Performance API" trong Google Cloud.
  * Trang minh hoạ /owner-preview (dữ liệu giả, luôn gắn nhãn) chỉ mở khi chạy dev hoặc NEXT_PUBLIC_OWNER_VIEW_DEMO=true.
  */
-export const OWNER_VIEW_ENABLED = process.env.NEXT_PUBLIC_OWNER_VIEW_ENABLED === 'true'
+export const OWNER_VIEW_ENABLED = process.env.NEXT_PUBLIC_OWNER_VIEW_ENABLED !== 'false'
 
 export function ownerPreviewOn(): boolean {
   return OWNER_VIEW_ENABLED && (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_OWNER_VIEW_DEMO === 'true')

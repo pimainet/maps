@@ -15,7 +15,7 @@ const small: React.CSSProperties = { margin: '6px 0', fontSize: 13, lineHeight: 
 function ComparisonBlock({ c }: { c: AuditComparison }) {
   if (!c.comparable) {
     return (
-      <div className="insight" style={{ background: 'var(--surface-muted, #f5f5f5)' }}>
+      <div className="insight" style={{ background: 'rgb(255 255 255 / 0.04)', border: '1px solid var(--border)' }}>
         <h3>So với lần trước</h3>
         <p style={small}>{'reason' in c && c.reason ? c.reason : 'Chưa so sánh được với lần trước.'}</p>
       </div>

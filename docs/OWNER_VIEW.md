@@ -4,7 +4,7 @@ Màn hình riêng cho **chủ doanh nghiệp không biết gì về SEO Maps**. 
 Mục tiêu: chủ quán thấy rõ khách tìm tới mình ra sao, đã được làm những việc gì, và số tiền bỏ ra đáng giá — kể cả có lời.
 
 - Đường dẫn: `/clients/[id]/owner`.
-- Cờ: `NEXT_PUBLIC_OWNER_VIEW_ENABLED=true` (trong `lib/features.ts`, mặc định tắt). **Không cần migration.**
+- Cờ: `NEXT_PUBLIC_OWNER_VIEW_ENABLED=true` (trong `lib/features.ts`, mặc định BẬT; đặt `=false` để tắt). **Không cần migration.**
 - API: `GET /api/owner?client_id=…` → `OwnerViewData` (`lib/owner/types.ts`). Quyền: JWT người dùng
   (`getClientById` + RLS) trước khi đọc bằng service role; mọi truy vấn lọc theo `client_id` **và** `workspace_id`.
   Không mở rộng quyền so với trước.
@@ -107,6 +107,6 @@ Mặc định theo ngành (`INDUSTRY_ROI_DEFAULTS`, khớp theo tên ngành ti�
 
 ## Bật lên production
 
-1. Vercel: `NEXT_PUBLIC_OWNER_VIEW_ENABLED=true` → redeploy.
+1. Mặc định bật; muốn tắt: Vercel `NEXT_PUBLIC_OWNER_VIEW_ENABLED=false` → redeploy.
 2. Google Cloud: bật Business Profile Performance API cho project OAuth.
 3. Không có migration.

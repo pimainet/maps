@@ -14,6 +14,7 @@ import { LockedCard, UpgradeBanner } from '@/components/dashboard/upgrade-prompt
 import type { SnapshotSummary } from '@/lib/gbp-audit-fields'
 import { formatAuditDate, legacyAuditNotice, storedAuditKind, type StoredAuditKind } from '@/lib/audit-legacy'
 import { SectionTitle } from '@/components/ui/info-tip'
+import { AuditProgress } from '@/components/dashboard/audit-progress'
 
 type DataInfo = {
   origin: 'cache' | 'live' | 'stored_after_failure'
@@ -48,6 +49,8 @@ export default function ClientAuditPage() {
   const [stored, setStored] = useState<{ kind: StoredAuditKind; createdAt: string | null } | null>(null)
   const outputLanguage = 'Tiếng Việt'
   const [note, setNote] = useState('')
+  // Ngày lần kiểm tra trước (nếu đã có), giữ lại khi đang chạy lần mới để màn hình chờ hiện được.
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null)
 
   useEffect(() => {
     async function load() {
@@ -68,6 +71,7 @@ export default function ClientAuditPage() {
             setReport(kind === 'v2' ? row.checks_json : null)
             setLocks(row.locks || null)
             setStored({ kind, createdAt: row.created_at || null })
+            setLastCheckedAt(row.created_at ? formatAuditDate(row.created_at) : null)
           }
         } catch {
           /* bỏ qua */
@@ -161,20 +165,15 @@ export default function ClientAuditPage() {
         <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button className="primary-button" onClick={handleRunAudit} disabled={running}>
             {running && <Loader2 size={16} className="animate-spin" />}
-            {running ? 'Đang lấy dữ liệu và kiểm tra…' : 'Kiểm tra hồ sơ'}
+            {running ? 'Đang kiểm tra…' : 'Kiểm tra hồ sơ'}
           </button>
           <button className="secondary-button" onClick={() => router.push(`/clients/${client.id}/plan`)}>
             Xem kế hoạch hiện tại
           </button>
-          {running && (
-            <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-              Lấy hồ sơ và review từ Google Maps rồi chấm điểm, thường mất 30–90 giây. Bạn đừng tắt trang.
-            </span>
-          )}
         </div>
 
         {summary && dataInfo && (
-          <div role="status" style={{ marginTop: 16, padding: 12, borderRadius: 8, background: 'var(--surface-muted, #f5f5f5)', fontSize: 13 }}>
+          <div role="status" style={{ marginTop: 16, padding: 12, borderRadius: 8, background: 'rgb(255 255 255 / 0.04)', border: '1px solid var(--border)', fontSize: 13 }}>
             <strong>Dữ liệu Google Maps đã dùng</strong>
             <p style={{ margin: '6px 0' }}>
               {ORIGIN_NOTE[dataInfo.origin]}
@@ -191,10 +190,12 @@ export default function ClientAuditPage() {
         )}
       </Card>
 
+      {running && <AuditProgress name={client.name} subtitle={[client.industry, client.area].filter(Boolean).join(' · ')} lastCheckedAt={lastCheckedAt} />}
+
       {result && (
         <>
           {stored && (
-            <div role="status" style={{ marginTop: 8, padding: 12, borderRadius: 8, background: 'var(--surface-muted, #f5f5f5)', fontSize: 13 }}>
+            <div role="status" style={{ marginTop: 8, padding: 12, borderRadius: 8, background: 'rgb(255 255 255 / 0.04)', border: '1px solid var(--border)', fontSize: 13 }}>
               {stored.kind === 'legacy'
                 ? legacyAuditNotice(stored.createdAt)
                 : `Kết quả kiểm tra gần nhất${stored.createdAt ? `, ngày ${formatAuditDate(stored.createdAt)}` : ''}. Bấm "Kiểm tra hồ sơ" để cập nhật.`}
