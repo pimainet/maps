@@ -131,22 +131,34 @@ export function AuditResultView({
 
   const tilesCard = (
     <>
-      <div className="tile-grid">
+      <div className="gbar-card">
         {groups.map((g) => {
-          const tone = g.score == null ? 'idle' : g.score >= 7 ? 'ok' : g.score >= 4 ? 'mid' : 'low'
+          // Màu theo mức điểm: ≥ 7 tốt (xanh lá), 5–6 trung bình (xanh dương), ≤ 4 cần ưu tiên (đỏ san hô).
+          const tone = g.score == null ? 'idle' : g.score >= 7 ? 'ok' : g.score >= 5 ? 'mid' : 'low'
+          const pct = g.score == null ? 0 : Math.max(0, Math.min(100, g.score * 10))
           return (
-            <div className={`tile tile-${tone}`} key={g.key}>
-              <span className="tile-label">{g.label}</span>
-              {g.score == null ? (
-                <strong className="tile-none">Chưa đủ dữ liệu</strong>
-              ) : (
-                <strong className="tile-score">
-                  {g.score}
-                  <small>/10</small>
-                </strong>
-              )}
-              <div className="tile-bar" aria-hidden="true">
-                <i style={{ width: `${g.score == null ? 0 : Math.min(100, g.score * 10)}%` }} />
+            <div className={`gbar gbar-${tone}`} key={g.key}>
+              <div className="gbar-head">
+                <span className="gbar-label">{g.label}</span>
+                {g.score == null ? (
+                  <span className="gbar-none">Chưa đủ dữ liệu</span>
+                ) : (
+                  <strong className="gbar-score">
+                    {g.score}
+                    <small>/10</small>
+                  </strong>
+                )}
+              </div>
+              <div
+                className="gbar-track"
+                role="meter"
+                aria-label={g.label}
+                aria-valuemin={0}
+                aria-valuemax={10}
+                aria-valuenow={g.score ?? undefined}
+                aria-valuetext={g.score == null ? 'Chưa đủ dữ liệu' : `${g.score} trên 10`}
+              >
+                <i style={{ width: `${pct}%` }} />
               </div>
             </div>
           )
@@ -295,18 +307,24 @@ const FOLD_CSS = `
 .hero-jump { display:flex; gap:14px; flex-wrap:wrap; margin-top:4px; }
 .hero-jump a { font-size:13px; font-weight:600; color:var(--primary, #7c8cff); text-decoration:none; }
 .hero-jump a:hover { text-decoration:underline; text-underline-offset:3px; }
-.tile-grid { display:grid; gap:12px; grid-template-columns:repeat(2, minmax(0,1fr)); }
-@media (min-width: 720px) { .tile-grid { grid-template-columns:repeat(4, minmax(0,1fr)); } }
-.tile { display:grid; gap:6px; align-content:start; padding:14px 14px 12px; border-radius:14px; border:1px solid var(--border-strong); background:var(--card); }
-.tile-label { font-size:12.5px; color:var(--muted-foreground); line-height:1.35; }
-.tile-score { font-size:26px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
-.tile-score small { font-size:12px; font-weight:500; color:var(--muted-foreground); margin-left:2px; }
-.tile-none { font-size:13px; font-weight:500; color:var(--muted-foreground); line-height:1.4; padding:5px 0; }
-.tile-bar { height:5px; border-radius:3px; background:color-mix(in srgb, var(--border-strong) 60%, transparent); overflow:hidden; }
-.tile-bar i { display:block; height:100%; border-radius:3px; background:var(--muted-foreground); }
-.tile-ok .tile-bar i { background:var(--success, #4fbf93); }
-.tile-mid .tile-bar i { background:var(--primary, #7c8cff); }
-.tile-low .tile-bar i { background:var(--warning, #e3a53f); }
+.gbar-card { display:grid; gap:14px; padding:18px 20px; border-radius:14px; border:1px solid var(--border-strong); background:var(--card); }
+.gbar { display:grid; gap:7px; }
+.gbar-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.gbar-label { font-size:14px; font-weight:500; color:var(--card-foreground); line-height:1.3; min-width:0; }
+.gbar-score { font-size:15px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.gbar-score small { font-size:11.5px; font-weight:500; color:var(--muted-foreground); margin-left:1px; }
+.gbar-none { font-size:12.5px; color:var(--muted-foreground); white-space:nowrap; }
+.gbar-track { height:7px; border-radius:999px; background:rgb(154 163 194 / 0.14); overflow:hidden; }
+.gbar-track i { display:block; height:100%; border-radius:999px; background:var(--muted-foreground); transition:width .5s ease; }
+.gbar-ok .gbar-track i { background:var(--success, #6fd3a8); }
+.gbar-ok .gbar-score { color:var(--success, #6fd3a8); }
+.gbar-mid .gbar-track i { background:var(--primary, #7c8cff); }
+.gbar-mid .gbar-score { color:var(--primary, #7c8cff); }
+.gbar-low .gbar-track i { background:var(--danger, #f58a8a); }
+.gbar-low .gbar-score { color:var(--danger, #f58a8a); }
+@media (min-width: 720px) { .gbar-card { padding:22px 24px; gap:16px; } .gbar-label { font-size:14.5px; } }
+@media (max-width: 520px) { .gbar-card { padding:16px; gap:13px; } }
+@media (prefers-reduced-motion: reduce) { .gbar-track i { transition:none; } }
 .insight-pair { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
 @media (min-width: 720px) { .insight-pair { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 @media (max-width: 520px) { .hero-card { flex-direction:column; align-items:flex-start; gap:16px; } }
