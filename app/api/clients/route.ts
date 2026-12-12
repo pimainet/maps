@@ -1,11 +1,8 @@
 import { NextResponse } from 'next/server'
 import { publicError } from '@/lib/api-error'
-import {
-  getClients,
-  createClient,
-  getWorkspaceClientLimit,
-  findDuplicateClient,
-} from '@/lib/db'
+import { getClients, createClient, getWorkspaceClientLimit } from '@/lib/db'
+import { findClientConflict } from '@/lib/clients/dedupe-server'
+import { conflictResponseBody } from '@/lib/clients/dedupe'
 import { requireActiveWorkspaceId } from '@/lib/auth'
 import {
   canonicalizePlaceId,
@@ -64,29 +61,12 @@ export async function POST(req: Request) {
     let place_id = canonicalizePlaceId(body.place_id) || extractPlaceIdFromUrl(gbp_link)
     const gbp_link_normalized = normalizeGbpLink(gbp_link)
 
-    // Chống trùng trong workspace
-    const dup = await findDuplicateClient({
+    // Chống trùng: cùng tài khoản (mở lại hồ sơ có sẵn) và khác tài khoản (không lộ thông tin tài khoản kia).
+    const conflict = await findClientConflict({
       workspaceId,
-      placeId: place_id,
-      gbpLinkNormalized: gbp_link_normalized,
+      input: { name, area: typeof body.area === 'string' ? body.area : null, place_id, gbp_link, gbp_link_normalized },
     })
-
-    if (dup) {
-      return NextResponse.json(
-        {
-          error: `Link/Place Google Maps này đã gắn với doanh nghiệp「${dup.client.name}」trong workspace. Không thể tạo trùng.`,
-          code: 'DUPLICATE_PLACE',
-          match_by: dup.match_by,
-          existing_client: {
-            id: dup.client.id,
-            name: dup.client.name,
-            place_id: dup.client.place_id,
-            gbp_link: dup.client.gbp_link,
-          },
-        },
-        { status: 409 }
-      )
-    }
+    if (conflict) return NextResponse.json(conflictResponseBody(conflict), { status: 409 })
 
     try {
       const data = await createClient({
@@ -109,11 +89,7 @@ export async function POST(req: Request) {
       const msg = err?.message || String(err)
       if (/duplicate|unique|uq_clients/i.test(msg)) {
         return NextResponse.json(
-          {
-            error:
-              'Doanh nghiệp với Place/Link Google Maps này đã tồn tại trong workspace (ràng buộc DB).',
-            code: 'DUPLICATE_PLACE',
-          },
+          { error: 'Cơ sở này đã có trong tài khoản của anh/chị.', code: 'DUPLICATE_CLIENT_SAME_WORKSPACE' },
           { status: 409 }
         )
       }

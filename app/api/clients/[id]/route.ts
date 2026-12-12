@@ -3,6 +3,8 @@ import { publicError } from '@/lib/api-error'
 import { requireActiveWorkspaceId } from '@/lib/auth'
 import { findDuplicateClient, getClientById, updateClientViaRpc } from '@/lib/db'
 import { buildClientEdit, placeKeyAfterPatch } from '@/lib/client-edit'
+import { findClientConflict } from '@/lib/clients/dedupe-server'
+import { conflictResponseBody } from '@/lib/clients/dedupe'
 
 export const runtime = 'nodejs'
 
@@ -72,6 +74,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         gbpLinkNormalized: 'gbp_link_normalized' in edit.patch ? edit.patch.gbp_link_normalized : client.gbp_link_normalized,
         excludeClientId: id,
       })
+      // Trùng với cơ sở của tài khoản khác: chặn, không nêu thông tin tài khoản kia.
+      const other = await findClientConflict({
+        workspaceId,
+        input: {
+          name: client.name,
+          place_id: 'place_id' in edit.patch ? edit.patch.place_id : client.place_id,
+          gbp_link: 'gbp_link' in edit.patch ? edit.patch.gbp_link : client.gbp_link,
+          gbp_link_normalized: 'gbp_link_normalized' in edit.patch ? edit.patch.gbp_link_normalized : client.gbp_link_normalized,
+        },
+        excludeClientId: id,
+      })
+      if (other?.conflict === 'other_workspace') return NextResponse.json(conflictResponseBody(other), { status: 409 })
       if (dup) {
         return NextResponse.json(
           {

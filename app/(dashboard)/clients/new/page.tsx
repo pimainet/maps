@@ -48,6 +48,11 @@ export default function NewClientPage() {
       const data = await res.json()
 
       if (!res.ok) {
+        if (res.status === 409 && data.code === 'DUPLICATE_CLIENT_SAME_WORKSPACE' && data.existing_client_id) {
+          showToast(data.error || 'Cơ sở này đã có trong tài khoản của anh/chị.')
+          router.push(`/clients/${data.existing_client_id}`)
+          return
+        }
         if (res.status === 409 && data.existing_client?.id) {
           setError((data.error || 'Cơ sở này đã có trong danh sách của anh/chị.') + ' Bấm「Mở hồ sơ đã có」bên dưới.')
           setDupClientId(data.existing_client.id)
