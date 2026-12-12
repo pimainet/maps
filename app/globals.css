@@ -1529,3 +1529,36 @@ strong.mb-low { color: var(--danger, #f58a8a); }
 @media (max-width: 760px) { .owner-review-facts strong { font-size: 20px; } }
 .owner-standing-item > .owner-rivals { grid-column: 1 / -1; margin-top: 0; }
 @media (min-width: 761px) { .owner-standing-item > .owner-rivals { grid-column: 2; } }
+
+/* Ảnh đi kèm bài viết */
+.final-with-photo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.final-with-photo > .post-photo { grid-column: 2; grid-row: 1; }
+.final-with-photo > .final-main { grid-column: 1; grid-row: 1; min-width: 0; }
+.post-photo { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: rgb(255 255 255 / 0.025); min-width: 0; }
+.post-photo-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.post-photo-title { margin: 0; font-size: 14px; font-weight: 600; }
+.post-photo-tag { display: inline-flex; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--primary); background: var(--primary-soft); }
+.post-photo-tag.chosen { color: var(--success); background: var(--success-soft); }
+.post-photo-frame { margin: 0; width: 100%; max-height: 340px; border-radius: 10px; overflow: hidden; background: rgb(0 0 0 / 0.35); display: grid; place-items: center; }
+.post-photo-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.post-photo-note { margin: 0; color: var(--muted-foreground); font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.post-photo-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.post-photo-actions .secondary-button { justify-content: center; text-decoration: none; }
+.post-photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.post-photo-thumb { position: relative; padding: 0; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 2px solid transparent; background: rgb(0 0 0 / 0.3); cursor: pointer; }
+.post-photo-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.post-photo-thumb.on { border-color: var(--primary); }
+.post-photo-thumb:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.post-photo-dot { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600; color: #0b1020; background: var(--success); }
+.post-photo-link { font-size: 13px; color: var(--primary); text-decoration: none; }
+.post-photo-link:hover { text-decoration: underline; }
+.post-photo-empty { grid-template-columns: auto 1fr; align-items: start; color: var(--muted-foreground); }
+.post-photo-empty > div { display: grid; gap: 4px; }
+.post-photo-empty .post-photo-title { color: var(--foreground); }
+@media (max-width: 900px) {
+  .final-with-photo { grid-template-columns: 1fr; }
+  .final-with-photo > .post-photo, .final-with-photo > .final-main { grid-column: 1; grid-row: auto; }
+  .post-photo-frame { max-height: 300px; }
+  .post-photo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.post-photo-empty .post-photo-note { display: block; overflow: visible; }

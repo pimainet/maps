@@ -11,6 +11,8 @@ import {
 import { requireActiveWorkspaceId } from '@/lib/auth'
 import { autoWriteContentBatch } from '@/lib/write-content'
 import { hasPhoneNumber, PHONE_REJECT_MESSAGE, stripPhoneNumbers } from '@/lib/content-phone'
+import { isUuid } from '@/lib/autopost/secret'
+import { postPhotosFor, savePostPhoto } from '@/lib/photos/post-photos'
 
 export const maxDuration = 300
 export const runtime = 'nodejs'
@@ -42,13 +44,17 @@ export async function GET(
     const history = await getLatestContentHistory(id, workspaceId)
 
     const { serp_analysis, ai_draft, critic_feedback } = parseEditNote(history?.edit_note)
+    const aiContent = history?.ai_version || ai_draft
+    const finalContent = history?.human_edited_version || history?.ai_version || ''
+    const photos = await postPhotosFor(content, { text: finalContent || aiContent || '' }, workspaceId)
 
     return NextResponse.json({
       ...content,
-      ai_content: history?.ai_version || ai_draft,
-      final_content: history?.human_edited_version || history?.ai_version || '',
+      ai_content: aiContent,
+      final_content: finalContent,
       serp_analysis,
       critic_feedback,
+      ...photos,
     })
   } catch (error: any) {
     const status = error.message?.includes('Unauthorized')
@@ -71,6 +77,17 @@ export async function PATCH(
 
     let updatedStatus = null
     const hasFinalContent = typeof body.final_content === 'string'
+
+    // Chỉ đổi ảnh đi kèm bài: không đụng nội dung / trạng thái.
+    if (body.photo_id !== undefined && !hasFinalContent && body.status === undefined) {
+      if (body.photo_id !== null && !isUuid(body.photo_id)) {
+        return NextResponse.json({ error: 'Ảnh không hợp lệ.' }, { status: 400 })
+      }
+      const current = await getContentById(id, workspaceId)
+      const r = await savePostPhoto(id, current.client_id, workspaceId, body.photo_id)
+      if (r.error) return NextResponse.json({ error: r.error }, { status: 400 })
+      return NextResponse.json({ photo_saved: r.saved, photo_id: body.photo_id })
+    }
 
     if (hasFinalContent && hasPhoneNumber(body.final_content)) {
       return NextResponse.json({ error: PHONE_REJECT_MESSAGE }, { status: 400 })

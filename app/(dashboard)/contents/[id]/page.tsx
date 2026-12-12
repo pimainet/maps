@@ -6,6 +6,7 @@ import { Check, FileText, Sparkles } from 'lucide-react'
 import { Badge, Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
 import { Details, InfoTip } from '@/components/ui/info-tip'
+import { PostPhoto } from '@/components/content/post-photo'
 
 export default function ContentDetailPage() {
   const { showToast } = useToast()
@@ -17,6 +18,14 @@ export default function ContentDetailPage() {
   const [error, setError] = useState('')
   const [finalText, setFinalText] = useState('')
   const [saving, setSaving] = useState(false)
+  const [photoInfo, setPhotoInfo] = useState<{
+    takes: boolean
+    candidates: any[]
+    suggestedId: string | null
+    selectedId: string | null
+    persist: boolean
+    libraryOn: boolean
+  }>({ takes: false, candidates: [], suggestedId: null, selectedId: null, persist: false, libraryOn: false })
 
   useEffect(() => {
     async function load() {
@@ -27,6 +36,14 @@ export default function ContentDetailPage() {
 
         setContentData(data)
         setFinalText(data.final_content || data.ai_content || '')
+        setPhotoInfo({
+          takes: data.takes_photo !== false && data.channel !== 'gbp_description',
+          candidates: Array.isArray(data.photo_candidates) ? data.photo_candidates : [],
+          suggestedId: data.suggested_photo_id ?? null,
+          selectedId: data.selected_photo_id ?? null,
+          persist: !!data.photo_persist,
+          libraryOn: !!data.photo_library_on,
+        })
       } catch (err: any) {
         setError(err.message || 'Có lỗi xảy ra')
       } finally {
@@ -76,6 +93,7 @@ export default function ContentDetailPage() {
   }
 
   const isDescription = content.channel === 'gbp_description'
+  const showPhoto = !isDescription && photoInfo.takes
 
   return (
     <>
@@ -146,6 +164,19 @@ export default function ContentDetailPage() {
               </h2>
             </div>
           </div>
+          <div className={showPhoto ? 'final-with-photo' : undefined}>
+          {showPhoto && (
+            <PostPhoto
+              contentId={content.id}
+              clientId={content.client_id ?? null}
+              candidates={photoInfo.candidates}
+              suggestedId={photoInfo.suggestedId}
+              selectedId={photoInfo.selectedId}
+              persist={photoInfo.persist}
+              libraryOn={photoInfo.libraryOn}
+            />
+          )}
+          <div className={showPhoto ? 'final-main' : undefined}>
           <textarea className="final-editor" value={finalText} onChange={(e) => setFinalText(e.target.value)} />
           {isDescription && (
             <p className={`char-count ${finalText.length > 750 ? 'over' : ''}`}>
@@ -231,6 +262,8 @@ export default function ContentDetailPage() {
                 </>
               )
             })()}
+          </div>
+          </div>
           </div>
         </Card>
       </div>
