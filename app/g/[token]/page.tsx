@@ -94,53 +94,55 @@ export default function OwnerGalleryApprovalPage() {
     : ''
 
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 16px' }}>
-      <Brand />
-      <h1 style={{ fontSize: 22, margin: '16px 0 4px' }}>
-        Duyệt ảnh đăng Google Maps{business ? ` — ${business}` : ''}
-      </h1>
-      <p style={{ color: '#6b7280', marginBottom: 16 }}>
-        Xem ảnh và danh mục, rồi bấm Duyệt hoặc Từ chối. Ảnh được duyệt sẽ đăng lên thư viện Google Maps
-        {expiryLabel ? ` (link dùng đến hết ngày ${expiryLabel})` : ''}.
-      </p>
-      {loading ? <p>Đang tải…</p> : null}
-      {error ? <p style={{ color: '#b91c1c' }}>{error}</p> : null}
-      {msg ? <p style={{ background: '#eff6ff', padding: 10, borderRadius: 8 }}>{msg}</p> : null}
-      {!loading && !error && photos.length === 0 ? <p>Không có ảnh nào trong lô này.</p> : null}
-      {!loading && !error && pending.length > 1 ? (
-        <p style={{ marginBottom: 16 }}>
-          <button type="button" className="primary-button" disabled={busy} onClick={() => act('approve_all')}>
-            <Check size={16} /> Duyệt tất cả ({pending.length} ảnh)
-          </button>
+    <div className="pub-page">
+      <div className="pub-wrap">
+        <Brand />
+        <h1 className="pub-title">Duyệt ảnh đăng Google Maps{business ? ` — ${business}` : ''}</h1>
+        <p className="pub-lead">
+          Xem ảnh và danh mục, rồi bấm Duyệt hoặc Từ chối. Ảnh được duyệt sẽ đăng lên thư viện Google Maps
+          {expiryLabel ? ` (link dùng đến hết ngày ${expiryLabel})` : ''}.
         </p>
-      ) : null}
-      <div style={{ display: 'grid', gap: 16 }}>
-        {photos.map((p) => (
-          <article key={p.id} style={{ border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'hidden' }}>
-            {p.thumb_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.thumb_url} alt={p.description || p.category_label} style={{ width: '100%', maxHeight: 360, objectFit: 'cover' }} />
-            ) : (
-              <div style={{ height: 160, background: '#f3f4f6' }} />
-            )}
-            <div style={{ padding: 12 }}>
-              <div style={{ fontSize: 13, color: '#6b7280' }}>
-                {p.category_label} · {p.status_label}
+        {loading ? <p className="pub-lead">Đang tải…</p> : null}
+        {error ? <p className="pub-error">{error}</p> : null}
+        {msg ? <p className="pub-note" role="status">{msg}</p> : null}
+        {!loading && !error && photos.length === 0 ? <p className="pub-empty">Lô này chưa có ảnh nào.</p> : null}
+        {!loading && !error && pending.length > 1 ? (
+          <div className="pub-bulk">
+            <button type="button" className="primary-button" disabled={busy} onClick={() => act('approve_all')}>
+              <Check size={16} /> Duyệt tất cả ({pending.length} ảnh)
+            </button>
+          </div>
+        ) : null}
+        <div className="pub-list">
+          {photos.map((p) => (
+            <article key={p.id} className="pub-card pub-photo-card">
+              <div className="pub-photo-frame">
+                {p.thumb_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.thumb_url} alt={p.description || p.category_label} />
+                ) : (
+                  <div className="pub-photo-blank" />
+                )}
               </div>
-              {p.description ? <p style={{ margin: '6px 0 0' }}>{p.description}</p> : null}
-              {p.status === 'proposed' ? (
-                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                  <button type="button" className="primary-button" disabled={busy} onClick={() => act('approve', [p.id])}>
-                    <Check size={16} /> Duyệt
-                  </button>
-                  <button type="button" className="secondary-button" disabled={busy} onClick={() => act('reject', [p.id])}>
-                    <X size={16} /> Từ chối
-                  </button>
+              <div className="pub-photo-body">
+                <div className="pub-sub">
+                  {p.category_label} · {p.status_label}
                 </div>
-              ) : null}
-            </div>
-          </article>
-        ))}
+                {p.description ? <p>{p.description}</p> : null}
+                {p.status === 'proposed' ? (
+                  <div className="pub-actions">
+                    <button type="button" className="primary-button" disabled={busy} onClick={() => act('approve', [p.id])}>
+                      <Check size={16} /> Duyệt
+                    </button>
+                    <button type="button" className="secondary-button" disabled={busy} onClick={() => act('reject', [p.id])}>
+                      <X size={16} /> Từ chối
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </div>
   )

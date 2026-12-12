@@ -76,18 +76,20 @@ export default function OwnerReviewApprovalPage() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 16px' }}>
-      <Brand />
-      <h1 style={{ fontSize: 22, margin: '16px 0 4px' }}>Duyệt phản hồi khách hàng{business ? ` — ${business}` : ''}</h1>
-      <p style={{ color: '#6b7280', marginBottom: 16 }}>Đọc bản nháp, sửa nếu cần rồi bấm Duyệt. Phản hồi sẽ hiện công khai trên Google Maps.</p>
-      {loading ? <p>Đang tải…</p> : null}
-      {error ? <p style={{ color: '#b91c1c' }}>{error}</p> : null}
-      {msg ? <p style={{ background: '#eff6ff', padding: 10, borderRadius: 8 }}>{msg}</p> : null}
-      {!loading && !error && items.length === 0 ? <p>Không có review nào đang chờ duyệt.</p> : null}
-      <div style={{ display: 'grid', gap: 12 }}>
-        {items.map((r) => (
-          <OwnerCard key={r.id} r={r} onAct={act} />
-        ))}
+    <div className="pub-page">
+      <div className="pub-wrap">
+        <Brand />
+        <h1 className="pub-title">Duyệt phản hồi khách hàng{business ? ` — ${business}` : ''}</h1>
+        <p className="pub-lead">Đọc bản nháp, sửa nếu cần rồi bấm Duyệt. Phản hồi sẽ hiện công khai trên Google Maps.</p>
+        {loading ? <p className="pub-lead">Đang tải…</p> : null}
+        {error ? <p className="pub-error">{error}</p> : null}
+        {msg ? <p className="pub-note" role="status">{msg}</p> : null}
+        {!loading && !error && items.length === 0 ? <p className="pub-empty">Hiện không có đánh giá nào đang chờ duyệt.</p> : null}
+        <div className="pub-list">
+          {items.map((r) => (
+            <OwnerCard key={r.id} r={r} onAct={act} />
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -104,28 +106,29 @@ function OwnerCard({ r, onAct }: { r: R; onAct: (id: string, action: string, tex
     setBusy(false)
   }
   return (
-    <div style={{ border: '1px solid #e5e7eb', borderRadius: 12, padding: 14, opacity: done ? 0.75 : 1 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span>
+    <div className={`pub-card ${done ? 'is-done' : ''}`}>
+      <div className="pub-meta">
+        <span className="pub-stars" aria-label={`${r.rating} sao`}>
           {[1, 2, 3, 4, 5].map((i) => (
-            <Star key={i} size={14} fill={i <= r.rating ? '#f59e0b' : 'none'} color={i <= r.rating ? '#f59e0b' : '#d1d5db'} />
+            <Star key={i} size={15} fill={i <= r.rating ? '#f0b65a' : 'none'} color={i <= r.rating ? '#f0b65a' : '#6f7899'} />
           ))}
         </span>
         <strong>{r.author_name || 'Khách'}</strong>
-        <span style={{ color: '#6b7280', fontSize: 13 }}>{r.relative_time || ''}</span>
-        {r.urgency === 'high' ? <span style={{ color: '#b91c1c', fontSize: 12 }}>Khẩn</span> : null}
-        {r.status === 'approved' ? <span style={{ color: '#166534', fontSize: 12 }}>Đã duyệt</span> : null}
+        <span className="pub-sub">{r.relative_time || ''}</span>
+        {r.urgency === 'high' ? <span className="pub-tag danger">Cần xử lý sớm</span> : null}
+        {r.status === 'approved' ? <span className="pub-tag ok">Đã duyệt</span> : null}
       </div>
-      <p style={{ whiteSpace: 'pre-wrap', margin: '8px 0' }}>{r.review_text || <em>Khách chỉ chấm sao.</em>}</p>
-      {r.draft_warnings?.length ? <p style={{ fontSize: 13, color: '#92400e' }}>{r.draft_warnings.join(' ')}</p> : null}
+      <p className="pub-quote">{r.review_text || <em>Khách chỉ chấm sao.</em>}</p>
+      {r.draft_warnings?.length ? <p className="pub-warn">{r.draft_warnings.join(' ')}</p> : null}
       <textarea
+        className="pub-textarea"
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={4}
-        placeholder="Chưa có bản nháp — bấm Soạn giúp hoặc tự viết"
-        style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #d1d5db', fontSize: 15, fontFamily: 'inherit' }}
+        placeholder="Chưa có bản nháp. Bấm Soạn giúp hoặc tự viết."
+        aria-label="Nội dung phản hồi"
       />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+      <div className="pub-actions">
         <button className="primary-button" disabled={busy || !text.trim()} onClick={() => run('approve', text)}>
           <Check size={16} /> Duyệt
         </button>

@@ -62,6 +62,7 @@ export default function BillingPage() {
   const [activeOrder, setActiveOrder] = useState<number | null>(null)
   const [whyOpen, setWhyOpen] = useState(false)
   const preselected = useRef(false)
+  const payRef = useRef<HTMLDivElement | null>(null)
 
   async function loadOrders(): Promise<Order[]> {
     const r = await fetch('/api/billing/orders')
@@ -111,6 +112,13 @@ export default function BillingPage() {
     }, 15000)
     return () => clearInterval(t)
   }, [activeOrder])
+
+  // Khi mở mã QR (tạo đơn mới hoặc mở lại đơn cũ): cuộn mượt tới thẻ chuyển khoản
+  useEffect(() => {
+    if (!transfer) return
+    const t = window.setTimeout(() => payRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+    return () => window.clearTimeout(t)
+  }, [transfer])
 
   async function createOrder() {
     setBusy(true)
@@ -211,6 +219,32 @@ export default function BillingPage() {
         {error && <div className="alert alert-error" style={{ marginTop: 12 }}>{error}</div>}
       </Card>
 
+      {transfer && (
+        <div ref={payRef} className="pay-anchor">
+          <Card>
+            <SectionTitle title="Chuyển khoản" info="Quét mã QR bằng app ngân hàng (đã điền sẵn số tiền và nội dung). Gói tự bật sau khi tiền vào, thường trong 1–2 phút; biên nhận gửi qua email." />
+            <p className="alert alert-warn" style={{ margin: '0 0 14px' }}>Giữ nguyên nội dung chuyển khoản.</p>
+            <div className="pay-body">
+              <div className="pay-qr">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={transfer.qr_url} alt="Mã QR chuyển khoản" width={260} height={260} />
+              </div>
+              <dl className="pay-details">
+                <dt>Số tiền</dt><dd className="pay-key">{vnd(transfer.amount)}</dd>
+                <dt>Nội dung</dt><dd className="pay-key">{transfer.content}</dd>
+                <dt>Ngân hàng</dt><dd>{transfer.bank_id}</dd>
+                <dt>Số tài khoản</dt><dd>{transfer.account_no}</dd>
+                <dt>Chủ tài khoản</dt><dd>{transfer.account_name}</dd>
+              </dl>
+            </div>
+            <p className="plan-pay-note" style={{ margin: '14px 0 0' }}>
+              {activeOrder ? 'Tự báo khi nhận được tiền · ' : ''}Mã có hiệu lực 7 ngày
+              <InfoTip>Lỡ chuyển thiếu, dư hoặc sai nội dung: tiền không mất — chúng tôi đối chiếu và xử lý trong ngày làm việc.</InfoTip>
+            </p>
+          </Card>
+        </div>
+      )}
+
       <Card>
         <details className="plan-why" open={whyOpen} onToggle={(e) => setWhyOpen((e.currentTarget as HTMLDetailsElement).open)}>
           <summary>Vì sao nên đầu tư Maps, fanpage, website</summary>
@@ -230,28 +264,6 @@ export default function BillingPage() {
           </div>
         </details>
       </Card>
-
-      {transfer && (
-        <Card>
-          <SectionTitle title="Chuyển khoản" info="Quét mã QR bằng app ngân hàng (đã điền sẵn số tiền và nội dung). Gói tự bật sau khi tiền vào, thường trong 1–2 phút; biên nhận gửi qua email." />
-          <p className="alert alert-warn" style={{ margin: '0 0 14px' }}>Giữ nguyên nội dung chuyển khoản.</p>
-          <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={transfer.qr_url} alt="Mã QR chuyển khoản" width={220} height={220} style={{ borderRadius: 12, border: '1px solid var(--border,#e4e4e7)' }} />
-            <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', fontSize: 14 }}>
-              <dt>Ngân hàng</dt><dd>{transfer.bank_id}</dd>
-              <dt>Số tài khoản</dt><dd>{transfer.account_no}</dd>
-              <dt>Chủ tài khoản</dt><dd>{transfer.account_name}</dd>
-              <dt>Số tiền</dt><dd><strong>{vnd(transfer.amount)}</strong></dd>
-              <dt>Nội dung</dt><dd><strong>{transfer.content}</strong></dd>
-            </dl>
-          </div>
-          <p className="plan-pay-note" style={{ margin: '12px 0 0' }}>
-            {activeOrder ? 'Tự báo khi nhận được tiền · ' : ''}Mã có hiệu lực 7 ngày
-            <InfoTip>Lỡ chuyển thiếu, dư hoặc sai nội dung: tiền không mất — chúng tôi đối chiếu và xử lý trong ngày làm việc.</InfoTip>
-          </p>
-        </Card>
-      )}
 
       {orders.length > 0 && (
         <Card>
