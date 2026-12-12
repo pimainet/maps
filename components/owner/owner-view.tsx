@@ -85,16 +85,21 @@ function DemoTag() {
   return <span className="owner-demo-tag">Số liệu minh hoạ</span>
 }
 
+/** Màu thanh theo tỉ lệ đã phản hồi: xanh lá ≥ 80, xanh dương ≥ 50, còn lại san hô. */
+function replyTone(pct: number): 'ok' | 'mid' | 'low' {
+  return pct >= 80 ? 'ok' : pct >= 50 ? 'mid' : 'low'
+}
+
 function Delta({ cur, prev }: { cur: number; prev: number }) {
   const p = pctChange(cur, prev)
-  if (p === null) return <span className="owner-delta flat">Chưa có kỳ trước để so</span>
-  if (p === 0) return <span className="owner-delta flat">Giữ nguyên so với 4 tuần trước</span>
+  if (p === null) return <span className="owner-delta flat">Chưa có kỳ trước</span>
+  if (p === 0) return <span className="owner-delta flat">Giữ nguyên</span>
   const up = p > 0
   return (
     <span className={`owner-delta ${up ? 'up' : 'down'}`}>
       {up ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
       {up ? '+' : ''}
-      {p}% so với 4 tuần trước
+      {p}%
     </span>
   )
 }
@@ -122,13 +127,14 @@ function ResultsHero({ data }: { data: OwnerViewData }) {
         <div className="owner-stats">
           {METRICS.map((m) => (
             <div key={m.key} className={`owner-stat ${m.key === 'calls' || m.key === 'directions' ? 'strong' : ''}`}>
-              <div className="owner-stat-label"><m.icon size={16} /> {m.label}</div>
+              <div className="owner-stat-label"><m.icon size={16} /> <span>{m.label}</span></div>
               <div className="owner-stat-value">{formatCount(r.current[m.key])}</div>
               <Delta cur={r.current[m.key]} prev={r.previous[m.key]} />
               <div className="owner-stat-hint" title={m.hint}>Kỳ trước {formatCount(r.previous[m.key])}</div>
             </div>
           ))}
         </div>
+        <p className="owner-stats-note">Mức thay đổi so với 4 tuần trước</p>
       </section>
     )
   }
@@ -270,6 +276,7 @@ function Ledger({ data }: { data: OwnerViewData }) {
                 <strong>{formatVnd(line.subtotal)}</strong>
                 <span className="owner-ledger-rate">{formatVnd(line.unitPrice)}/{line.unit}</span>
               </div>
+              <div className="owner-ledger-bar" aria-hidden="true"><i style={{ width: `${l.total > 0 ? Math.max(3, Math.round((line.subtotal / l.total) * 100)) : 0}%` }} /></div>
             </div>
           ))}
           <div className="owner-ledger-row total">
@@ -412,21 +419,23 @@ function Standing({ data }: { data: OwnerViewData }) {
             <div>
               <p className="owner-standing-sentence">{s.sentence}</p>
               {s.coverage && <p className="owner-muted">{s.coverage}</p>}
-              {s.rivals.length > 0 && (
-                <div className="owner-rivals">
-                  {s.rivals.map((r) => (
-                    <div key={r.name} className={`owner-rival ${r.isYou ? 'you' : ''}`}>
-                      <span className="owner-rival-name">{r.isYou ? `${r.name} (cơ sở của anh/chị)` : r.name}</span>
-                      <span className="owner-rival-meta">
-                        {r.rating !== null && <><Star size={12} /> {r.rating.toFixed(1).replace('.', ',')}</>}
-                        {r.reviews !== null && <> · {formatCount(r.reviews)} đánh giá</>}
-                        {r.rank !== null && <> · thường đứng thứ {r.rank}</>}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
+            {s.rivals.length > 0 && (
+              <div className="owner-rivals">
+                {s.rivals.map((r) => (
+                  <div key={r.name} className={`owner-rival ${r.isYou ? 'you' : ''}`}>
+                    <span className="owner-rival-name">{r.isYou ? `${r.name} (cơ sở của anh/chị)` : r.name}</span>
+                    {r.rating !== null && <span className="owner-rival-rating"><Star size={12} aria-hidden /> {r.rating.toFixed(1).replace('.', ',')}</span>}
+                    <span className="owner-rival-meta">
+                      {[
+                        r.reviews !== null ? `${formatCount(r.reviews)} đánh giá` : null,
+                        r.rank !== null ? `thường đứng thứ ${r.rank}` : null,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -450,15 +459,25 @@ function Reviews({ data }: { data: OwnerViewData }) {
         {rv.rating !== null && (
           <div className="owner-rating">
             <div className="owner-rating-num">{rv.rating.toFixed(1).replace('.', ',')}</div>
-            <div className="owner-stars" aria-label={`${rv.rating} sao`}>
-              {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={16} className={i <= Math.round(rv.rating!) ? 'on' : ''} />)}
+            <div className="owner-rating-side">
+              <div className="owner-stars" aria-label={`${rv.rating} sao`}>
+                {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={16} className={i <= Math.round(rv.rating!) ? 'on' : ''} />)}
+              </div>
+              {rv.total !== null && <div className="owner-muted">{formatCount(rv.total)} đánh giá trên Google</div>}
             </div>
-            {rv.total !== null && <div className="owner-muted">{formatCount(rv.total)} đánh giá trên Google</div>}
+          </div>
+        )}
+        {h.repliedPct !== null && (
+          <div className="owner-reply">
+            <div className="owner-reply-head">
+              <span>Đã phản hồi{h.waiting > 0 ? ` · còn ${h.waiting} đang soạn` : ''}</span>
+              <strong className={`mb-${replyTone(h.repliedPct)}`}>{h.repliedPct}%</strong>
+            </div>
+            <div className={`mbar-track mb-${replyTone(h.repliedPct)}`} role="meter" aria-label="Tỉ lệ đã phản hồi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={h.repliedPct}><i style={{ width: `${Math.min(100, Math.max(2, h.repliedPct))}%` }} /></div>
           </div>
         )}
         <div className="owner-review-facts">
           <div><strong>{h.newCount}</strong><span>đánh giá mới{h.newAvgRating !== null ? `, trung bình ${h.newAvgRating.toFixed(1).replace('.', ',')} sao` : ''}</span></div>
-          <div><strong>{h.repliedPct !== null ? `${h.repliedPct}%` : '—'}</strong><span>đã được phản hồi{h.waiting > 0 ? ` · còn ${h.waiting} đang soạn` : ''}</span></div>
           <div><strong>{time || '—'}</strong><span>{time ? 'thời gian phản hồi TB' : 'chưa đủ dữ liệu'}</span></div>
         </div>
       </div>

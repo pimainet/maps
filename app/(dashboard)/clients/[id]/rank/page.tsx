@@ -79,6 +79,13 @@ type ScanDetail = {
 
 const FREQ_LABEL = { weekly: 'hàng tuần', biweekly: '2 tuần/lần', none: 'không quét định kỳ' }
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(Number(v))}%`)
+/** Thanh ngang gọn cho tỉ lệ %: xanh lá ≥ 60, xanh dương ≥ 30, vàng ≥ 10, san hô còn lại. */
+function PctBar({ v, label }: { v: number | null | undefined; label: string }) {
+  if (v == null) return null
+  const n = Math.max(0, Math.min(100, Math.round(Number(v))))
+  const tone = n >= 60 ? 'ok' : n >= 30 ? 'mid' : n >= 10 ? 'warn' : 'low'
+  return <div className={`mbar-track mb-${tone}`} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={n}><i style={{ width: `${n === 0 ? 0 : Math.max(3, n)}%` }} /></div>
+}
 const STATUS_LABEL: Record<string, string> = { queued: 'Đang xếp hàng', running: 'Đang quét', done: 'Xong', partial: 'Xong một phần', failed: 'Lỗi', cancelled: 'Đã huỷ' }
 const fmtDate = (s: string) => new Date(s).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
 
@@ -518,11 +525,11 @@ export default function ClientRankPage() {
           </div>
 
           {scan && (
-            <div className="metrics-grid rg-metrics">
-              <div><span>Lọt top 3<InfoTip>Tỉ lệ điểm trên lưới mà cơ sở nằm trong 3 kết quả đầu.</InfoTip></span><strong>{pct(scan.solv)}</strong></div>
-              <div><span>Hạng trung bình<InfoTip>Hạng trung bình trên toàn lưới; điểm không thấy cơ sở tính là hạng 21.</InfoTip></span><strong>{scan.atrp == null ? '—' : Number(scan.atrp) >= 21 ? '20+' : Number(scan.atrp).toFixed(1)}</strong></div>
-              <div><span>Hạng nơi có mặt<InfoTip>Hạng trung bình, chỉ tính những điểm có thấy cơ sở.</InfoTip></span><strong>{scan.arp == null ? '—' : Number(scan.arp).toFixed(1)}</strong></div>
-              <div><span>Có mặt top 20</span><strong>{pct(scan.found_pct)}</strong></div>
+            <div className="kpi-strip">
+              <div className="kpi-cell"><span>Lọt top 3<InfoTip>Tỉ lệ điểm trên lưới mà cơ sở nằm trong 3 kết quả đầu.</InfoTip></span><strong>{pct(scan.solv)}</strong><PctBar v={scan.solv} label="Lọt top 3" /></div>
+              <div className="kpi-cell"><span>Hạng trung bình<InfoTip>Hạng trung bình trên toàn lưới; điểm không thấy cơ sở tính là hạng 21.</InfoTip></span><strong>{scan.atrp == null ? '—' : Number(scan.atrp) >= 21 ? '20+' : Number(scan.atrp).toFixed(1)}</strong></div>
+              <div className="kpi-cell"><span>Hạng nơi có mặt<InfoTip>Hạng trung bình, chỉ tính những điểm có thấy cơ sở.</InfoTip></span><strong>{scan.arp == null ? '—' : Number(scan.arp).toFixed(1)}</strong></div>
+              <div className="kpi-cell"><span>Có mặt top 20</span><strong>{pct(scan.found_pct)}</strong><PctBar v={scan.found_pct} label="Có mặt top 20" /></div>
             </div>
           )}
           {scan && ['queued', 'running'].includes(scan.status) && (
