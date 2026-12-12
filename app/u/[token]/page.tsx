@@ -80,7 +80,7 @@ export default function PublicUploadPage() {
     <div className="auth-page">
       <div className="auth-card" style={{ maxWidth: 480, width: '100%' }}>
         <Brand className="auth-brand" />
-        <h1 style={{ fontSize: 22, margin: '8px 0 4px' }}>Gửi ảnh cho quán</h1>
+        <h1 style={{ fontSize: 22, margin: '8px 0 4px' }}>Gửi ảnh cho cơ sở</h1>
         <p className="auth-sub">Chọn một hoặc nhiều ảnh (món, không gian, mặt tiền). Ảnh iPhone HEIC sẽ được đổi sang JPEG.</p>
 
         <label className="primary-button auth-submit" style={{ cursor: busy ? 'not-allowed' : 'pointer', display: 'flex', justifyContent: 'center', gap: 8 }}>

@@ -192,7 +192,7 @@ export function computeCategoryEvidence(
 }
 
 const CHANGE_CAUTION =
-  'Đổi danh mục chính có thể làm thứ hạng dao động vài tuần. Chỉ đổi khi đúng là hoạt động chính của quán; nếu chưa chắc, cứ giữ nguyên và thêm danh mục phụ.'
+  'Đổi danh mục chính có thể làm thứ hạng dao động vài tuần. Chỉ đổi khi đúng là hoạt động chính của cơ sở; nếu chưa chắc, cứ giữ nguyên và thêm danh mục phụ.'
 
 export type AiMatches = Map<string, number[]>
 const aiOf = (m: AiMatches | undefined, name: string) => m?.get(normCategory(name))
@@ -209,7 +209,7 @@ export function decidePrimary(input: AuditInput, evidence: CategoryEvidence, cor
   const base = { current: own, evidence, reviewsRead, currentFit, suggestedFit: null as CategoryFit | null, quotes: [] as string[] }
 
   if (evidence.total < MIN_COMPETITORS_FOR_ADVICE) {
-    return { ...base, verdict: 'unknown', suggested: null, caution: null, reason: 'Chưa đủ dữ liệu các quán top cùng truy vấn (cần ít nhất 3) để so sánh danh mục chính.' }
+    return { ...base, verdict: 'unknown', suggested: null, caution: null, reason: 'Chưa đủ dữ liệu các cơ sở dẫn đầu cùng truy vấn (cần ít nhất 3) để so sánh danh mục chính.' }
   }
 
   // Ứng viên: danh mục chính của ≥ 40% quán top, nhiều hơn danh mục hiện tại; xếp theo mức khách nhắc tới.
@@ -230,14 +230,14 @@ export function decidePrimary(input: AuditInput, evidence: CategoryEvidence, cor
       quotes: quotesFor(best.name, corpus, aiOf(ai, best.name)),
       caution: CHANGE_CAUTION,
       reason:
-        `${best.count}/${evidence.total} quán top dùng "${best.name}" làm danh mục chính, còn "${own ?? '(chưa rõ)'}" chỉ ${evidence.ownPrimaryCount}/${evidence.total}. ` +
-        `Khách của quán nhắc tới "${displayCore(best.name)}" trong ${best.fit.reviews}/${reviewsRead} đánh giá` +
+        `${best.count}/${evidence.total} cơ sở dẫn đầu dùng "${best.name}" làm danh mục chính, còn "${own ?? '(chưa rõ)'}" chỉ ${evidence.ownPrimaryCount}/${evidence.total}. ` +
+        `Khách của cơ sở nhắc tới "${displayCore(best.name)}" trong ${best.fit.reviews}/${reviewsRead} đánh giá` +
         (currentFit ? `, so với ${currentFit.reviews} đánh giá nhắc tới "${displayCore(own!)}".` : '.'),
     }
   }
 
   let reason = own
-    ? `"${own}" đang được ${evidence.ownPrimaryCount}/${evidence.total} quán top cùng truy vấn dùng.`
+    ? `"${own}" đang được ${evidence.ownPrimaryCount}/${evidence.total} cơ sở dẫn đầu cùng truy vấn dùng.`
     : 'Chưa đọc được danh mục chính của hồ sơ.'
   if (best && reviewsRead < MIN_REVIEWS_FOR_FIT) reason += ` Có danh mục "${best.name}" phổ biến hơn nhưng mới đọc ${reviewsRead} đánh giá có chữ, chưa đủ để kết luận.`
   else if (best) reason += ` Danh mục "${best.name}" phổ biến hơn nhưng khách chưa nhắc tới nhiều (${best.fit.reviews}/${reviewsRead} đánh giá), nên chưa khuyên đổi.`
@@ -359,7 +359,7 @@ export function buildDescriptionDrafts(args: {
 
   const drafts: DescriptionDraft[] = [
     {
-      label: 'Giới thiệu quán',
+      label: 'Giới thiệu cơ sở',
       text: `${name} là ${catL}${where}.${svc ? ` Quán cung cấp ${svc}.` : ''} Bạn có thể nhắn tin hoặc gọi điện để được tư vấn, hoặc ghé trực tiếp theo địa chỉ trên bản đồ.`,
     },
     {

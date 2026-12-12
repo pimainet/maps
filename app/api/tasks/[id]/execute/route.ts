@@ -94,7 +94,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     if (!conn.gbp_location_resource) {
       return NextResponse.json(
-        { error: 'Chưa xác định được địa điểm Google Business Profile của bạn — thử ngắt kết nối rồi kết nối lại.' },
+        { error: 'Chưa xác định được địa điểm Google Maps của anh/chị — thử ngắt kết nối rồi kết nối lại.' },
         { status: 409 },
       )
     }

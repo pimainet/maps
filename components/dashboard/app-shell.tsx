@@ -43,16 +43,16 @@ type PageInfo = { title: string; subtitle: string }
 
 function pageInfo(pathname: string, clientName: string): PageInfo {
   // Tiêu đề ngắn; câu giải thích nằm sau nút "?" cạnh tiêu đề, không chiếm chỗ trên màn hình.
-  if (pathname.startsWith('/clients/new')) return { title: 'Thêm doanh nghiệp', subtitle: 'Vài thông tin cơ bản là đủ để bắt đầu.' }
+  if (pathname.startsWith('/clients/new')) return { title: 'Thêm cơ sở', subtitle: 'Tìm cơ sở trên Google Maps là đủ để bắt đầu.' }
   if (pathname.startsWith('/clients/')) {
-    if (pathname.includes('/audit')) return { title: 'Kiểm tra hồ sơ', subtitle: 'Hồ sơ Google của quán đang mạnh ở đâu và cần sửa gì.' }
-    if (pathname.includes('/plan')) return { title: 'Kế hoạch 30 ngày', subtitle: 'Từng bước để khách tìm thấy quán nhiều hơn trên Google Maps.' }
-    if (pathname.endsWith('/owner')) return { title: 'Báo cáo chủ quán', subtitle: '' }
+    if (pathname.includes('/audit')) return { title: 'Hiện trạng', subtitle: 'Đối chiếu vị thế cơ sở với đối thủ quanh khu vực.' }
+    if (pathname.includes('/plan')) return { title: 'Kế hoạch 30 ngày', subtitle: 'Từng bước giúp khách địa phương tìm thấy cơ sở dễ hơn.' }
+    if (pathname.endsWith('/owner')) return { title: 'Tổng quan', subtitle: '' }
     if (pathname.includes('/monthly-report')) return { title: 'Báo cáo tháng', subtitle: 'Khách liên hệ, đánh giá, thứ hạng và việc đã làm trong tháng.' }
     if (pathname.includes('/report')) return { title: 'Kết quả', subtitle: 'So sánh trước và sau để thấy kế hoạch có hiệu quả không.' }
     if (pathname.includes('/photos')) return { title: 'Kho ảnh', subtitle: '' }
-    if (pathname.includes('/reviews')) return { title: 'Đánh giá', subtitle: '' }
-    if (pathname.includes('/rank')) return { title: 'Thứ hạng', subtitle: '' }
+    if (pathname.includes('/reviews')) return { title: 'Uy tín thương hiệu', subtitle: 'Phản hồi chỉn chu giúp củng cố niềm tin trước khi khách đặt lịch.' }
+    if (pathname.includes('/rank')) return { title: 'Độ phủ theo khu vực', subtitle: 'Khu vực khách thấy cơ sở đầu tiên và khu vực cần ưu tiên.' }
     return { title: clientName || 'Doanh nghiệp', subtitle: '' }
   }
   if (pathname.startsWith('/clients')) return { title: 'Doanh nghiệp', subtitle: '' }
@@ -149,7 +149,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const isHome = pathname === '/'
   const isClients = pathname === '/clients'
   const canAddMore = currentUser?.clientLimit?.canAddMore
-  const roleLabel = shopNav.isShop ? 'Chủ quán' : ROLE_LABEL[currentUser?.role || ''] || 'Thành viên'
+  const roleLabel = shopNav.isShop ? 'Chủ cơ sở' : ROLE_LABEL[currentUser?.role || ''] || 'Thành viên'
   const closeMenu = () => setMobileOpen(false)
   // Chủ tài khoản tự đăng ký: lối tắt tới quán đang xem (hoặc quán duy nhất). Thành viên được mời không có các mục này.
   const selfServe = shopNav.isShop && shopNav.role === 'owner'
@@ -211,9 +211,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               )}
               {selfServe && activeClientId && (
                 <>
-                  <NavItem icon={ClipboardCheck} label="Kiểm tra hồ sơ" active={pathname.includes('/audit')} href={`/clients/${activeClientId}/audit`} onNavigate={closeMenu} />
-                  {REVIEW_INBOX_ENABLED && <NavItem icon={MessageSquareReply} label="Đánh giá" active={pathname.includes('/reviews')} href={`/clients/${activeClientId}/reviews`} onNavigate={closeMenu} />}
-                  {RANK_GRID_ENABLED && <NavItem icon={MapPinned} label="Thứ hạng" active={pathname.includes('/rank')} href={`/clients/${activeClientId}/rank`} onNavigate={closeMenu} />}
+                  <NavItem icon={ClipboardCheck} label="Hiện trạng" active={pathname.includes('/audit')} href={`/clients/${activeClientId}/audit`} onNavigate={closeMenu} />
+                  {REVIEW_INBOX_ENABLED && <NavItem icon={MessageSquareReply} label="Uy tín" active={pathname.includes('/reviews')} href={`/clients/${activeClientId}/reviews`} onNavigate={closeMenu} />}
+                  {RANK_GRID_ENABLED && <NavItem icon={MapPinned} label="Độ phủ" active={pathname.includes('/rank')} href={`/clients/${activeClientId}/rank`} onNavigate={closeMenu} />}
                   <NavItem icon={BarChart3} label="Báo cáo tháng" active={pathname.includes('/monthly-report')} href={`/clients/${activeClientId}/monthly-report`} onNavigate={closeMenu} />
                 </>
               )}
@@ -301,12 +301,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               className={pathname.endsWith('/owner') || isHome ? 'active' : ''}
             >
               <Sparkles size={22} />
-              <span>{shopNav.clients.length > 1 ? 'Quán' : 'Báo cáo'}</span>
+              <span>{shopNav.clients.length > 1 ? 'Cơ sở' : 'Tổng quan'}</span>
             </Link>
             {selfServe && activeClientId && (
               <Link href={`/clients/${activeClientId}/audit`} className={pathname.includes('/audit') ? 'active' : ''}>
                 <ClipboardCheck size={22} />
-                <span>Kiểm tra</span>
+                <span>Hiện trạng</span>
               </Link>
             )}
             {selfServe && (

@@ -59,7 +59,7 @@ export default function OwnerReviewApprovalPage() {
       setMsg(json.error || 'Không thực hiện được')
       return
     }
-    setMsg(json.warnings?.[0] || (action === 'approve' ? 'Đã duyệt. Cảm ơn anh/chị!' : 'Đã cập nhật'))
+    setMsg(json.warnings?.[0] || (action === 'approve' ? 'Đã duyệt. Cảm ơn anh/chị.' : 'Đã cập nhật'))
     if (action === 'ignore' || action === 'approve') setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...json.review } : x)))
     else if (json.review) setItems((xs) => xs.map((x) => (x.id === id ? json.review : x)))
   }
@@ -78,7 +78,7 @@ export default function OwnerReviewApprovalPage() {
   return (
     <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 16px' }}>
       <Brand />
-      <h1 style={{ fontSize: 22, margin: '16px 0 4px' }}>Duyệt phản hồi review{business ? ` — ${business}` : ''}</h1>
+      <h1 style={{ fontSize: 22, margin: '16px 0 4px' }}>Duyệt phản hồi khách hàng{business ? ` — ${business}` : ''}</h1>
       <p style={{ color: '#6b7280', marginBottom: 16 }}>Đọc bản nháp, sửa nếu cần rồi bấm Duyệt. Phản hồi sẽ hiện công khai trên Google Maps.</p>
       {loading ? <p>Đang tải…</p> : null}
       {error ? <p style={{ color: '#b91c1c' }}>{error}</p> : null}

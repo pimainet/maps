@@ -115,7 +115,7 @@ export default function SignupPage() {
         <Brand className="auth-brand" />
 
         <h1>Tạo tài khoản</h1>
-        <p className="auth-sub">Kiểm tra sức khỏe Google Maps cho cửa hàng của bạn trong 1 phút.</p>
+        <p className="auth-sub">Nắm rõ cách khách hàng địa phương đang nhìn thấy thương hiệu của anh/chị trên Google Maps.</p>
 
         <ConsentChecklist value={consent} onChange={setConsent} disabled={loading || googleLoading} />
 

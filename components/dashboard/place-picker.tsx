@@ -54,7 +54,7 @@ export function PlacePicker({
 
   return (
     <div style={{ gridColumn: '1 / -1' }}>
-      <span style={{ display: 'block', fontWeight: 600, marginBottom: 6 }}>Tìm doanh nghiệp của bạn trên Google Maps</span>
+      <span style={{ display: 'block', fontWeight: 600, marginBottom: 6 }}>Tìm cơ sở của anh/chị trên Google Maps</span>
       {current && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 10, borderRadius: 8, background: 'var(--success-soft, #eefbf1)', marginBottom: 8, fontSize: 14 }}>
           <MapPin size={16} />
@@ -89,7 +89,7 @@ export function PlacePicker({
       )}
       {results && results.length > 0 && (
         <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
-          <div style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Bấm vào đúng doanh nghiệp của bạn:</div>
+          <div style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Chọn đúng cơ sở của anh/chị:</div>
           {results.map((c) => (
             <button
               key={c.place_id}

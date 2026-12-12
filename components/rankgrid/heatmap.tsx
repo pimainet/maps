@@ -100,7 +100,7 @@ export function RankHeatmap({
       m.on('click', () => clickRef.current?.(p.idx))
       m.addTo(layer)
     }
-    const c = L.divIcon({ className: 'rg-pin-wrap', html: '<div class="rg-home" title="Vị trí quán">★</div>', iconSize: [18, 18], iconAnchor: [9, 28] })
+    const c = L.divIcon({ className: 'rg-pin-wrap', html: '<div class="rg-home" title="Vị trí cơ sở">★</div>', iconSize: [18, 18], iconAnchor: [9, 28] })
     L.marker([center.lat, center.lng], { icon: c, interactive: false, title: centerLabel || '' }).addTo(layer)
     const key = `${center.lat},${center.lng},${points.length},${points[0]?.lat},${points[points.length - 1]?.lng}`
     if (latlngs.length && fittedKey.current !== key) {

@@ -116,7 +116,7 @@ export function ReportPanel({ clientId, mode, initialPeriod }: { clientId: strin
 
       {data.plan.enabled && (
         <section className="vr-share">
-          <h3>Cập nhật số liệu tháng<InfoTip>Xem trong mục Hiệu suất trên Google Maps của cửa hàng, rồi nhập số của tháng. Số này chỉ dùng cho báo cáo của quán, không lấy tự động từ Google.</InfoTip></h3>
+          <h3>Cập nhật số liệu tháng<InfoTip>Xem trong mục Hiệu suất trên Google Maps của cơ sở, rồi nhập số của tháng. Số này chỉ dùng cho báo cáo của cơ sở, không lấy tự động từ Google.</InfoTip></h3>
           {!open ? (
             <div className="vr-share-row"><button className="secondary-button" onClick={() => setOpen(true)}>Nhập / sửa số liệu {periodLabel(period).toLowerCase()}</button></div>
           ) : (

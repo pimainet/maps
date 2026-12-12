@@ -198,7 +198,7 @@ export default function ClientPhotosPage() {
               Ảnh sẵn sàng
               <span className="count-chip">{readyCount}</span>
               <InfoTip>
-                Gửi ảnh thật của quán (món, không gian, mặt tiền). Hệ thống chuẩn hoá và gắn vị trí nội bộ.
+                Gửi ảnh thật của cơ sở (món, không gian, mặt tiền). Hệ thống chuẩn hoá và gắn vị trí nội bộ.
                 {PHOTO_GALLERY_ENABLED ? ' Ảnh sẵn sàng sẽ được chọn vào lô duyệt rồi đăng lên thư viện Google Maps.' : ' Ảnh chưa dùng sẽ được chọn khi đăng bài.'}{' '}
                 {readyCount} ảnh đang sẵn sàng.
               </InfoTip>

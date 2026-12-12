@@ -61,7 +61,7 @@ export default function WorkspacesPage() {
       <div className="section-head">
         <div>
           <h2>
-            Không gian làm việc của bạn
+            Không gian làm việc của anh/chị
             <InfoTip>Bấm vào một không gian để chuyển sang làm việc trong đó.</InfoTip>
           </h2>
         </div>

@@ -154,8 +154,8 @@ export default function ContentDetailPage() {
           )}
           <Details summary={isDescription ? 'Cách cập nhật lên Google' : 'Cách đăng lên Google'}>
             {isDescription
-              ? 'Bấm “Copy mô tả”, mở hồ sơ Google của đúng cơ sở, vào mục “Giới thiệu doanh nghiệp”, dán đè lên mô tả cũ rồi lưu. Sau đó quay lại đây và bấm “Đã cập nhật trên Google”.'
-              : 'Bấm “Copy bài”, mở hồ sơ Google của đúng cơ sở, chọn “Thêm bản cập nhật”, dán bài rồi đăng. Sau đó quay lại đây và bấm “Đã đăng trên Google”.'}
+              ? 'Bấm “Sao chép mô tả”, mở hồ sơ Google của đúng cơ sở, vào mục “Giới thiệu doanh nghiệp”, dán đè lên mô tả cũ rồi lưu. Sau đó quay lại đây và bấm “Đã cập nhật trên Google”.'
+              : 'Bấm “Sao chép bài”, mở hồ sơ Google của đúng cơ sở, chọn “Thêm bản cập nhật”, dán bài rồi đăng. Sau đó quay lại đây và bấm “Đã đăng trên Google”.'}
           </Details>
           <div className="editor-actions">
             {(() => {
@@ -186,8 +186,8 @@ export default function ContentDetailPage() {
                       return
                     }
                     const confirmMsg = isDescription
-                      ? 'Xác nhận bạn ĐÃ cập nhật mô tả này lên Google Maps (đúng cơ sở)?'
-                      : 'Xác nhận bạn ĐÃ đăng bài này lên Google Maps (đúng cơ sở)?'
+                      ? 'Xác nhận anh/chị đã cập nhật mô tả này lên Google Maps (đúng cơ sở)?'
+                      : 'Xác nhận anh/chị đã đăng bài này lên Google Maps (đúng cơ sở)?'
                     if (!window.confirm(confirmMsg)) {
                       return
                     }
@@ -210,13 +210,13 @@ export default function ContentDetailPage() {
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(finalText)
-                        showToast(isDescription ? 'Đã copy mô tả. Hãy dán vào hồ sơ Google của bạn' : 'Đã copy bài. Hãy dán lên Google của bạn')
+                        showToast(isDescription ? 'Đã sao chép mô tả. Anh/chị dán vào hồ sơ Google của cơ sở.' : 'Đã sao chép bài. Anh/chị dán lên hồ sơ Google của cơ sở.')
                       } catch {
                         showToast('Không copy được. Hãy chọn toàn bộ text và copy thủ công (Ctrl+C).')
                       }
                     }}
                   >
-                    {isDescription ? 'Copy mô tả' : 'Copy bài'}
+                    {isDescription ? 'Sao chép mô tả' : 'Sao chép bài'}
                   </button>
                   <details className="review-more" style={{ flexBasis: '100%' }}>
                     <summary style={{ cursor: 'pointer', color: 'var(--muted-foreground)', fontSize: 13.5 }}>Thêm</summary>

@@ -39,7 +39,7 @@ export function renderAuditText(report: AuditReport, narrative: Narrative): stri
   if (report.weighting) {
     const w = report.weighting
     lines.push(
-      `- Cách tính: mỗi mục có trọng số riêng (danh mục, đánh giá, hiện ra quanh quán nặng nhất; ảnh, bài đăng nhẹ). ` +
+      `- Cách tính: mỗi mục có trọng số riêng (danh mục, đánh giá, hiện ra quanh cơ sở nặng nhất; ảnh, bài đăng nhẹ). ` +
         `Lần này có dữ liệu cho ${w.coveragePct}% tổng trọng số; mục chưa đủ dữ liệu không bị trừ điểm` +
         (report.overallScore == null ? ` (dưới ${w.minCoveragePct}% nên chưa chấm điểm tổng).` : '.'),
     )

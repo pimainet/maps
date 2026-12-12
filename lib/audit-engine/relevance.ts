@@ -80,7 +80,7 @@ function checkR02(input: AuditInput): CheckResult {
   const own = (s.additional_categories || '').split(',').map((x) => x.trim()).filter(Boolean)
   const comps = (input.competitors ?? []).filter((c) => Array.isArray(c.subcategories) && c.subcategories.length > 0)
   if (comps.length < R02_MIN_COMPETITORS) {
-    return { ...base, message: 'Chưa đủ dữ liệu danh mục của các quán top cùng truy vấn để so sánh (cần ít nhất 3).' }
+    return { ...base, message: 'Chưa đủ dữ liệu danh mục của các cơ sở dẫn đầu cùng truy vấn để so sánh (cần ít nhất 3).' }
   }
   const ownKeys = new Set([...own, s.primary_category || ''].filter(Boolean).map(normCategory))
   const counts = new Map<string, { label: string; n: number }>()
@@ -99,7 +99,7 @@ function checkR02(input: AuditInput): CheckResult {
     .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label))
     .slice(0, 5)
   const passed = own.length > 0 && gaps.length === 0
-  const gapText = gaps.map((g) => `${g.label} (${g.n}/${comps.length} quán top)`).join('; ')
+  const gapText = gaps.map((g) => `${g.label} (${g.n}/${comps.length} cơ sở dẫn đầu)`).join('; ')
   return {
     id: 'R02',
     group: 'relevance',
@@ -108,10 +108,10 @@ function checkR02(input: AuditInput): CheckResult {
     confidence: 'estimated',
     passed,
     message: passed
-      ? `Hồ sơ có ${own.length} danh mục phụ (${own.slice(0, 4).join(', ')}), không thấy danh mục phụ phổ biến nào còn thiếu so với ${comps.length} quán top.`
+      ? `Hồ sơ có ${own.length} danh mục phụ (${own.slice(0, 4).join(', ')}), không thấy danh mục phụ phổ biến nào còn thiếu so với ${comps.length} cơ sở dẫn đầu.`
       : own.length === 0
-        ? `Hồ sơ chưa có danh mục phụ.${gaps.length ? ` Các quán top thường dùng: ${gapText}.` : ''}`
-        : `Hồ sơ có ${own.length} danh mục phụ nhưng các quán top còn dùng thêm: ${gapText}.`,
+        ? `Hồ sơ chưa có danh mục phụ.${gaps.length ? ` Các cơ sở dẫn đầu thường dùng: ${gapText}.` : ''}`
+        : `Hồ sơ có ${own.length} danh mục phụ nhưng các cơ sở dẫn đầu còn dùng thêm: ${gapText}.`,
     action: passed
       ? undefined
       : `Cân nhắc thêm danh mục phụ${gaps.length ? ` (${gaps.map((g) => g.label).join(', ')})` : ''} — chỉ thêm khi đúng với dịch vụ doanh nghiệp thực sự cung cấp.`,
@@ -138,7 +138,7 @@ function checkR06(input: AuditInput): CheckResult {
     .map((x) => x.c)
     .filter((c) => typeof c.category === 'string' && c.category.trim())
   if (ranked.length < R06_MIN_WITH_CATEGORY) {
-    return { ...base, message: `Chưa đủ danh mục của các quán top để so (cần ít nhất ${R06_MIN_WITH_CATEGORY}, có ${ranked.length}).` }
+    return { ...base, message: `Chưa đủ danh mục của các cơ sở dẫn đầu để so (cần ít nhất ${R06_MIN_WITH_CATEGORY}, có ${ranked.length}).` }
   }
   const counts = new Map<string, { label: string; n: number; firstIdx: number }>()
   ranked.forEach((c, idx) => {
@@ -163,11 +163,11 @@ function checkR06(input: AuditInput): CheckResult {
     confidence: 'estimated',
     passed,
     message: passed
-      ? `Danh mục chính "${own}" khớp với ${ownCount}/${ranked.length} quán đứng đầu (${dist}).`
-      : `Danh mục chính "${own}" chỉ khớp ${ownCount}/${ranked.length} quán đứng đầu; các quán top dùng: ${dist}.`,
+      ? `Danh mục chính "${own}" khớp với ${ownCount}/${ranked.length} cơ sở đứng đầu (${dist}).`
+      : `Danh mục chính "${own}" chỉ khớp ${ownCount}/${ranked.length} cơ sở đứng đầu; các cơ sở dẫn đầu dùng: ${dist}.`,
     action: passed
       ? undefined
-      : `Các quán đứng đầu chủ yếu dùng danh mục chính "${suggest}". Nếu đúng hoạt động cốt lõi, cân nhắc đổi danh mục chính sang "${suggest}"; nếu chỉ là dịch vụ phụ thì thêm làm danh mục phụ.`,
+      : `Các cơ sở đứng đầu chủ yếu dùng danh mục chính "${suggest}". Nếu đúng hoạt động cốt lõi, cân nhắc đổi danh mục chính sang "${suggest}"; nếu chỉ là dịch vụ phụ thì thêm làm danh mục phụ.`,
   }
 }
 

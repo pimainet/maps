@@ -47,7 +47,7 @@ export default function NewWorkspacePage() {
         <div>
           <h2>
             Tạo không gian làm việc
-            <InfoTip>Đây là nơi chứa doanh nghiệp, kế hoạch và bài viết của bạn và đội ngũ. Bạn sẽ là chủ sở hữu.</InfoTip>
+            <InfoTip>Đây là nơi chứa doanh nghiệp, kế hoạch và bài viết của anh/chị và đội ngũ. Anh/chị sẽ là chủ sở hữu.</InfoTip>
           </h2>
         </div>
       </div>

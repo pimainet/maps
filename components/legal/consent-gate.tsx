@@ -82,7 +82,7 @@ export function ConsentGate() {
       <div className="consent-modal">
         <h2 id="consent-title">{reason === 'outdated' ? 'Chính sách bảo mật đã cập nhật' : 'Xác nhận đồng ý xử lý dữ liệu'}</h2>
         <p>
-          Theo Luật Bảo vệ dữ liệu cá nhân 2025, chúng tôi cần sự đồng ý rõ ràng của bạn cho từng mục đích trước khi tiếp tục xử
+          Theo Luật Bảo vệ dữ liệu cá nhân 2025, chúng tôi cần sự đồng ý rõ ràng của anh/chị cho từng mục đích trước khi tiếp tục xử
           lý dữ liệu.
         </p>
         <ConsentChecklist value={choice} onChange={setChoice} disabled={saving} />
@@ -96,7 +96,7 @@ export function ConsentGate() {
           </button>
         </div>
         <small>
-          Không đồng ý thì bạn không dùng được dịch vụ. Bạn vẫn có thể{' '}
+          Nếu không đồng ý, anh/chị chưa thể dùng dịch vụ. Anh/chị vẫn có thể{' '}
           <Link href="/settings?tab=privacy">tải dữ liệu về hoặc yêu cầu xoá tài khoản</Link>.
         </small>
       </div>

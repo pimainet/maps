@@ -112,7 +112,7 @@ export function ClientInfoCard({ client, onSaved }: { client: any; onSaved: (c: 
           <div>
             <h2>
               Thông tin doanh nghiệp
-              <InfoTip>Dùng để viết bài đúng với doanh nghiệp của bạn.</InfoTip>
+              <InfoTip>Dùng để viết bài đúng với cơ sở của anh/chị.</InfoTip>
             </h2>
           </div>
           <button className="secondary-button" onClick={startEdit}>
@@ -151,7 +151,7 @@ export function ClientInfoCard({ client, onSaved }: { client: any; onSaved: (c: 
         <div>
           <h2>
             Sửa thông tin doanh nghiệp
-            <InfoTip>Điền nhầm hay có thay đổi đều sửa được. Chỉ phần bạn đổi mới được lưu.</InfoTip>
+            <InfoTip>Điền nhầm hay có thay đổi đều sửa được. Chỉ phần anh/chị thay đổi mới được lưu.</InfoTip>
           </h2>
         </div>
       </div>
@@ -211,7 +211,7 @@ export function ClientInfoCard({ client, onSaved }: { client: any; onSaved: (c: 
 
       {linkChanged && !needConfirm && (
         <div style={{ color: 'var(--muted-foreground)', fontSize: 13, marginBottom: 12 }}>
-          Nếu link mới trỏ tới một doanh nghiệp khác trên Google Maps, bạn sẽ được hỏi xác nhận trước khi lưu.
+          Nếu link mới trỏ tới một doanh nghiệp khác trên Google Maps, anh/chị sẽ được hỏi xác nhận trước khi lưu.
         </div>
       )}
       {needConfirm && (

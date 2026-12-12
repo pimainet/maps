@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     if (!limit.canAddMore) {
       return NextResponse.json(
         {
-          error: `Workspace của bạn đã đạt giới hạn ${limit.maxClients} doanh nghiệp. Liên hệ nâng cấp gói để thêm doanh nghiệp mới.`,
+          error: `Tài khoản của anh/chị đã đạt giới hạn ${limit.maxClients} cơ sở. Liên hệ nâng cấp gói để thêm doanh nghiệp mới.`,
         },
         { status: 403 }
       )

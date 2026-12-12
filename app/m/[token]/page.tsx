@@ -23,7 +23,7 @@ export default async function SharedReportPage({ params }: { params: Promise<{ t
   const report = publicView((data as any).summary)
   return (
     <main className="vr-public">
-      <ValueReportView report={report} ctaButton={false} footer={<p className="vr-note">Số liệu lấy từ hồ sơ Google của quán và dữ liệu hệ thống ghi nhận. Link này dành riêng cho anh/chị, vui lòng không đăng công khai.</p>} />
+      <ValueReportView report={report} ctaButton={false} footer={<p className="vr-note">Số liệu lấy từ hồ sơ Google của cơ sở và dữ liệu hệ thống ghi nhận. Link này dành riêng cho anh/chị, vui lòng không đăng công khai.</p>} />
     </main>
   )
 }

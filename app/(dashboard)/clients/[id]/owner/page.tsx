@@ -69,9 +69,9 @@ export default function OwnerPage() {
   // Chủ tài khoản tự đăng ký: lối tắt tới các màn hình họ dùng hằng ngày (thành viên được mời chỉ có báo cáo).
   const tools: OwnerTool[] | undefined = selfServe
     ? [
-        { key: 'audit', href: `/clients/${id}/audit`, label: 'Kiểm tra hồ sơ' },
-        ...(REVIEW_INBOX_ENABLED ? [{ key: 'reviews' as const, href: `/clients/${id}/reviews`, label: 'Đánh giá' }] : []),
-        ...(RANK_GRID_ENABLED ? [{ key: 'rank' as const, href: `/clients/${id}/rank`, label: 'Thứ hạng' }] : []),
+        { key: 'audit', href: `/clients/${id}/audit`, label: 'Hiện trạng' },
+        ...(REVIEW_INBOX_ENABLED ? [{ key: 'reviews' as const, href: `/clients/${id}/reviews`, label: 'Uy tín' }] : []),
+        ...(RANK_GRID_ENABLED ? [{ key: 'rank' as const, href: `/clients/${id}/rank`, label: 'Độ phủ' }] : []),
         { key: 'billing', href: '/billing', label: 'Gói dịch vụ' },
       ]
     : undefined

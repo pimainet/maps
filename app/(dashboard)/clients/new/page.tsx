@@ -49,7 +49,7 @@ export default function NewClientPage() {
 
       if (!res.ok) {
         if (res.status === 409 && data.existing_client?.id) {
-          setError((data.error || 'Doanh nghiệp này đã có trong danh sách của bạn.') + ' Bấm「Mở hồ sơ đã có」bên dưới.')
+          setError((data.error || 'Cơ sở này đã có trong danh sách của anh/chị.') + ' Bấm「Mở hồ sơ đã có」bên dưới.')
           setDupClientId(data.existing_client.id)
           throw new Error(data.error || 'Trùng Place/Link')
         }
@@ -74,7 +74,7 @@ export default function NewClientPage() {
         <div>
           <h2>
             Thông tin doanh nghiệp
-            <InfoTip>Vài thông tin cơ bản để viết bài và lập kế hoạch đúng với doanh nghiệp của bạn.</InfoTip>
+            <InfoTip>Vài thông tin cơ bản để viết bài và lập kế hoạch đúng với cơ sở của anh/chị.</InfoTip>
           </h2>
         </div>
       </div>

@@ -120,9 +120,9 @@ export default function ClientReportPage() {
         <Card>
           <div className="section-head">
             <div>
-              <p className="overline">Báo cáo tái khám</p>
+              <p className="overline">Báo cáo tiến độ</p>
               <h2>
-                Tóm tắt chu kỳ này
+                Tóm tắt giai đoạn này
                 <InfoTip>Những gì đã làm tốt, thay đổi số liệu, và hướng đi tiếp theo.</InfoTip>
               </h2>
             </div>
@@ -155,13 +155,13 @@ export default function ClientReportPage() {
             )}
 
             <div>
-              <strong style={{ display: 'block', marginBottom: 6 }}>Hướng chu kỳ tiếp theo</strong>
+              <strong style={{ display: 'block', marginBottom: 6 }}>Định hướng giai đoạn tiếp theo</strong>
               <p style={{ margin: 0 }}>{report.summary.nextFocus}</p>
             </div>
 
             {report.summary.suggestNewCycle && report.summary.suggestReason && (
               <div style={{ padding: '12px 14px', background: 'var(--muted)', borderRadius: 8 }}>
-                <strong>Gợi ý mở chu kỳ mới</strong>
+                <strong>Gợi ý bắt đầu giai đoạn mới</strong>
                 <p style={{ margin: '6px 0 0' }}>{report.summary.suggestReason}</p>
                 <div style={{ marginTop: 10 }}>
                   <Link href={`/clients/${clientId}/plan`} className="primary-button">
@@ -178,8 +178,8 @@ export default function ClientReportPage() {
         <div className="section-head">
           <div>
             <h2>
-              Tiến bộ của bạn
-              <InfoTip>Số liệu tính từ những việc bạn đã đánh dấu hoàn thành.</InfoTip>
+              Tiến độ của anh/chị
+              <InfoTip>Số liệu tính từ những việc anh/chị đã đánh dấu hoàn thành.</InfoTip>
             </h2>
           </div>
         </div>
@@ -204,9 +204,9 @@ export default function ClientReportPage() {
                 <span>
                   {p.nextMilestone
                     ? `Còn ${p.nextMilestone.remaining} việc nữa là đạt ${p.nextMilestone.target}%.`
-                    : 'Bạn đã hoàn thành toàn bộ kế hoạch.'}
+                    : 'Anh/chị đã hoàn thành toàn bộ kế hoạch.'}
                 </span>
-                {p.doneThisWeek ? <span>Tuần này bạn đã xong {p.doneThisWeek} việc.</span> : null}
+                {p.doneThisWeek ? <span>Tuần này anh/chị đã xong {p.doneThisWeek} việc.</span> : null}
               </div>
             </div>
 
@@ -272,7 +272,7 @@ export default function ClientReportPage() {
             </div>
             <p className="rail-sub" style={{ margin: '16px 0 0' }}>
               So sánh dữ liệu ngày {fmtDate(report.baseline_captured_at)} với ngày {fmtDate(report.current_captured_at)}. Số liệu lấy từ trang Google Maps công khai của
-              doanh nghiệp hoặc từ điểm bạn nhập khi kiểm tra hồ sơ, không phải con số ước tính.
+              doanh nghiệp hoặc từ điểm anh/chị nhập khi kiểm tra hồ sơ, không phải con số ước tính.
             </p>
           </>
         ) : hasBaseline ? (
@@ -292,7 +292,7 @@ export default function ClientReportPage() {
               </div>
             </div>
             <p className="rail-sub" style={{ margin: '16px 0 0' }}>
-              Đây là mốc ban đầu của bạn. Số liệu Google thay đổi chậm, hãy kiểm tra lại hồ sơ sau 2–4 tuần để thấy khác biệt so với mốc này.
+              Đây là mốc ban đầu của cơ sở. Số liệu Google thay đổi chậm, hãy kiểm tra lại hồ sơ sau 2–4 tuần để thấy khác biệt so với mốc này.
             </p>
             <div style={{ marginTop: 16 }}>
               <Link href={`/clients/${clientId}/audit`} className="secondary-button">
@@ -303,7 +303,7 @@ export default function ClientReportPage() {
         ) : (
           <>
             <p className="rail-sub" style={{ margin: 0 }}>
-              Chưa có mốc ban đầu. Khi kiểm tra hồ sơ, hãy điền điểm đánh giá và số lượt đánh giá. Hệ thống sẽ lưu làm mốc để bạn thấy sự thay đổi sau này.
+              Chưa có mốc ban đầu. Khi kiểm tra hồ sơ, hãy điền điểm đánh giá và số lượt đánh giá. Hệ thống sẽ lưu làm mốc để anh/chị thấy sự thay đổi sau này.
             </p>
             <div style={{ marginTop: 16 }}>
               <Link href={`/clients/${clientId}/audit`} className="primary-button">

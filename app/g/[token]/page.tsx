@@ -64,8 +64,8 @@ export default function OwnerGalleryApprovalPage() {
         action === 'reject'
           ? 'Đã từ chối ảnh này.'
           : action === 'approve_all'
-            ? 'Đã duyệt tất cả ảnh. Cảm ơn anh/chị!'
-            : 'Đã duyệt ảnh này. Cảm ơn anh/chị!',
+            ? 'Đã duyệt tất cả ảnh. Cảm ơn anh/chị.'
+            : 'Đã duyệt ảnh này. Cảm ơn anh/chị.',
       )
       await load().catch(() => {
         if (Array.isArray(json.photos)) {

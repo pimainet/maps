@@ -193,7 +193,7 @@ export default function ClientRankPage() {
     run('identity', async () => {
       const r = await post('identity')
       applyOverview(r)
-      showToast(r.identity?.needsConfirm ? 'Đã tìm theo tên + khu vực — hãy kiểm tra đúng quán trên bản đồ.' : 'Đã xác định vị trí doanh nghiệp')
+      showToast(r.identity?.needsConfirm ? 'Đã tìm theo tên + khu vực — hãy kiểm tra đúng cơ sở trên bản đồ.' : 'Đã xác định vị trí doanh nghiệp')
     })
 
   const addKeyword = (kw: string, source = 'manual') =>
@@ -303,7 +303,7 @@ export default function ClientRankPage() {
     const geo = buildGrid({ centerLat: 0, centerLng: 0, size: size as GridSize, spacingM: Number(detail.scan.config?.spacing_m) || 700, shape: 'square' })
     const weak = weakestSector(detail.points.filter((p) => p.status === 'done').map((p) => ({ rank: p.rank, dxM: geo[p.idx]?.dxM ?? 0, dyM: geo[p.idx]?.dyM ?? 0 })))
     const leader = detail.competitors.find((c) => !c.is_target)
-    const parts = [`Bạn đứng top 3 ở ${pct(detail.scan.solv)} khu vực quanh quán.`]
+    const parts = [`Cơ sở nằm trong top 3 ở ${pct(detail.scan.solv)} khu vực xung quanh.`]
     if (weak && weak.solv < (Number(detail.scan.solv) || 0)) parts.push(`Yếu nhất ở ${weak.label} (top 3 ở ${pct(weak.solv)} số điểm).`)
     if (leader?.title) parts.push(`Đối thủ dẫn đầu: ${leader.title} — top 3 ở ${pct(leader.solv)} khu vực${leader.reviews_count != null ? `, ${leader.reviews_count} đánh giá` : ''}.`)
     return parts.join(' ')
@@ -332,8 +332,8 @@ export default function ClientRankPage() {
         <div className="section-head">
           <div>
             <h2>
-              Lưới quét
-              <InfoTip>Đo quán đứng thứ mấy khi khách tìm ở nhiều điểm quanh cửa hàng. {ent.metered ? `Gói hiện tại: lưới ${ent.gridSizes.map((s) => `${s}×${s}`).join(' / ')}, tối đa ${ent.maxKeywords} từ khoá, ${FREQ_LABEL[ent.frequency]}` : `Tự quét ${FREQ_LABEL[ent.frequency]}`}
+              Độ phủ theo khu vực
+              <InfoTip>Đo cơ sở đứng thứ mấy khi khách tìm ở nhiều điểm quanh khu vực. {ent.metered ? `Gói hiện tại: lưới ${ent.gridSizes.map((s) => `${s}×${s}`).join(' / ')}, tối đa ${ent.maxKeywords} từ khoá, ${FREQ_LABEL[ent.frequency]}` : `Tự quét ${FREQ_LABEL[ent.frequency]}`}
               {ent.metered && ent.manualScansPerMonth ? `, ${ent.manualScansPerMonth} lần quét tay/tháng` : ''}. Kết quả là ước lượng tại thời điểm quét.</InfoTip>
             </h2>
           </div>
@@ -351,10 +351,10 @@ export default function ClientRankPage() {
         {!data.config ? (
           <div className="hero-actions" style={{ flexWrap: 'wrap' }}>
             <EmptyState
-              text="Tìm vị trí quán trên Google Maps để bắt đầu."
+              text="Xác định vị trí cơ sở trên Google Maps để bắt đầu."
               action={
                 <button className="primary-button" onClick={resolveIdentity} disabled={!!busy} title="Lấy ghim và place_id từ link Google Maps hoặc tên + khu vực đã lưu">
-                  <MapPin size={18} /> {busy === 'identity' ? 'Đang tìm…' : 'Tìm vị trí quán'}
+                  <MapPin size={18} /> {busy === 'identity' ? 'Đang tìm…' : 'Xác định vị trí'}
                 </button>
               }
             />
@@ -412,7 +412,7 @@ export default function ClientRankPage() {
               }} />
               {data.client.latitude != null && (
                 <small>
-                  <button type="button" className="link-button" onClick={() => setDraft({ ...draft, center_lat: Number(data.client.latitude), center_lng: Number(data.client.longitude) })}>Đặt tâm về vị trí quán</button>
+                  <button type="button" className="link-button" onClick={() => setDraft({ ...draft, center_lat: Number(data.client.latitude), center_lng: Number(data.client.longitude) })}>Đặt tâm về vị trí cơ sở</button>
                 </small>
               )}
             </label>
@@ -519,9 +519,9 @@ export default function ClientRankPage() {
 
           {scan && (
             <div className="metrics-grid rg-metrics">
-              <div><span>Lọt top 3<InfoTip>Tỉ lệ điểm trên lưới mà quán nằm trong 3 kết quả đầu.</InfoTip></span><strong>{pct(scan.solv)}</strong></div>
-              <div><span>Hạng trung bình<InfoTip>Hạng trung bình trên toàn lưới; điểm không thấy quán tính là hạng 21.</InfoTip></span><strong>{scan.atrp == null ? '—' : Number(scan.atrp) >= 21 ? '20+' : Number(scan.atrp).toFixed(1)}</strong></div>
-              <div><span>Hạng nơi có mặt<InfoTip>Hạng trung bình, chỉ tính những điểm có thấy quán.</InfoTip></span><strong>{scan.arp == null ? '—' : Number(scan.arp).toFixed(1)}</strong></div>
+              <div><span>Lọt top 3<InfoTip>Tỉ lệ điểm trên lưới mà cơ sở nằm trong 3 kết quả đầu.</InfoTip></span><strong>{pct(scan.solv)}</strong></div>
+              <div><span>Hạng trung bình<InfoTip>Hạng trung bình trên toàn lưới; điểm không thấy cơ sở tính là hạng 21.</InfoTip></span><strong>{scan.atrp == null ? '—' : Number(scan.atrp) >= 21 ? '20+' : Number(scan.atrp).toFixed(1)}</strong></div>
+              <div><span>Hạng nơi có mặt<InfoTip>Hạng trung bình, chỉ tính những điểm có thấy cơ sở.</InfoTip></span><strong>{scan.arp == null ? '—' : Number(scan.arp).toFixed(1)}</strong></div>
               <div><span>Có mặt top 20</span><strong>{pct(scan.found_pct)}</strong></div>
             </div>
           )}
@@ -535,7 +535,7 @@ export default function ClientRankPage() {
           {viewKey && (
             <p className="empty-note">
               Đang xem bản đồ của: <strong>{compByKey.get(viewKey)?.title || viewKey}</strong>{' '}
-              <button type="button" className="link-button" onClick={() => setViewKey(null)}>Quay về quán của bạn</button>
+              <button type="button" className="link-button" onClick={() => setViewKey(null)}>Quay về cơ sở của anh/chị</button>
             </p>
           )}
 
@@ -556,14 +556,14 @@ export default function ClientRankPage() {
               ) : (
                 <>
                   <h3>
-                    Điểm cách quán {(distanceM(center.lat, center.lng, selectedPoint.lat, selectedPoint.lng) / 1000).toFixed(1)} km
+                    Điểm cách cơ sở {(distanceM(center.lat, center.lng, selectedPoint.lat, selectedPoint.lng) / 1000).toFixed(1)} km
                   </h3>
                   <p className="rg-sub">
                     {selectedPoint.status !== 'done'
                       ? 'Chưa có kết quả ở điểm này.'
                       : selectedPoint.rank
-                        ? `Quán bạn đứng #${selectedPoint.rank} trong ${selectedPoint.result_count ?? (selectedPoint.top_places || []).length} kết quả.`
-                        : 'Quán bạn không nằm trong 20 kết quả đầu.'}
+                        ? `Cơ sở đứng #${selectedPoint.rank} trong ${selectedPoint.result_count ?? (selectedPoint.top_places || []).length} kết quả.`
+                        : 'Cơ sở không nằm trong 20 kết quả đầu.'}
                   </p>
                   <ol className="rg-top20">
                     {(selectedPoint.top_places || []).map((key, i) => {

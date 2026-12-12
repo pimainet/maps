@@ -219,7 +219,7 @@ export async function loadOwnerView(admin: Admin, client: any, workspaceId: stri
   for (const p of posts) {
     timeline.push({ id: `po-${p.id}`, kind: 'post', at: p.published_at, title: p.topic ? `Đăng bài: ${excerpt(p.topic, 80)}` : 'Đăng 1 bài mới lên hồ sơ', detail: excerpt(p.final_content || p.ai_content) || null })
   }
-  for (const t of profileTasks) timeline.push({ id: `pu-${t.id}`, kind: 'profile_update', at: t.completed_at, title: t.title || 'Cập nhật thông tin quán' })
+  for (const t of profileTasks) timeline.push({ id: `pu-${t.id}`, kind: 'profile_update', at: t.completed_at, title: t.title || 'Cập nhật thông tin cơ sở' })
   for (const s of scans) timeline.push({ id: `rk-${s.id}`, kind: 'rank_check', at: s.completed_at, title: `Khảo sát vị trí khi khách tìm “${excerpt(s.keyword, 60)}”` })
   for (const a of audits) timeline.push({ id: `au-${a.id}`, kind: 'audit', at: a.created_at, title: 'Kiểm tra toàn bộ hồ sơ Google' })
   timeline.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
@@ -286,7 +286,7 @@ export async function loadOwnerView(admin: Admin, client: any, workspaceId: stri
       const others = comps.filter((c: any) => !c.is_target).slice(0, 3)
       const you = comps.find((c: any) => c.is_target)
       const rivals = [...others, ...(you ? [you] : [])].map((c: any) => ({
-        name: c.is_target ? client.name : excerpt(c.title, 60) || 'Một quán gần bạn',
+        name: c.is_target ? client.name : excerpt(c.title, 60) || 'Một cơ sở gần đây',
         rating: c.rating != null ? Number(c.rating) : null,
         reviews: c.reviews_count ?? null,
         rank: c.arp != null ? Math.max(1, Math.round(Number(c.arp))) : null,

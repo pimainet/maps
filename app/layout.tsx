@@ -21,7 +21,7 @@ const fontDisplay = Fraunces({
 
 export const metadata: Metadata = {
   title: 'Local Growth OS — Tăng khách từ Google Maps',
-  description: 'Theo dõi hồ sơ Google, kế hoạch 30 ngày, việc cần làm và bài viết của doanh nghiệp bạn ở một nơi.',
+  description: 'Theo dõi hồ sơ Google, kế hoạch 30 ngày, việc cần làm và bài viết của cơ sở anh/chị ở một nơi.',
   generator: 'v0.app',
 }
 

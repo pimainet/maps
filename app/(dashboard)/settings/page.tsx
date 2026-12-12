@@ -187,7 +187,7 @@ export default function SettingsPage() {
             <div>
               <h2>
                 Không gian làm việc
-                <InfoTip>Nơi chứa doanh nghiệp, kế hoạch và bài viết của bạn và đội ngũ.</InfoTip>
+                <InfoTip>Nơi chứa doanh nghiệp, kế hoạch và bài viết của anh/chị và đội ngũ.</InfoTip>
               </h2>
             </div>
           </div>
@@ -201,7 +201,7 @@ export default function SettingsPage() {
               <strong>{activeWorkspace?.plan ? PLAN_LABEL[normalizePlan(activeWorkspace.plan)] || activeWorkspace.plan : '—'}</strong>
             </div>
             <div>
-              <span>Vai trò của bạn</span>
+              <span>Vai trò của anh/chị</span>
               <strong>{ROLE_LABEL[activeRole] || activeRole}</strong>
             </div>
           </div>
@@ -220,7 +220,7 @@ export default function SettingsPage() {
             <div>
               <h2>
                 Nhắc việc
-                <InfoTip>Mỗi sáng, hệ thống gửi email nếu bạn có việc đến hạn hoặc đã quá hạn. Không có việc thì không gửi.</InfoTip>
+                <InfoTip>Mỗi sáng, hệ thống gửi email nếu anh/chị có việc đến hạn hoặc đã quá hạn. Không có việc thì không gửi.</InfoTip>
               </h2>
             </div>
           </div>
@@ -232,12 +232,12 @@ export default function SettingsPage() {
             <>
               {prefs.setup_required && (
                 <div className="alert alert-warn" style={{ marginBottom: 16 }}>
-                  Chưa bật được nhắc việc vì database còn thiếu một bước thiết lập. Hãy nhờ người quản trị hệ thống chạy bản cập nhật 014.
+                  Nhắc việc qua email tạm thời chưa khả dụng.
                 </div>
               )}
               {!prefs.provider_ready && (
                 <div className="alert alert-warn" style={{ marginBottom: 16 }}>
-                  Hệ thống chưa được cấu hình dịch vụ gửi email, nên email nhắc việc chưa được gửi đi. Hãy nhờ người quản trị thiết lập.
+                  Email nhắc việc tạm thời chưa khả dụng.
                 </div>
               )}
 
@@ -257,9 +257,9 @@ export default function SettingsPage() {
 
               <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                 <button className="secondary-button" onClick={sendTestReminder} disabled={testing || !prefs.provider_ready}>
-                  {testing ? 'Đang gửi…' : 'Gửi thử cho tôi'}
+                  {testing ? 'Đang gửi…' : 'Gửi thử cho anh/chị'}
                 </button>
-                <span className="rail-sub" style={{ margin: 0 }}>Nhận ngay một email mẫu bằng việc thật của bạn.</span>
+                <span className="rail-sub" style={{ margin: 0 }}>Nhận ngay một email mẫu bằng việc thật của anh/chị.</span>
               </div>
 
               {prefsNotice && <div className="alert alert-ok" style={{ marginTop: 16 }}>{prefsNotice}</div>}
@@ -285,7 +285,7 @@ export default function SettingsPage() {
                 <input
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="Email người bạn muốn mời (họ cần có tài khoản trước)" aria-label="Email người được mời"
+                  placeholder="Email người anh/chị muốn mời (họ cần có tài khoản trước)" aria-label="Email người được mời"
                 />
               </div>
               <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>

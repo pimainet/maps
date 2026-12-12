@@ -44,7 +44,7 @@ export function CompetitorTable({
             <th>Địa điểm</th>
             <th title="% điểm lưới nằm trong top 3">Lọt top 3</th>
             <th title="Hạng trung bình toàn lưới (ngoài top 20 tính là 21)">Hạng TB</th>
-            <th title="Hạng trung bình ở các điểm có thấy quán">Hạng khi có mặt</th>
+            <th title="Hạng trung bình ở các điểm có thấy cơ sở">Hạng khi có mặt</th>
             <th>Xuất hiện</th>
             <th>Sao</th>
             <th>Đánh giá</th>
@@ -64,7 +64,7 @@ export function CompetitorTable({
               >
                 <td>{r.is_target ? '★' : i + (target ? 0 : 1)}</td>
                 <td>
-                  <strong>{r.title || (r.is_target ? 'Doanh nghiệp của bạn' : r.place_key)}</strong>
+                  <strong>{r.title || (r.is_target ? 'Cơ sở của anh/chị' : r.place_key)}</strong>
                   {r.category ? <small className="rg-sub">{r.category}</small> : null}
                 </td>
                 <td>{r.solv == null ? '—' : `${Math.round(Number(r.solv))}%`}</td>

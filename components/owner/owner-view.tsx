@@ -55,9 +55,9 @@ export type OwnerTool = { key: 'audit' | 'reviews' | 'rank' | 'billing'; href: s
 const TOOL_ICON = { audit: ClipboardCheck, reviews: MessageSquareReply, rank: MapPinned, billing: CreditCard } as const
 
 const METRICS: { key: ResultMetric; label: string; hint: string; icon: any }[] = [
-  { key: 'views', label: 'Lượt khách nhìn thấy quán', hint: 'trên Google Maps và Google Tìm kiếm', icon: Eye },
+  { key: 'views', label: 'Lượt khách nhìn thấy cơ sở', hint: 'trên Google Maps và Google Tìm kiếm', icon: Eye },
   { key: 'calls', label: 'Cuộc gọi', hint: 'bấm gọi từ hồ sơ Google', icon: Phone },
-  { key: 'directions', label: 'Lượt hỏi đường tới quán', hint: 'bấm “Chỉ đường”', icon: Navigation },
+  { key: 'directions', label: 'Lượt hỏi đường tới cơ sở', hint: 'bấm “Chỉ đường”', icon: Navigation },
   { key: 'website', label: 'Lượt vào website', hint: 'bấm từ hồ sơ Google', icon: Globe },
 ]
 
@@ -110,12 +110,12 @@ function ResultsHero({ data }: { data: OwnerViewData }) {
             <p className="owner-eyebrow">
               Kết quả 4 tuần gần nhất · {r.periodLabel}
               <InfoTip label="Nguồn số liệu">
-                Số liệu do Google ghi nhận cho hồ sơ của bạn ({r.previousLabel} so với {r.periodLabel}). Google cập nhật chậm khoảng 2–3 ngày nên kỳ này dừng trước hôm nay.
+                Số liệu do Google ghi nhận cho hồ sơ của anh/chị ({r.previousLabel} so với {r.periodLabel}). Google cập nhật chậm khoảng 2–3 ngày nên kỳ này dừng trước hôm nay.
               </InfoTip>
               {data.demo && <DemoTag />}
             </p>
             <h2 className="owner-hero-title">
-              {formatCount(r.current.views)} lượt khách đã nhìn thấy quán, <em>{formatCount(reach)} người</em> gọi hoặc hỏi đường tới.
+              {formatCount(r.current.views)} lượt khách đã nhìn thấy cơ sở, <em>{formatCount(reach)} người</em> gọi hoặc hỏi đường tới.
             </h2>
           </div>
         </div>
@@ -146,7 +146,7 @@ function ResultsHero({ data }: { data: OwnerViewData }) {
   return (
     <section className="owner-hero owner-hero-quiet">
       <p className="owner-eyebrow">Kết quả từ Google{data.demo && <DemoTag />}</p>
-      <h2 className="owner-hero-title small">Kết nối Google để thấy bao nhiêu khách tìm tới quán</h2>
+      <h2 className="owner-hero-title small">Kết nối Google để thấy khách tìm tới cơ sở</h2>
       <ul className="owner-trust-list">
         <li><ShieldCheck size={16} /> Luôn duyệt trước khi đăng</li>
         <li><ShieldCheck size={16} /> Ngắt kết nối bất cứ lúc nào</li>
@@ -158,7 +158,7 @@ function ResultsHero({ data }: { data: OwnerViewData }) {
         <a className="primary-button owner-cta" href={`/api/google-connect/start?client_id=${data.client.id}`}><Link2 size={17} /> Kết nối Google</a>
       )}
       <InfoTip label="Kết nối Google để làm gì">
-        Để app lấy số liệu thật (lượt xem, cuộc gọi, hỏi đường, vào website) và đăng bài lên Maps giúp quán. Khi chưa kết nối, chúng tôi không đưa ra con số nào.
+        Để app lấy số liệu thật (lượt xem, cuộc gọi, hỏi đường, vào website) và đăng bài lên Maps giúp cơ sở. Khi chưa kết nối, chúng tôi không đưa ra con số nào.
       </InfoTip>
     </section>
   )
@@ -239,7 +239,7 @@ function Ledger({ data }: { data: OwnerViewData }) {
           <p className="owner-eyebrow">
             Nếu thuê lẻ bên ngoài · 30 ngày qua
             <InfoTip>
-              Giá tham khảo nếu anh/chị thuê người làm lẻ từng việc. Mỗi dòng được đếm từ nhật ký công việc trên hồ sơ của bạn. Đây không phải số tiền chúng tôi tính thêm — anh/chị chỉ trả theo gói.
+              Giá tham khảo nếu anh/chị thuê người làm lẻ từng việc. Mỗi dòng được đếm từ nhật ký công việc trên hồ sơ của anh/chị. Đây không phải số tiền chúng tôi tính thêm — anh/chị chỉ trả theo gói.
             </InfoTip>
             {data.demo && <DemoTag />}
           </p>
@@ -399,8 +399,8 @@ function Standing({ data }: { data: OwnerViewData }) {
   return (
     <section className="owner-card">
       <p className="owner-eyebrow">
-        Vị trí khi khách tìm gần quán
-        {data.standing[0]?.scannedAt && <InfoTip align="end">Khảo sát ngày {dateFmt(data.standing[0].scannedAt)}, tại các con phố quanh quán.</InfoTip>}
+        Vị trí khi khách tìm gần cơ sở
+        {data.standing[0]?.scannedAt && <InfoTip align="end">Khảo sát ngày {dateFmt(data.standing[0].scannedAt)}, tại các con phố quanh cơ sở.</InfoTip>}
         {data.demo && <DemoTag />}
       </p>
       <div className="owner-standing">
@@ -416,7 +416,7 @@ function Standing({ data }: { data: OwnerViewData }) {
                 <div className="owner-rivals">
                   {s.rivals.map((r) => (
                     <div key={r.name} className={`owner-rival ${r.isYou ? 'you' : ''}`}>
-                      <span className="owner-rival-name">{r.isYou ? `${r.name} (bạn)` : r.name}</span>
+                      <span className="owner-rival-name">{r.isYou ? `${r.name} (cơ sở của anh/chị)` : r.name}</span>
                       <span className="owner-rival-meta">
                         {r.rating !== null && <><Star size={12} /> {r.rating.toFixed(1).replace('.', ',')}</>}
                         {r.reviews !== null && <> · {formatCount(r.reviews)} đánh giá</>}
@@ -443,7 +443,7 @@ function Reviews({ data }: { data: OwnerViewData }) {
     <section className="owner-card">
       <p className="owner-eyebrow">
         Đánh giá · 30 ngày qua
-        <InfoTip>Phản hồi nhanh và đầy đủ giúp khách mới yên tâm chọn quán — và Google cũng ưu tiên những quán chăm sóc khách như vậy.</InfoTip>
+        <InfoTip>Phản hồi nhanh và đầy đủ giúp khách mới yên tâm chọn cơ sở, đồng thời thể hiện sự chăm sóc khách hàng.</InfoTip>
         {data.demo && <DemoTag />}
       </p>
       <div className="owner-reviews">
@@ -478,7 +478,7 @@ function Timeline({ data }: { data: OwnerViewData }) {
   }
   return (
     <section className="owner-card">
-      <p className="owner-eyebrow">Việc đã làm cho bạn{data.demo && <DemoTag />}</p>
+      <p className="owner-eyebrow">Việc đã làm cho anh/chị{data.demo && <DemoTag />}</p>
       {groups.length === 0 ? (
         <p className="owner-empty">Việc đầu tiên sẽ hiện ở đây.</p>
       ) : (
@@ -524,12 +524,12 @@ export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
     <div className="owner-page">
       {data.demo && (
         <div className="owner-demo-banner" role="note">
-          <Sparkles size={16} /> <strong>Bản minh hoạ.</strong> Số liệu mẫu, không phải của quán nào.
+          <Sparkles size={16} /> <strong>Bản minh hoạ.</strong> Số liệu mẫu, không phải của cơ sở nào.
         </div>
       )}
       <header className="owner-header">
         <div className="owner-header-row">
-          <p className="owner-eyebrow">Báo cáo dành cho chủ quán · cập nhật {updated}</p>
+          <p className="owner-eyebrow">Tổng quan thương hiệu · cập nhật {updated}</p>
           {staffBackHref && (
             <Link href={staffBackHref} className="secondary-button owner-staff-back">Về trang làm việc</Link>
           )}
@@ -545,7 +545,7 @@ export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
       </Link>
 
       {tools && tools.length > 0 && !data.demo && (
-        <nav className="module-grid owner-tools" aria-label="Công cụ cho quán" style={{ marginTop: 0 }}>
+        <nav className="module-grid owner-tools" aria-label="Công cụ cho cơ sở" style={{ marginTop: 0 }}>
           {tools.map((t) => {
             const Icon = TOOL_ICON[t.key]
             return (

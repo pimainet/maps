@@ -47,7 +47,7 @@ export function buildReceiptEmail(i: ReceiptInput): BillingEmail {
         : `Đã kích hoạt gói ${plan}`
   const until = i.periodEnd ? `, dùng đến hết ngày ${vnDate(i.periodEnd)}` : ''
   const lines = [
-    `Cảm ơn bạn đã thanh toán cho "${i.workspaceName}". ${what}${until}.`,
+    `Cảm ơn anh/chị đã thanh toán cho "${i.workspaceName}". ${what}${until}.`,
     `Số biên nhận: ${i.receiptNo || '—'} · Mã đơn: LGOS${i.orderCode}`,
     `Gói: ${plan} · ${i.periodMonths} tháng · Giá: ${vnd(i.amountVnd)}`,
     `Đã nhận: ${vnd(i.paidVnd)} lúc ${vnDate(i.paidAt)}`,
@@ -79,7 +79,7 @@ export function buildRenewalEmail(i: { workspaceName: string; plan: string; peri
   } else if (i.kind === 'downgraded') {
     subject = `"${i.workspaceName}" đã chuyển về gói Miễn phí`
     lines = [
-      `Gói ${plan} của "${i.workspaceName}" hết hạn ngày ${end} và đã chuyển về gói Miễn phí. Dữ liệu của bạn vẫn được giữ nguyên.`,
+      `Gói ${plan} của "${i.workspaceName}" hết hạn ngày ${end} và đã chuyển về gói Miễn phí. Dữ liệu của anh/chị vẫn được giữ nguyên.`,
       'Gia hạn bất cứ lúc nào để mở lại các tính năng.',
     ]
   } else {

@@ -46,7 +46,7 @@ assert.equal(ev.ownPrimaryCount, 1)
 const p1 = decidePrimary(input(), ev)
 assert.equal(p1.verdict, 'consider')
 assert.equal(p1.suggested, 'Dịch vụ sửa điều hòa')
-assert.match(p1.reason, /3\/5 quán top/)
+assert.match(p1.reason, /3\/5 cơ sở dẫn đầu/)
 assert.match(p1.reason, /"sửa điều hòa" trong 3\/6 đánh giá, so với 0 đánh giá nhắc tới "điện máy"/, 'đếm đúng 3 trong 6 đánh giá, hiển thị có dấu')
 assert.ok(p1.caution && /dao động/.test(p1.caution))
 

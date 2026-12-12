@@ -91,7 +91,7 @@ export function itemStatusLabel(status: string): string {
 export function batchStatusLabel(status: string): string {
   return (
     {
-      pending_approval: 'Chờ chủ quán duyệt',
+      pending_approval: 'Chờ anh/chị duyệt',
       partial: 'Duyệt một phần',
       ready_to_publish: 'Sẵn sàng đăng',
       publishing: 'Đang đăng',

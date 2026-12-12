@@ -204,7 +204,7 @@ export default function BillingPage() {
             <button className="primary-button plan-cta" onClick={createOrder} disabled={busy}>{busy ? 'Đang tạo…' : `Lấy mã chuyển khoản ${vnd(price)}`}</button>
             <span className="plan-pay-note">
               Trả trước, không tự trừ tiền
-              <InfoTip>Trả trước bằng chuyển khoản, không tự động trừ tiền. Tặng kèm khi đăng ký gói trả phí: bảng QR dẫn khách tới trang đánh giá Google của quán và bộ mẫu tin nhắn xin đánh giá.</InfoTip>
+              <InfoTip>Trả trước bằng chuyển khoản, không tự động trừ tiền. Tặng kèm khi đăng ký gói trả phí: bảng QR dẫn khách tới trang đánh giá Google của cơ sở và bộ mẫu tin nhắn xin đánh giá.</InfoTip>
             </span>
           </div>
         </div>

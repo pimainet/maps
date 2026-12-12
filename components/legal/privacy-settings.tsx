@@ -90,7 +90,7 @@ export function PrivacySettings() {
       })
       const data = await r.json()
       if (!r.ok) throw new Error(data.error || 'Chưa gửi được yêu cầu')
-      setNotice(`Đã nhận yêu cầu xoá tài khoản. Tài khoản sẽ bị xoá vào khoảng ${fmt(data.request?.scheduled_for)}; trước thời điểm đó bạn có thể huỷ.`)
+      setNotice(`Đã nhận yêu cầu xoá tài khoản. Tài khoản sẽ bị xoá vào khoảng ${fmt(data.request?.scheduled_for)}; trước thời điểm đó anh/chị có thể huỷ.`)
       setConfirm('')
       await load()
     } catch (e: any) {
@@ -125,7 +125,7 @@ export function PrivacySettings() {
         <div>
           <h2>
             Dữ liệu &amp; quyền riêng tư
-            <InfoTip>Quyền của bạn theo Luật Bảo vệ dữ liệu cá nhân 2025. Xem <Link href="/privacy">Chính sách bảo mật</Link>.</InfoTip>
+            <InfoTip>Quyền của anh/chị theo Luật Bảo vệ dữ liệu cá nhân 2025. Xem <Link href="/privacy">Chính sách bảo mật</Link>.</InfoTip>
           </h2>
         </div>
       </div>
@@ -135,7 +135,7 @@ export function PrivacySettings() {
 
       {consent && (
         <section className="privacy-block">
-          <h3>Sự đồng ý của bạn</h3>
+          <h3>Sự đồng ý của anh/chị</h3>
           {consent.setup_required ? (
             <p className="rail-sub">Hệ thống chưa bật lưu đồng ý (thiếu bản cập nhật cơ sở dữ liệu 033).</p>
           ) : consent.current ? (
@@ -184,7 +184,7 @@ export function PrivacySettings() {
       <section className="privacy-block">
         <h3>Tải dữ liệu của tôi</h3>
         <p className="rail-sub">
-          Tệp JSON gồm tài khoản, lịch sử đồng ý, thanh toán và dữ liệu của các không gian làm việc bạn là chủ sở hữu / quản trị.
+          Tệp JSON gồm tài khoản, lịch sử đồng ý, thanh toán và dữ liệu của các không gian làm việc anh/chị là chủ sở hữu / quản trị.
           Không gồm mã bí mật và nội dung Google Maps mà Google không cho xuất lại.
         </p>
         <a className="secondary-button" href="/api/account/export" download>
@@ -216,7 +216,7 @@ export function PrivacySettings() {
                   <li>Xoá vĩnh viễn không gian làm việc: {del.plan.delete_workspaces.join(', ')} (doanh nghiệp, kế hoạch, nội dung, review, ảnh, kết nối Google).</li>
                 )}
                 {del.plan.leave_workspaces.length > 0 && <li>Rời khỏi (không xoá dữ liệu của người khác): {del.plan.leave_workspaces.join(', ')}.</li>}
-                <li>Xoá tài khoản đăng nhập và hồ sơ của bạn sau {del.grace_days} ngày; trong thời gian đó bạn có thể huỷ.</li>
+                <li>Xoá tài khoản đăng nhập và hồ sơ của anh/chị sau {del.grace_days} ngày; trong thời gian đó anh/chị có thể huỷ.</li>
                 <li>
                   Giữ lại theo luật: đơn hàng, thanh toán, biên nhận (10 năm, Luật Kế toán) — được tách khỏi tài khoản; bằng chứng
                   đồng ý (5 năm, không còn IP / trình duyệt).
@@ -224,7 +224,7 @@ export function PrivacySettings() {
               </ul>
               {del.plan.blockers.length > 0 ? (
                 <div className="alert alert-warn">
-                  Bạn là chủ sở hữu duy nhất của {del.plan.blockers.join(', ')} — nơi còn thành viên khác. Hãy chuyển quyền chủ sở hữu
+                  Anh/chị là chủ sở hữu duy nhất của {del.plan.blockers.join(', ')} — nơi còn thành viên khác. Hãy chuyển quyền chủ sở hữu
                   hoặc xoá các thành viên ở tab Thành viên trước.
                 </div>
               ) : (

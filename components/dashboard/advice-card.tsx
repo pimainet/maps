@@ -60,7 +60,7 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
       showToast('Đã sao chép')
       setTimeout(() => setCopied((c) => (c === key ? null : c)), 1600)
     } catch {
-      showToast('Không sao chép được, bạn bôi đen và copy thủ công nhé')
+      showToast('Không sao chép được, anh/chị bôi đen và sao chép thủ công')
     }
   }
 
@@ -72,7 +72,7 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
           <div>
             <h2 className="ad-title" style={{ display: 'flex', alignItems: 'center' }}>
               Lĩnh vực chính
-              <InfoTip>Yếu tố ảnh hưởng nhất tới việc Google đưa quán cho khách nào.</InfoTip>
+              <InfoTip>Yếu tố ảnh hưởng nhất tới việc Google giới thiệu cơ sở cho khách nào.</InfoTip>
             </h2>
           </div>
           <span className={`ad-chip ad-${v.tone}`}>{v.label}</span>
@@ -81,7 +81,7 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
         <p className="ad-verdict">
           {p.verdict === 'keep' && <>Nên giữ <b>{p.current}</b></>}
           {p.verdict === 'consider' && <>Cân nhắc đổi sang <b>{p.suggested}</b></>}
-          {p.verdict === 'unknown' && <>Chưa đủ quán top để so sánh</>}
+          {p.verdict === 'unknown' && <>Chưa đủ dữ liệu đối thủ để so sánh</>}
         </p>
         <p className="ad-reason">{p.reason}</p>
         {p.quotes?.length > 0 && (
@@ -94,7 +94,7 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
         {p.caution && <p className="ad-caution">{p.caution}</p>}
 
         {rows.length > 0 && total > 0 && (
-          <div className="ad-bars" role="img" aria-label="Tỉ lệ các quán top dùng từng danh mục chính">
+          <div className="ad-bars" role="img" aria-label="Tỉ lệ các cơ sở dẫn đầu dùng từng danh mục chính">
             <div className="ad-bars-axis" style={{ left: `${CATEGORY_SHARE_THRESHOLD * 100}%` }}>
               <span>ngưỡng phổ biến {Math.round(CATEGORY_SHARE_THRESHOLD * 100)}%</span>
             </div>
@@ -104,7 +104,7 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
                 <div className={`ad-row${r.own ? ' ad-own' : ''}${r.suggested ? ' ad-sug' : ''}`} key={r.name}>
                   <div className="ad-row-label">
                     <span className="ad-name">{r.name}</span>
-                    {r.own && <span className="ad-tag">quán bạn</span>}
+                    {r.own && <span className="ad-tag">cơ sở của anh/chị</span>}
                     {r.suggested && <span className="ad-tag ad-tag-sug">gợi ý</span>}
                     <span className="ad-count">{r.count}/{total}</span>
                   </div>
@@ -135,14 +135,14 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
                 {supported.map((s) => (
                   <span className="ad-chip-sec" key={s.name} title={s.reviews ? `${s.reviews} đánh giá của khách nhắc tới` : 'Có trong dịch vụ/mô tả của hồ sơ'}>
                     {s.name}
-                    <i>{s.count}/{s.total} quán top</i>
+                    <i>{s.count}/{s.total} cơ sở dẫn đầu</i>
                   </span>
                 ))}
               </div>
             )}
             {others.length > 0 && (
               <p className="ad-muted">
-                Đối thủ còn dùng: {others.map((s) => `${s.name} (${s.count}/${s.total})`).join(', ')}. Chỉ thêm nếu quán thật sự làm dịch vụ này; chưa thấy dấu hiệu trong hồ sơ hoặc đánh giá.
+                Đối thủ còn dùng: {others.map((s) => `${s.name} (${s.count}/${s.total})`).join(', ')}. Chỉ thêm nếu cơ sở thật sự làm dịch vụ này; chưa thấy dấu hiệu trong hồ sơ hoặc đánh giá.
               </p>
             )}
           </section>
@@ -156,7 +156,7 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
             <span className={`ad-chip ad-${ds.tone}`}>{ds.label}</span>
           </div>
           {advice.description.state === 'unreadable' && (
-            <p className="ad-muted">Chưa đọc được mô tả hiện tại từ dữ liệu công khai. Nếu bạn đã có mô tả, so với mẫu bên dưới trước khi thay.</p>
+            <p className="ad-muted">Chưa đọc được mô tả hiện tại từ dữ liệu công khai. Nếu anh/chị đã có mô tả, so với mẫu bên dưới trước khi thay.</p>
           )}
           {advice.description.issues.length > 0 && (
             <ul className="ad-issues">
@@ -192,7 +192,7 @@ export function AdviceCard({ advice }: { advice: AuditAdvice; clientId?: string 
                 {draft.by === 'ai'
                   ? 'AI soạn từ dữ kiện hồ sơ và ý chính trong đánh giá của khách, đã loại link, khuyến mãi và con số không có trong dữ kiện.'
                   : 'Mẫu ghép từ tên, danh mục và khu vực của hồ sơ.'}{' '}
-                Thêm điểm khác biệt có thật của quán (số năm, chứng nhận…) trước khi dán.
+                Thêm điểm khác biệt có thật của cơ sở (số năm, chứng nhận…) trước khi dán.
               </p>
             </div>
           )}

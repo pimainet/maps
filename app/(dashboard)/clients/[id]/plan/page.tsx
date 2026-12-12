@@ -153,7 +153,7 @@ export default function ClientPlanPage() {
     if (!res.ok) {
       if (res.status === 409 && data.code === 'ACTIVE_CYCLE_EXISTS') {
         setCycleInfo(data)
-        throw new Error('Bạn đang có một kế hoạch đang chạy. Chọn “Bắt đầu kế hoạch mới” nếu muốn làm lại từ đầu.')
+        throw new Error('Anh/chị đang có một kế hoạch đang chạy. Chọn “Bắt đầu kế hoạch mới” nếu muốn làm lại từ đầu.')
       }
       throw new Error(data.error || 'Chưa tạo được kế hoạch. Thử lại sau ít phút.')
     }
@@ -303,7 +303,7 @@ export default function ClientPlanPage() {
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <span>Chưa kết nối Google</span>
-                <a className="secondary-button" href={`/api/google-connect/start?client_id=${clientId}`} title="Để app lấy số liệu thật và đăng bài lên Maps giúp quán">
+                <a className="secondary-button" href={`/api/google-connect/start?client_id=${clientId}`} title="Để app lấy số liệu thật và đăng bài lên Maps giúp cơ sở">
                   Kết nối Google <ExternalLink size={14} />
                 </a>
               </div>
@@ -374,7 +374,7 @@ export default function ClientPlanPage() {
           <div className="section-head">
             <div>
               <h2>
-                Kế hoạch của bạn
+                Kế hoạch của anh/chị
                 <InfoTip>Soạn dựa trên kết quả kiểm tra hồ sơ.</InfoTip>
               </h2>
             </div>

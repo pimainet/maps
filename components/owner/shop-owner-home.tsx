@@ -9,16 +9,16 @@ export function ShopOwnerHome({ clients }: { clients: ClientOption[] }) {
   if (clients.length === 0) {
     return (
       <div className="owner-chooser">
-        <p className="owner-eyebrow">Báo cáo dành cho chủ quán</p>
-        <h1>Chưa có quán nào</h1>
-        <p className="owner-lead">Nhắn người quản lý để được mời vào quán cần xem.</p>
+        <p className="owner-eyebrow">Tổng quan thương hiệu</p>
+        <h1>Chưa có cơ sở nào</h1>
+        <p className="owner-lead">Anh/chị nhắn người quản lý để được mời vào cơ sở cần xem.</p>
       </div>
     )
   }
   return (
     <div className="owner-chooser">
-      <p className="owner-eyebrow">Báo cáo dành cho chủ quán</p>
-      <h1>Chọn quán</h1>
+      <p className="owner-eyebrow">Tổng quan thương hiệu</p>
+      <h1>Chọn cơ sở</h1>
       <div className="owner-chooser-list">
         {clients.map((c) => (
           <Link key={c.id} href={`/clients/${c.id}/owner`} className="owner-chooser-card">

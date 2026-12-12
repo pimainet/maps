@@ -118,12 +118,12 @@ export function buildReminderEmail(input: ReminderInput): ReminderEmail | null {
   let subject: string
   let summary: string
   if (dueNow > 0) {
-    subject = `Hôm nay bạn có ${dueNow} việc cần làm`
-    if (dueToday.length > 0 && overdue.length > 0) summary = `Hôm nay bạn có ${dueToday.length} việc đến hạn và ${overdue.length} việc quá hạn.`
-    else if (dueToday.length > 0) summary = `Hôm nay bạn có ${dueToday.length} việc đến hạn.`
+    subject = `Hôm nay anh/chị có ${dueNow} việc cần làm`
+    if (dueToday.length > 0 && overdue.length > 0) summary = `Hôm nay anh/chị có ${dueToday.length} việc đến hạn và ${overdue.length} việc quá hạn.`
+    else if (dueToday.length > 0) summary = `Hôm nay anh/chị có ${dueToday.length} việc đến hạn.`
     else summary = `Bạn có ${overdue.length} việc đã quá hạn. Làm từng việc một là được.`
   } else if (weeklyNudge) {
-    subject = `Tuần mới: bạn còn ${input.pendingTasks.length} việc trong kế hoạch`
+    subject = `Tuần mới: anh/chị còn ${input.pendingTasks.length} việc trong kế hoạch`
     summary = `Tuần mới bắt đầu. Bạn còn ${input.pendingTasks.length} việc trong kế hoạch.`
   } else if (galleryLines.length > 0) {
     subject = 'Có ảnh Google Maps cần duyệt'
@@ -133,7 +133,7 @@ export function buildReminderEmail(input: ReminderInput): ReminderEmail | null {
     summary = 'Kho ảnh sắp hết — hãy gửi thêm ảnh để tuần sau còn ảnh đăng.'
   } else {
     subject = 'Nhắc việc từ Local Growth OS'
-    summary = `Đây là email gửi thử. Hiện bạn còn ${input.pendingTasks.length} việc trong kế hoạch.`
+    summary = `Đây là email gửi thử. Hiện anh/chị còn ${input.pendingTasks.length} việc trong kế hoạch.`
   }
   if (input.force) subject = `[Gửi thử] ${subject}`
 
@@ -141,10 +141,10 @@ export function buildReminderEmail(input: ReminderInput): ReminderEmail | null {
   const progressLines: string[] = []
   if (progress.total > 0) {
     progressLines.push(`Bạn đã xong ${progress.done}/${progress.total} việc (${progress.percent}%).`)
-    if (progress.doneThisWeek) progressLines.push(`Tuần qua bạn đã xong ${progress.doneThisWeek} việc.`)
+    if (progress.doneThisWeek) progressLines.push(`Tuần qua anh/chị đã xong ${progress.doneThisWeek} việc.`)
     if (progress.nextMilestone) progressLines.push(`Còn ${progress.nextMilestone.remaining} việc nữa là đạt ${progress.nextMilestone.target}%.`)
   }
-  const approvalLine = input.waitingApproval > 0 ? `Có ${input.waitingApproval} bài đang chờ bạn duyệt.` : ''
+  const approvalLine = input.waitingApproval > 0 ? `Có ${input.waitingApproval} bài đang chờ anh/chị duyệt.` : ''
 
   const hello = givenName(input.name) ? `Chào ${givenName(input.name)},` : 'Xin chào,'
   const tasksUrl = `${input.appUrl}/tasks`

@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     const client = await getClientById(body.client_id, workspaceId)
     if (!client) return NextResponse.json({ error: 'Không tìm thấy doanh nghiệp này.' }, { status: 404 })
     const { reviews: ent } = await getReviewEntitlement(workspaceId)
-    if (!ent.ownerLink) return NextResponse.json({ error: 'Link duyệt cho chủ quán thuộc gói trả phí.', code: 'plan' }, { status: 403 })
+    if (!ent.ownerLink) return NextResponse.json({ error: 'Link duyệt cho chủ cơ sở thuộc gói trả phí.', code: 'plan' }, { status: 403 })
     const { supabaseAdmin: admin } = await import('@/lib/supabase/admin')
     let token = (client as any).review_link_token as string | null
     if (!token || body?.rotate === true) {

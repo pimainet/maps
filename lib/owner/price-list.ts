@@ -37,16 +37,16 @@ export const OWNER_PRICE_LIST: Record<LedgerKey, LedgerPrice> = {
     explain: 'Viết bài giới thiệu món, ưu đãi, sự kiện và đăng lên hồ sơ Google.',
   },
   profile_update: {
-    label: 'Cập nhật thông tin quán',
+    label: 'Cập nhật thông tin cơ sở',
     unit: 'lần',
     unitPrice: 60_000,
     explain: 'Giờ mở cửa, menu, mô tả, dịch vụ… luôn đúng để khách không bị hụt.',
   },
   rank_check: {
-    label: 'Khảo sát vị trí quanh quán',
+    label: 'Khảo sát vị trí quanh cơ sở',
     unit: 'lần',
     unitPrice: 50_000,
-    explain: 'Kiểm tra khách ở các con phố xung quanh tìm thấy bạn ở vị trí thứ mấy.',
+    explain: 'Kiểm tra khách ở các con phố xung quanh tìm thấy cơ sở ở vị trí thứ mấy.',
   },
   audit: {
     label: 'Kiểm tra toàn bộ hồ sơ',

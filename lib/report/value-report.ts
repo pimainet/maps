@@ -136,7 +136,7 @@ function rankTile(rank: RankInput[] | null, heat: HeatGrid | null): { tile: Tile
     if (Math.abs(diff) < SOLV_FLAT_BAND) delta = { dir: 'flat', text: '● giữ nguyên so với tháng trước' }
     else delta = { dir: diff > 0 ? 'up' : 'down', text: `${diff > 0 ? '▲ +' : '▼ −'}${Math.abs(diff)}% so với tháng trước` }
   }
-  const lines = [`khu vực quanh quán thấy quán trong top 3 khi khách tìm “${m.keyword}”`]
+  const lines = [`khu vực quanh cơ sở thấy cơ sở trong top 3 khi khách tìm “${m.keyword}”`]
   const arp = m.current!.arp
   if (nn(arp)) lines.push(`Hạng trung bình ${dec(arp)}${m.previous && nn(m.previous.arp) ? ` (tháng trước ${dec(m.previous.arp)})` : ''}`)
   const h = heat && heat.keyword === m.keyword && heat.after.length === heat.size * heat.size ? heat : null
@@ -150,7 +150,7 @@ function rankTile(rank: RankInput[] | null, heat: HeatGrid | null): { tile: Tile
 
 export function buildValueReport(input: ValueReportInput): ValueReport {
   const now = input.now ?? new Date()
-  const name = stripPhoneNumbers(input.clientName || '').replace(/\s+/g, ' ').trim() || 'quán của anh/chị'
+  const name = stripPhoneNumbers(input.clientName || '').replace(/\s+/g, ' ').trim() || 'cơ sở của anh/chị'
   const tiles: Tile[] = []
   const missing: ValueReport['missing'] = []
 
@@ -165,7 +165,7 @@ export function buildValueReport(input: ValueReportInput): ValueReport {
     if (nn(a.directions)) lines.push(`${formatCount(a.directions)} lượt chỉ đường`)
     if (nn(a.website)) lines.push(`${formatCount(a.website)} lượt vào website`)
     actionsPct = prevTotal != null && prevTotal > 0 ? pctChange(curTotal, prevTotal) : null
-    tiles.push({ id: 'actions', title: 'Khách liên hệ quán', big: formatCount(curTotal), unit: 'lượt', delta: pctDelta(curTotal, prevTotal), lines })
+    tiles.push({ id: 'actions', title: 'Khách liên hệ cơ sở', big: formatCount(curTotal), unit: 'lượt', delta: pctDelta(curTotal, prevTotal), lines })
   } else missing.push('actions')
 
   // 2) Đánh giá
@@ -187,7 +187,7 @@ export function buildValueReport(input: ValueReportInput): ValueReport {
     }
     tiles.push({
       id: 'reviews',
-      title: 'Khách nói gì về quán',
+      title: 'Khách nói gì về cơ sở',
       big: nn(r.rating) ? dec(r.rating) : `+${formatCount(r.newCount)}`,
       unit: nn(r.rating) ? '★' : 'đánh giá mới',
       delta,
@@ -240,31 +240,31 @@ export function buildValueReport(input: ValueReportInput): ValueReport {
     headline = { text: `Lượt khách liên hệ giảm ${Math.abs(actionsPct)}% so với tháng trước. Tháng tới ưu tiên kéo lại đà.`, tone: 'down' }
     used.add('actions')
   } else if (actionsPct != null && actionsPct >= MIN_ACTION_PCT) {
-    headline = { text: `Khách liên hệ quán tăng ${actionsPct}% so với tháng trước.`, tone: 'up' }
+    headline = { text: `Khách liên hệ cơ sở tăng ${actionsPct}% so với tháng trước.`, tone: 'up' }
     used.add('actions')
   } else if (rk.solv != null && rk.solvDelta != null && rk.solvDelta >= SOLV_FLAT_BAND) {
-    headline = { text: `Quán xuất hiện top 3 ở ${rk.solv}% khu vực khi khách tìm “${rk.keyword}”, tăng ${rk.solvDelta}%.`, tone: 'up' }
+    headline = { text: `Cơ sở xuất hiện top 3 ở ${rk.solv}% khu vực khi khách tìm “${rk.keyword}”, tăng ${rk.solvDelta}%.`, tone: 'up' }
     used.add('rank')
   } else if (r.newCount >= 3 || (ratingDiff != null && ratingDiff >= 0.1)) {
     headline = { text: r.newCount > 0 ? `Có thêm ${formatCount(r.newCount)} đánh giá mới${nn(r.rating) ? `, điểm sao ${dec(r.rating)}` : ''}.` : `Điểm sao tăng lên ${dec(r.rating as number)}.`, tone: 'up' }
     used.add('reviews')
   } else if (workTotal > 0) {
-    headline = { text: `Tháng này đã làm ${formatCount(workTotal)} việc để quán dễ được tìm thấy hơn.`, tone: 'up' }
+    headline = { text: `Tháng này đã làm ${formatCount(workTotal)} việc để cơ sở dễ được tìm thấy hơn.`, tone: 'up' }
     used.add('work')
   }
 
   // 3 điều đáng kể (không lặp ý tiêu đề)
   const wins: string[] = []
   const add = (id: string, text: string) => { if (wins.length < 3 && !used.has(id)) { wins.push(text); used.add(id) } }
-  if (actionsPct != null && actionsPct >= MIN_ACTION_PCT) add('actions', `Khách liên hệ quán tăng ${actionsPct}%.`)
+  if (actionsPct != null && actionsPct >= MIN_ACTION_PCT) add('actions', `Khách liên hệ cơ sở tăng ${actionsPct}%.`)
   if (rk.solv != null && rk.solvDelta != null && rk.solvDelta >= SOLV_FLAT_BAND) add('rank', `Vị trí tốt lên: top 3 ở ${rk.solv}% khu vực (“${rk.keyword}”).`)
-  else if (rk.solv != null && rk.solv >= 50) add('rank', `Quán đang nằm top 3 ở ${rk.solv}% khu vực khi khách tìm “${rk.keyword}”.`)
+  else if (rk.solv != null && rk.solv >= 50) add('rank', `Cơ sở đang ở top 3 trong ${rk.solv}% khu vực khi khách tìm “${rk.keyword}”.`)
   if (nn(r.rating) && r.rating >= 4.5) add('rating', `Điểm sao ${dec(r.rating)}, khách đánh giá rất tốt.`)
-  if (r.replied > 0 && r.open === 0) add('replied', `Đã trả lời hết đánh giá, khách thấy quán chu đáo.`)
+  if (r.replied > 0 && r.open === 0) add('replied', `Đã trả lời hết đánh giá, thể hiện sự chu đáo với khách.`)
   else if (r.replied > 0) add('replied', `Đã trả lời ${formatCount(r.replied)} đánh giá.`)
   if (w.photos > 0) add('photos', `${formatCount(w.photos)} ảnh mới lên Google Maps.`)
   if (w.posts > 0) add('posts', `${formatCount(w.posts)} bài đăng mới trên hồ sơ.`)
-  if (w.profileUpdates > 0) add('profile', `Thông tin quán được cập nhật ${formatCount(w.profileUpdates)} lần để luôn đúng.`)
+  if (w.profileUpdates > 0) add('profile', `Thông tin cơ sở được cập nhật ${formatCount(w.profileUpdates)} lần để luôn đúng.`)
   if (r.newCount > 0) add('reviews', `${formatCount(r.newCount)} đánh giá mới từ khách.`)
 
   // 1–2 việc tập trung tháng tới

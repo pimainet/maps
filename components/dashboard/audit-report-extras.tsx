@@ -73,7 +73,7 @@ export function WeightingBlock({ report }: { report: AuditReport }) {
     <details className="insight" style={{ marginTop: 8 }}>
       <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Cách tính điểm ({w.coveragePct}% trọng số có dữ liệu)</summary>
       <p style={small}>
-        Mỗi mục có trọng số theo mức ảnh hưởng tới việc khách tìm thấy quán (danh mục, đánh giá, hiện ra quanh quán nặng nhất; ảnh và bài
+        Mỗi mục có trọng số theo mức ảnh hưởng tới việc khách tìm thấy cơ sở (danh mục, đánh giá, hiện ra quanh cơ sở nặng nhất; ảnh và bài
         đăng nhẹ). Mục chưa đủ dữ liệu được bỏ ra, phần của nó chia theo tỉ lệ cho các mục còn lại (cột "Thực tế").
         {report.overallScore == null ? ` Dưới ${w.minCoveragePct}% trọng số có dữ liệu nên chưa chấm điểm tổng.` : ''}
       </p>

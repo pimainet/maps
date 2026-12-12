@@ -17,7 +17,7 @@ const MESSAGES: Record<BotStage, string[]> = {
     'Cắt kế hoạch thành từng việc nhỏ cho dễ làm…',
     'Soi xem việc nào đã có rồi, khỏi giao trùng…',
     'Dán nhãn: gấp, vừa, thong thả…',
-    'Viết sẵn bài nháp đầu tiên cho bạn…',
+    'Viết sẵn bài nháp đầu tiên cho anh/chị…',
     'Gõ lách cách, bot gõ nhanh hơn người ba lần…',
     'Sắp xong rồi, bot đang lau bàn phím…',
   ],
@@ -167,7 +167,7 @@ export function WorkingBot({ stage, startedAt }: { stage: BotStage; startedAt: n
       </ol>
 
       <p className="wb-hint">
-        Đã chạy {elapsed} giây · thường mất khoảng 40–80 giây. Bạn giữ trang này mở nhé, bot đang làm việc.
+        Đã chạy {elapsed} giây · thường mất khoảng 40–80 giây. Anh/chị vui lòng giữ trang này mở.
       </p>
     </div>
   )

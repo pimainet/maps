@@ -102,8 +102,8 @@ export default function ClientAuditPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const reason = data?.data?.source_error ? ` Chi tiết: ${data.data.source_error}` : ''
-        throw new Error((data.error || 'Chưa kiểm tra được hồ sơ. Thử lại sau ít phút.') + reason)
+        // Không hiện lỗi kỹ thuật thô (source_error) cho khách; lỗi đã được ghi ở phía máy chủ.
+        throw new Error(data.error || 'Chưa kiểm tra được hồ sơ. Thử lại sau ít phút.')
       }
       setResult(data.audit_result || '')
       setDataInfo(data.data || null)
@@ -140,7 +140,7 @@ export default function ClientAuditPage() {
       <Card>
         <SectionTitle
           title={client.name}
-          info="Hệ thống tự lấy hồ sơ hiện tại trên Google Maps rồi mới kiểm tra — bạn không cần nhập số liệu."
+          info="Hệ thống tự lấy hồ sơ hiện tại trên Google Maps, anh/chị không cần nhập số liệu."
         />
 
         <details className="audit-note-fold" style={{ marginTop: 12 }}>
@@ -222,8 +222,8 @@ export default function ClientAuditPage() {
             <>
               <UpgradeBanner show lockedCount={locks.locked_actions + locks.locked_secondary + locks.locked_drafts} onIntent="after-first-audit" />
               {locks.locked_actions > 0 && <LockedCard title={`Còn ${locks.locked_actions} việc cần làm ngay`} note="Mở khoá để xem đủ danh sách việc 7–14 ngày." />}
-              {locks.locked_drafts > 0 && <LockedCard title="Mô tả mẫu cho quán" note="Bản nháp viết từ chính dữ liệu hồ sơ, sẵn sàng dán lên Google." />}
-              {locks.locked_secondary > 0 && <LockedCard title={`${locks.locked_secondary} danh mục phụ nên thêm`} note="Kèm bằng chứng từ các quán đang đứng đầu." />}
+              {locks.locked_drafts > 0 && <LockedCard title="Mô tả mẫu cho cơ sở" note="Bản nháp viết từ chính dữ liệu hồ sơ, sẵn sàng dán lên Google." />}
+              {locks.locked_secondary > 0 && <LockedCard title={`${locks.locked_secondary} danh mục phụ nên thêm`} note="Kèm bằng chứng từ các cơ sở đang đứng đầu." />}
             </>
           )}
         </>

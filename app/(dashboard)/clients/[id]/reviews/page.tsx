@@ -217,7 +217,7 @@ export default function ClientReviewsPage() {
         <div className="section-head">
           <div>
             <h2>
-              Hộp thư
+              Uy tín thương hiệu
               <InfoTip>
                 Gói hiện tại: {FREQ_LABEL[ent.frequency] || ent.frequency}
                 {ent.autoDraft ? ', tự soạn nháp' : ''}.{ent.metered ? ` Đã dùng ${data.drafts_used}/${ent.monthlyDrafts} lượt soạn nháp AI tháng này.` : ''}
@@ -270,7 +270,7 @@ export default function ClientReviewsPage() {
 
         {ent.ownerLink && isStaff ? (
           <div style={{ marginTop: 12 }}>
-            <SectionTitle as="h3" title="Link duyệt cho chủ quán" info="Chủ quán mở link để duyệt câu trả lời, không cần đăng nhập." />
+            <SectionTitle as="h3" title="Link duyệt cho chủ cơ sở" info="Chủ cơ sở mở link để duyệt câu trả lời, không cần đăng nhập." />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <input readOnly value={ownerLink} placeholder="Chưa tạo link" style={{ flex: 1, minWidth: 200 }} />
               <button className="secondary-button" disabled={!!busy} onClick={() => getOwnerLink(false)}>
@@ -391,7 +391,7 @@ function ReviewCard({
         />
       ) : null}
       {managed ? (
-        <p style={{ fontSize: 13, color: 'var(--muted-foreground)', marginTop: 8 }}>Gói Làm hộ: đội ngũ của chúng tôi soạn, duyệt và đăng phản hồi này thay bạn, bạn không cần làm gì.</p>
+        <p style={{ fontSize: 13, color: 'var(--muted-foreground)', marginTop: 8 }}>Gói Làm Hộ: đội ngũ của chúng tôi soạn, duyệt và đăng phản hồi này thay anh/chị.</p>
       ) : null}
       <div style={{ display: managed ? 'none' : 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, alignItems: 'center' }}>
         {open ? (

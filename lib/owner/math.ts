@@ -227,20 +227,20 @@ export function replyTimeText(hours: number | null): string | null {
 
 export function standingSentence(keyword: string, rank: number | null): string {
   const kw = `“${keyword}”`
-  if (rank === null || rank > 20) return `Khách tìm ${kw} ngay gần quán chưa thấy bạn trong 20 kết quả đầu.`
-  if (rank === 1) return `Khách tìm ${kw} ngay gần quán thấy bạn ĐẦU TIÊN.`
-  if (rank <= 3) return `Khách tìm ${kw} ngay gần quán thấy bạn ở vị trí số ${rank} — nằm trong nhóm được bấm nhiều nhất.`
-  if (rank <= 10) return `Khách tìm ${kw} ngay gần quán thấy bạn ở vị trí số ${rank}. Lên top 3 là việc tiếp theo.`
-  return `Khách tìm ${kw} ngay gần quán thấy bạn ở vị trí số ${rank}, phải cuộn khá xa mới tới.`
+  if (rank === null || rank > 20) return `Khách tìm ${kw} gần cơ sở chưa thấy cơ sở trong 20 kết quả đầu.`
+  if (rank === 1) return `Khách tìm ${kw} gần cơ sở thấy cơ sở đầu tiên.`
+  if (rank <= 3) return `Khách tìm ${kw} gần cơ sở thấy cơ sở ở vị trí số ${rank}, trong nhóm được bấm nhiều nhất.`
+  if (rank <= 10) return `Khách tìm ${kw} gần cơ sở thấy cơ sở ở vị trí số ${rank}. Bước tiếp theo là vào top 3.`
+  return `Khách tìm ${kw} gần cơ sở thấy cơ sở ở vị trí số ${rank}, cần cuộn khá xa mới tới.`
 }
 
 /** "ở 7/10 khu vực quanh quán, bạn nằm trong 3 quán đầu" — từ % điểm trong top 3. */
 export function coverageSentence(top3Pct: number | null): string | null {
   if (top3Pct === null || !Number.isFinite(top3Pct)) return null
   const tenths = Math.round(top3Pct / 10)
-  if (tenths <= 0) return 'Ở các con phố xung quanh, bạn chưa lọt vào 3 quán đầu tiên.'
-  if (tenths >= 10) return 'Ở gần như mọi con phố xung quanh, bạn đều nằm trong 3 quán đầu tiên.'
-  return `Cứ 10 con phố quanh quán thì ở khoảng ${tenths} phố, bạn nằm trong 3 quán đầu tiên.`
+  if (tenths <= 0) return 'Ở các con phố xung quanh, cơ sở chưa lọt vào 3 vị trí đầu.'
+  if (tenths >= 10) return 'Ở gần như mọi con phố xung quanh, cơ sở đều nằm trong 3 vị trí đầu.'
+  return `Cứ 10 con phố quanh cơ sở thì ở khoảng ${tenths} phố, cơ sở nằm trong 3 vị trí đầu.`
 }
 
 // ── Định dạng ────────────────────────────────────────────────────────────────

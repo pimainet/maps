@@ -154,7 +154,7 @@ export default function HomePage() {
           ) : clients.length === 0 ? (
             <section className="focus-card">
               <div className="empty-invite">
-                <h2 className="focus-title">Bắt đầu với doanh nghiệp của bạn</h2>
+                <h2 className="focus-title">Bắt đầu với cơ sở của anh/chị</h2>
                 <p className="focus-desc">Chỉ cần tên và khu vực.</p>
                 <Link href="/clients/new" className="primary-button">
                   <Plus size={18} /> Thêm doanh nghiệp
@@ -165,7 +165,7 @@ export default function HomePage() {
             <section className="focus-card" aria-label="Việc tiếp theo">
               <div className="focus-biz">
                 <div className="client-avatar bg-primary">{initialsOf(clientMap[next.client_id]?.name)}</div>
-                <span>{clientMap[next.client_id]?.name || 'Doanh nghiệp của bạn'}</span>
+                <span>{clientMap[next.client_id]?.name || 'Cơ sở của anh/chị'}</span>
               </div>
               <h2 className="focus-title">{next.title}</h2>
               {next.description && <p className="focus-desc">{next.description}</p>}

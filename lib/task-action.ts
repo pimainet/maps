@@ -26,22 +26,22 @@ export interface TaskGuidance {
 
 const MANUAL_POST_GUIDANCE: TaskGuidance = {
   actionType: 'manual_guided',
-  whyManual: 'Bài viết được bạn tự đăng lên Google Business Profile sau khi duyệt nội dung.',
+  whyManual: 'Bài viết được anh/chị tự đăng lên Google Maps sau khi duyệt nội dung.',
   steps: [
     'Mở mục Bài viết, đọc và chỉnh sửa bản nháp của việc này, rồi bấm “Duyệt bài”.',
-    'Bấm “Copy bài” (hoặc “Copy mô tả”) để sao chép nội dung đã duyệt.',
-    'Mở Google Maps hoặc Google Business Profile, chọn “Thêm bản cập nhật” (Add update) rồi dán nội dung và đăng.',
+    'Bấm “Sao chép bài” (hoặc “Sao chép mô tả”) để sao chép nội dung đã duyệt.',
+    'Mở Google Maps, chọn “Thêm bản cập nhật” (Add update) rồi dán nội dung và đăng.',
     'Quay lại đây và đánh dấu hoàn thành.',
   ],
 }
 
 const MANUAL_DESCRIPTION_GUIDANCE: TaskGuidance = {
   actionType: 'manual_guided',
-  whyManual: 'Phần giới thiệu doanh nghiệp được bạn tự cập nhật vào hồ sơ Google Business Profile sau khi duyệt nội dung.',
+  whyManual: 'Phần giới thiệu doanh nghiệp được anh/chị tự cập nhật vào hồ sơ Google Maps sau khi duyệt nội dung.',
   steps: [
     'Mở mục Bài viết, đọc và chỉnh sửa bản mô tả của việc này, rồi bấm “Duyệt mô tả”.',
-    'Bấm “Copy bài” (hoặc “Copy mô tả”) để sao chép nội dung đã duyệt.',
-    'Mở Google Maps hoặc Google Business Profile, vào “Sửa hồ sơ” (Edit profile), tìm mục mô tả/giới thiệu doanh nghiệp, dán nội dung và lưu.',
+    'Bấm “Sao chép bài” (hoặc “Sao chép mô tả”) để sao chép nội dung đã duyệt.',
+    'Mở Google Maps, vào “Sửa hồ sơ” (Edit profile), tìm mục mô tả/giới thiệu doanh nghiệp, dán nội dung và lưu.',
     'Quay lại đây và đánh dấu hoàn thành.',
   ],
 }
@@ -51,10 +51,10 @@ const GUIDANCE: Record<string, TaskGuidance> = {
   profile_update: {
     actionType: 'manual_guided',
     whyManual:
-      'Đây là thông tin định danh doanh nghiệp (tên, địa chỉ, danh mục...). Để đảm bảo đúng với thực tế và tránh Google đánh dấu bất thường nếu bị sửa tự động nhiều lần, chúng tôi để bạn tự xác nhận thay đổi này.',
+      'Đây là thông tin định danh doanh nghiệp (tên, địa chỉ, danh mục...). Để đảm bảo đúng với thực tế và tránh Google đánh dấu bất thường nếu bị sửa tự động nhiều lần, chúng tôi để anh/chị tự xác nhận thay đổi này.',
     steps: [
-      'Mở Google Maps hoặc Google Business Profile trên điện thoại/máy tính.',
-      'Vào mục “Sửa hồ sơ” (Edit profile) ở doanh nghiệp của bạn.',
+      'Mở Google Maps trên điện thoại hoặc máy tính.',
+      'Vào mục “Sửa hồ sơ” (Edit profile) của cơ sở anh/chị.',
       'Tìm đúng mục cần sửa theo mô tả công việc này và cập nhật.',
       'Lưu lại — thay đổi thường hiện ngay, một số mục Google có thể duyệt lại trong vài ngày.',
     ],
@@ -63,19 +63,19 @@ const GUIDANCE: Record<string, TaskGuidance> = {
     ? {
         actionType: 'manual_guided' as const,
         whyManual:
-          'Ảnh phải là ảnh thật của quán. Hệ thống giúp bạn thu thập, duyệt và đăng lên thư viện Google Maps — bạn không cần tự mở Maps để thêm từng tấm nếu đã kết nối Google.',
+          'Ảnh phải là ảnh thật của cơ sở. Hệ thống giúp anh/chị thu thập, duyệt và đăng lên thư viện Google Maps.',
         steps: [
           'Mở “Kho ảnh Maps” của doanh nghiệp, hoặc gửi link tải ảnh (không cần đăng nhập) cho nhân viên / thợ chụp.',
-          'Khi có lô ảnh đề xuất, bấm “Copy tin nhắn Zalo” và gửi cho chủ quán để duyệt từng ảnh hoặc duyệt tất cả.',
-          'Nếu đã kết nối Google Business Profile, ảnh được duyệt sẽ tự lên thư viện Maps. Nếu chưa, tải ảnh về, đăng tay trên Maps, rồi bấm “Đã đăng”.',
+          'Khi có lô ảnh đề xuất, bấm “Sao chép tin nhắn Zalo” và gửi cho chủ cơ sở để duyệt từng ảnh hoặc duyệt tất cả.',
+          'Nếu đã kết nối Google, ảnh được duyệt sẽ tự lên thư viện Maps. Nếu chưa, tải ảnh về, đăng tay trên Maps, rồi bấm “Đã đăng”.',
         ],
       }
     : {
         actionType: 'manual_guided' as const,
         whyManual:
-          'Ảnh cần đúng người, đúng không gian thật của bạn — hệ thống chưa tự tải ảnh thay bạn được. Việc này cũng dễ làm trực tiếp trên điện thoại khi bạn đang ở cửa hàng.',
+          'Ảnh cần đúng không gian thật của cơ sở. Anh/chị có thể chụp và đăng trực tiếp trên điện thoại.',
         steps: [
-          'Mở app Google Maps trên điện thoại, vào hồ sơ doanh nghiệp của bạn.',
+          'Mở app Google Maps trên điện thoại, vào hồ sơ cơ sở của anh/chị.',
           'Bấm biểu tượng camera / “Thêm ảnh”.',
           'Chọn đúng loại ảnh theo gợi ý trong mô tả công việc (mặt tiền, không gian trong, sản phẩm, đội ngũ...).',
           'Đăng — ảnh thường hiện công khai sau vài phút tới vài giờ.',
@@ -84,9 +84,9 @@ const GUIDANCE: Record<string, TaskGuidance> = {
   review: {
     actionType: 'manual_guided',
     whyManual:
-      'Hệ thống hiện chỉ nhắc bạn có review cần phản hồi, chưa tự soạn + gửi câu trả lời thay bạn — vì phản hồi cần đúng giọng điệu và ngữ cảnh riêng của bạn với từng khách.',
+      'Hệ thống nhắc anh/chị có đánh giá cần phản hồi; phản hồi nên đúng giọng điệu riêng của cơ sở với từng khách.',
     steps: [
-      'Mở Google Maps hoặc Google Business Profile, vào mục “Đánh giá” (Reviews).',
+      'Mở Google Maps, vào mục “Đánh giá” (Reviews).',
       'Tìm review được nhắc trong mô tả công việc này.',
       'Bấm “Trả lời” (Reply) và viết phản hồi — lịch sự, cụ thể, có hướng giải quyết nếu là review tiêu cực.',
     ],
@@ -94,8 +94,8 @@ const GUIDANCE: Record<string, TaskGuidance> = {
   description_update: AUTO_POST_ENABLED ? { actionType: 'auto_post' } : MANUAL_DESCRIPTION_GUIDANCE,
   other: {
     actionType: 'manual_guided',
-    whyManual: 'Việc này cần bạn tự xem xét và quyết định cách làm phù hợp nhất với tình hình thực tế của doanh nghiệp.',
-    steps: ['Đọc kỹ mô tả công việc.', 'Thực hiện trực tiếp trên Google Maps/Business Profile nếu liên quan tới hồ sơ.'],
+    whyManual: 'Việc này cần anh/chị tự xem xét và quyết định cách làm phù hợp nhất với tình hình thực tế của doanh nghiệp.',
+    steps: ['Đọc kỹ mô tả công việc.', 'Thực hiện trực tiếp trên Google Maps nếu liên quan tới hồ sơ.'],
   },
 }
 

@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     const { plan, reviews: ent } = await getReviewEntitlement(workspaceId)
     // Gói Làm hộ: đội ngũ agency duyệt và đăng phản hồi thay khách (xem /agency); khách không sửa/duyệt để tránh đè lên nhau.
     if (isStaffManaged(plan) && !(await isSuperAdmin())) {
-      return NextResponse.json({ error: 'Gói Làm hộ: đội ngũ của chúng tôi phản hồi review giúp bạn, bạn không cần duyệt.', code: 'staff_managed' }, { status: 403 })
+      return NextResponse.json({ error: 'Gói Làm hộ: đội ngũ của chúng tôi phản hồi đánh giá giúp anh/chị, anh/chị không cần duyệt.', code: 'staff_managed' }, { status: 403 })
     }
     const res = await applyReviewAction(admin, review as any, client as any, ent, {
       action: body.action,

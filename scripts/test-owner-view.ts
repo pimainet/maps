@@ -190,8 +190,8 @@ t('review health: new, replied %, avg reply time (exact only), ignores old', () 
 // ── Câu chữ ──────────────────────────────────────────────────────────────────
 t('standing sentences in plain words, no jargon', () => {
   assert.match(standingSentence('spa Sầm Sơn', 3), /vị trí số 3/)
-  assert.match(standingSentence('spa Sầm Sơn', 1), /ĐẦU TIÊN/)
-  assert.match(standingSentence('spa Sầm Sơn', null), /chưa thấy bạn/)
+  assert.match(standingSentence('spa Sầm Sơn', 1), /đầu tiên/)
+  assert.match(standingSentence('spa Sầm Sơn', null), /chưa thấy cơ sở/)
   assert.match(coverageSentence(58)!, /khoảng 6 phố/)
   assert.equal(coverageSentence(null), null)
   for (const s of [standingSentence('a', 3), standingSentence('a', 15), coverageSentence(30)!]) {

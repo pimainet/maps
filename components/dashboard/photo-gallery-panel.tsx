@@ -132,7 +132,7 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
           <h2>
             Đăng lên Google Maps
             <InfoTip>
-              Mỗi tuần đề xuất {data.per_week} ảnh từ kho. Chủ quán duyệt qua link dán vào Zalo (không cần Zalo OA).
+              Mỗi tuần đề xuất {data.per_week} ảnh từ kho. Chủ cơ sở duyệt qua link dán vào Zalo (không cần Zalo OA).
               {data.auto_publish
                 ? ' Ảnh đã duyệt sẽ được đăng thẳng lên thư viện Google Maps.'
                 : ' Chưa kết nối Google — sau khi duyệt, tải ảnh về và đăng tay trên Maps, rồi bấm “Đã đăng”.'}
@@ -175,7 +175,7 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
           Đề xuất lô tuần này
         </button>
         <button type="button" className="primary-button" disabled={busy || (!data.batch && data.ready_count === 0)} onClick={copyZalo}>
-          <Copy size={16} /> Copy tin nhắn Zalo
+          <Copy size={16} /> Sao chép tin nhắn Zalo
         </button>
         {data.zalo?.url ? (
           <button
@@ -198,7 +198,7 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
           <a
             className="secondary-button"
             href={`/api/google-connect/start?client_id=${clientId}`}
-            title="Để app đăng ảnh lên Maps giúp quán, khỏi phải đăng tay"
+            title="Để app đăng ảnh lên Maps giúp cơ sở"
           >
             Kết nối Google
           </a>
@@ -234,7 +234,7 @@ export function PhotoGalleryPanel({ clientId }: { clientId: string }) {
           <p style={{ margin: '0 0 8px', fontWeight: 600 }}>Đăng tay trên Google Maps</p>
           <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
             <li>Tải từng ảnh bên dưới.</li>
-            <li>Mở hồ sơ Google Maps của quán, thêm ảnh, chọn đúng loại (mặt tiền, món, thực đơn…).</li>
+            <li>Mở hồ sơ Google Maps của cơ sở, thêm ảnh, chọn đúng loại (mặt tiền, món, thực đơn…).</li>
             <li>Khi ảnh đã lên Maps, bấm “Đã đăng”.</li>
           </ol>
         </div>

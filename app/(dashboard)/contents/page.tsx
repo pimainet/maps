@@ -92,7 +92,7 @@ export default function ContentsPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Viết bài thất bại')
 
-      showToast('Đã viết xong, bạn có thể xem và duyệt')
+      showToast('Đã viết xong, anh/chị có thể xem và duyệt')
       await loadAll()
       router.push(`/contents/${data.content.id}`)
     } catch (err: any) {

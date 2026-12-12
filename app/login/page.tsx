@@ -78,7 +78,7 @@ function LoginForm() {
 
         <h1>Đăng nhập</h1>
         <p className="auth-sub">
-          Chào mừng bạn quay lại.
+          Chào mừng anh/chị quay lại.
         </p>
 
         <button

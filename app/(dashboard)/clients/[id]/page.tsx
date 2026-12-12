@@ -114,16 +114,16 @@ export default function ClientDetailPage() {
         </div>
         <nav className="module-grid" aria-label="Công cụ cho doanh nghiệp này">
           <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/audit`)}>
-            <ClipboardCheck size={18} /> <span>Kiểm tra hồ sơ</span>
+            <ClipboardCheck size={18} /> <span>Hiện trạng</span>
           </button>
           {REVIEW_INBOX_ENABLED && (
             <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/reviews`)}>
-              <MessageSquareReply size={18} /> <span>Đánh giá</span>
+              <MessageSquareReply size={18} /> <span>Uy tín</span>
             </button>
           )}
           {RANK_GRID_ENABLED && (
             <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/rank`)}>
-              <MapPinned size={18} /> <span>Thứ hạng</span>
+              <MapPinned size={18} /> <span>Độ phủ</span>
             </button>
           )}
           {hasReport && (
@@ -137,7 +137,7 @@ export default function ClientDetailPage() {
           <nav className="module-grid" aria-label="Công cụ khác" style={{ marginTop: 10 }}>
             {OWNER_VIEW_ENABLED && (
               <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/owner`)}>
-                <Sparkles size={18} /> <span>Báo cáo chủ quán</span>
+                <Sparkles size={18} /> <span>Tổng quan</span>
               </button>
             )}
             <button className="module-tile" onClick={() => router.push(`/clients/${client.id}/report`)}>

@@ -72,7 +72,7 @@ export function AuditProgress({
       </ol>
 
       <p className="audit-progress-note">
-        Thường mất khoảng 30–60 giây để tổng hợp dữ liệu thật. Bạn cứ để trang mở.
+        Thường mất khoảng 30–60 giây để tổng hợp dữ liệu thật. Anh/chị cứ để trang mở.
         {elapsed >= 75 ? ' Lần này hơi lâu hơn thường lệ, hệ thống vẫn đang làm việc.' : ''}
       </p>
     </section>

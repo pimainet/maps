@@ -122,7 +122,7 @@ export function AuditResultView({
         )}
         <p className="hero-note">{audit.overallNote}</p>
         <div className="hero-jump">
-          <a href="#de-nghi">Đề nghị cho quán</a>
+          <a href="#de-nghi">Đề xuất cho cơ sở</a>
           <a href="#danh-gia-maps">Điểm chi tiết</a>
         </div>
       </div>
@@ -214,7 +214,7 @@ export function AuditResultView({
       {full ? (
         <>
           {heroCard}
-          <PartTitle id="de-nghi" title="Đề nghị cho quán" note="Việc nên làm để Google đưa quán tới đúng khách" />
+          <PartTitle id="de-nghi" title="Đề xuất cho cơ sở" note="Việc nên làm để Google giới thiệu cơ sở tới đúng khách" />
           {recommendations}
           {actionsCard}
 
