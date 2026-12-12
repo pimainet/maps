@@ -33,7 +33,6 @@ import {
   formatMultiple,
   formatVnd,
   formatVndShort,
-  hireOutComparison,
   pctChange,
   replyTimeText,
   type ResultMetric,
@@ -233,86 +232,6 @@ function ApprovalCard({ a, onApprove, demo, clientId }: { a: OwnerApproval; onAp
       {note && <p className="owner-note">{note}</p>}
     </article>
   )
-}
-
-function Ledger({ data }: { data: OwnerViewData }) {
-  const l = data.ledger
-  const comparison = hireOutComparison(l.total, l.planPrice, data.plan.label, l.multiple)
-  return (
-    <section className="owner-card owner-ledger">
-      <div className="owner-card-head">
-        <div>
-          <p className="owner-eyebrow">
-            Nếu thuê lẻ bên ngoài · 30 ngày qua
-            <InfoTip>
-              Giá tham khảo nếu anh/chị thuê người làm lẻ từng việc. Mỗi dòng được đếm từ nhật ký công việc trên hồ sơ của anh/chị. Đây không phải số tiền chúng tôi tính thêm — anh/chị chỉ trả theo gói.
-            </InfoTip>
-            {data.demo && <DemoTag />}
-          </p>
-          {comparison ? (
-            <h3 className="owner-compare">
-              {renderComparison(comparison, l.multiple)}
-            </h3>
-          ) : (
-            <h3 className="owner-big small">Tháng đầu tiên đang được chuẩn bị</h3>
-          )}
-        </div>
-      </div>
-      {l.lines.length > 0 ? (
-        <div className="owner-ledger-rows">
-          <div className="owner-ledger-row head">
-            <div className="owner-ledger-label">Công việc đã làm</div>
-            <div className="owner-ledger-qty">Số lượng</div>
-            <div className="owner-ledger-col">Giá thuê lẻ</div>
-          </div>
-          {l.lines.map((line) => (
-            <div key={line.key} className="owner-ledger-row">
-              <div>
-                <div className="owner-ledger-label">{line.label}</div>
-                <div className="owner-ledger-explain" title={line.explain}>{line.explain}</div>
-              </div>
-              <div className="owner-ledger-qty">{line.count} {line.unit}</div>
-              <div className="owner-ledger-col">
-                <strong>{formatVnd(line.subtotal)}</strong>
-                <span className="owner-ledger-rate">{formatVnd(line.unitPrice)}/{line.unit}</span>
-              </div>
-              <div className="owner-ledger-bar" aria-hidden="true"><i style={{ width: `${l.total > 0 ? Math.max(3, Math.round((line.subtotal / l.total) * 100)) : 0}%` }} /></div>
-            </div>
-          ))}
-          <div className="owner-ledger-row total">
-            <div className="owner-ledger-label">Tổng nếu thuê lẻ</div>
-            <div className="owner-ledger-col"><strong>{formatVnd(l.total)}</strong></div>
-          </div>
-          {l.planPrice > 0 && (
-            <div className="owner-ledger-row paid">
-              <div className="owner-ledger-label">Anh/chị trả cho gói {data.plan.label}</div>
-              <div className="owner-ledger-col"><strong>{formatVnd(l.planPrice)}</strong></div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <p className="owner-empty">Chưa có việc hoàn tất trong 30 ngày qua.</p>
-      )}
-    </section>
-  )
-}
-
-/** Tô vàng số tiền và mốc “gấp Z lần” trong câu so sánh. */
-function renderComparison(text: string, multiple: number | null) {
-  const gold = (chunk: string, key: string) => <span key={key} className="owner-gold">{chunk}</span>
-  if (multiple !== null) {
-    const z = `gấp ${formatMultiple(multiple)} lần`
-    const i = text.indexOf(z)
-    if (i >= 0) {
-      return <>{highlightAmounts(text.slice(0, i))}{gold(z, 'z')}{highlightAmounts(text.slice(i + z.length))}</>
-    }
-  }
-  return highlightAmounts(text)
-}
-
-function highlightAmounts(text: string) {
-  const parts = text.split(/(\d{1,3}(?:\.\d{3})+đ)/)
-  return parts.map((p, i) => (i % 2 === 1 ? <span key={i} className="owner-gold">{p}</span> : <span key={i}>{p}</span>))
 }
 
 const ROI_KEY = (id: string) => `owner-roi:${id}`
@@ -593,10 +512,7 @@ export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
         )}
       </section>
 
-      <div className="owner-grid">
-        <Ledger data={data} />
-        <RoiCard data={data} />
-      </div>
+      <RoiCard data={data} />
 
       <div className="owner-grid">
         <Reviews data={data} />
