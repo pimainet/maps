@@ -1,12 +1,14 @@
 /**
  * Feature flags dùng chung cho cả client lẫn server.
  *
- * AUTO_POST_ENABLED = false  -> ẩn đăng bài What's New tự động (local posts),
- * API /api/autopost/* và (khi PHOTO_GALLERY_ENABLED cũng tắt) kho ảnh + link /u.
- * Các việc nội dung chuyển sang dạng hướng dẫn thủ công.
- * Muốn bật lại: đổi thành true, đặt AUTOPOST_SECRET, rồi redeploy.
+ * AUTO_POST_ENABLED = true  -> bật đăng bài What's New tự động (local posts): API /api/autopost/* (Make gọi bằng
+ * Authorization: Bearer AUTOPOST_SECRET), kho ảnh + link /u, và nút "Đăng ngay" ở công việc nội dung / mô tả (đăng thẳng bằng Google đã kết nối của khách;
+ * chưa kết nối thì chỉ báo cần kết nối, không đăng).
+ * Đây là hằng số trong mã (không đọc biến môi trường). Việc đăng thật chỉ chạy khi có AUTOPOST_SECRET trên Vercel,
+ * doanh nghiệp bật autopost_enabled + có gbp_location_resource, có ảnh sẵn sàng, và kịch bản Make được kích hoạt.
+ * Muốn tắt lại: đổi thành false rồi redeploy (các API /api/autopost/* trả 404).
  */
-export const AUTO_POST_ENABLED = false
+export const AUTO_POST_ENABLED = true
 
 /**
  * PHOTO_GALLERY_ENABLED (mặc định TẮT) -> kho ảnh + link gửi ảnh /u/<token>,

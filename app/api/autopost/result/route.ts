@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { publicError } from '@/lib/api-error'
 import { autoPostFeatureOn, authorizedAutopost, isUuid } from '@/lib/autopost/secret'
+import { shouldApplyResult } from '@/lib/autopost/queue'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -22,6 +23,10 @@ export async function POST(req: Request) {
     if (!isUuid(queueId)) return NextResponse.json({ error: 'Thiếu queue_id.' }, { status: 400 })
     const success = body?.success === true
     const { supabaseAdmin } = await import('@/lib/supabase/admin')
+    const { data: current } = await supabaseAdmin.from('autopost_queue').select('status').eq('id', queueId).maybeSingle()
+    if (!current) return NextResponse.json({ error: 'Không tìm thấy bài trong hàng đợi.' }, { status: 404 })
+    // Báo cáo lặp (bài đã posted, hoặc báo lỗi cho bài đã huỷ/failed) thì bỏ qua, không ghi log đôi.
+    if (!shouldApplyResult(current.status, success)) return NextResponse.json({ ok: true, ignored: current.status })
     const { error } = await supabaseAdmin.rpc('report_post_result', {
       p_queue_id: queueId,
       p_success: success,

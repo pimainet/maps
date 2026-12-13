@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { publicError } from '@/lib/api-error'
 import { autoPostFeatureOn, authorizedAutopost, isUuid } from '@/lib/autopost/secret'
 import { generateCaption } from '@/lib/autopost/write-caption'
+import { claimForPosting } from '@/lib/autopost/queue'
 import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
 import { isDoneForYouWorkspace } from '@/lib/agency/server'
 
@@ -125,6 +126,9 @@ export async function POST(req: Request) {
         .createSignedUrl(row.storage_path, SIGNED_TTL)
       if (signErr || !signed?.signedUrl) continue
 
+      // Khoá bài (captioned -> posting) ngay trước khi giao cho Make để lần chạy lại không đăng trùng.
+      if (!(await claimForPosting(supabaseAdmin, row.queue_id))) continue
+
       const title = (row.topic || finalCaption).split(/[.!\n]/)[0].slice(0, 80)
       items.push({
         queue_id: row.queue_id,
@@ -175,6 +179,7 @@ export async function POST(req: Request) {
         .from(photo.storage_bucket || BUCKET)
         .createSignedUrl(photo.storage_path, SIGNED_TTL)
       if (!signed?.signedUrl) continue
+      if (!(await claimForPosting(supabaseAdmin, q.id))) continue
       items.push({
         queue_id: q.id,
         client_name: client?.name,
