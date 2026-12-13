@@ -1,10 +1,11 @@
 'use client'
 
-// Trang duyệt phản hồi review cho chủ quán — mở bằng link /r/<token>, không cần đăng nhập.
+// Trang duyệt phản hồi review cho chủ cơ sở — mở bằng link /r/<token>, không cần đăng nhập.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { Check, Sparkles, Star, X } from 'lucide-react'
 import { Brand } from '@/components/dashboard/brand'
+import { OwlAssistant } from '@/components/owner/owl-assistant'
 import { REVIEW_INBOX_ENABLED } from '@/lib/features'
 
 type R = {
@@ -28,6 +29,8 @@ export default function OwnerReviewApprovalPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState('')
+  const [approvedNow, setApprovedNow] = useState(false)
+  const [celebrate, setCelebrate] = useState(false)
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/public/reviews?token=${encodeURIComponent(token)}`)
@@ -59,7 +62,13 @@ export default function OwnerReviewApprovalPage() {
       setMsg(json.error || 'Không thực hiện được')
       return
     }
-    setMsg(json.warnings?.[0] || (action === 'approve' ? 'Đã duyệt. Cảm ơn anh/chị.' : 'Đã cập nhật'))
+    // Duyệt xong: Cú Tinh Anh ở đầu trang đã báo, không lặp lại thành dòng thông báo thứ hai
+    setMsg(json.warnings?.[0] || (action === 'approve' ? '' : 'Đã cập nhật'))
+    if (action === 'approve') {
+      setApprovedNow(true)
+      setCelebrate(true)
+      window.setTimeout(() => setCelebrate(false), 1400)
+    }
     if (action === 'ignore' || action === 'approve') setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...json.review } : x)))
     else if (json.review) setItems((xs) => xs.map((x) => (x.id === id ? json.review : x)))
   }
@@ -75,16 +84,34 @@ export default function OwnerReviewApprovalPage() {
     )
   }
 
+  const pending = items.filter((r) => r.status === 'new' || r.status === 'drafted')
+  const owl = loading
+    ? null
+    : error
+      ? { mood: 'action' as const, text: error }
+      : pending.length > 0
+        ? {
+            mood: 'attention' as const,
+            text:
+              pending.length === 1
+                ? 'Chào anh/chị. Phản hồi cho đánh giá này đã được soạn sẵn, anh/chị xem qua và duyệt trong 15 giây.'
+                : `Chào anh/chị. Phản hồi cho ${pending.length} đánh giá đã được soạn sẵn, anh/chị xem qua và duyệt trong 15 giây.`,
+          }
+        : approvedNow
+          ? { mood: 'calm' as const, text: 'Đã ghi nhận duyệt. Cảm ơn anh/chị, phần còn lại cứ để hệ thống lo.' }
+          : items.length > 0
+            ? { mood: 'calm' as const, text: 'Các phản hồi đã được xử lý. Cảm ơn anh/chị, phần còn lại cứ để hệ thống lo.' }
+            : { mood: 'calm' as const, text: 'Hiện chưa có đánh giá nào cần duyệt. Cơ sở đang được theo dõi liên tục.' }
+
   return (
     <div className="pub-page">
       <div className="pub-wrap">
         <Brand />
         <h1 className="pub-title">Duyệt phản hồi khách hàng{business ? ` — ${business}` : ''}</h1>
-        <p className="pub-lead">Đọc bản nháp, sửa nếu cần rồi bấm Duyệt. Phản hồi sẽ hiện công khai trên Google Maps.</p>
+        {owl ? <OwlAssistant mood={owl.mood} celebrate={celebrate}>{owl.text}</OwlAssistant> : null}
+        {!error && (loading || pending.length > 0) ? <p className="pub-lead">Đọc bản nháp, sửa nếu cần rồi bấm Duyệt. Phản hồi sẽ hiện công khai trên Google Maps.</p> : null}
         {loading ? <p className="pub-lead">Đang tải…</p> : null}
-        {error ? <p className="pub-error">{error}</p> : null}
         {msg ? <p className="pub-note" role="status">{msg}</p> : null}
-        {!loading && !error && items.length === 0 ? <p className="pub-empty">Hiện không có đánh giá nào đang chờ duyệt.</p> : null}
         <div className="pub-list">
           {items.map((r) => (
             <OwnerCard key={r.id} r={r} onAct={act} />

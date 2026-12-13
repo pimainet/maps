@@ -29,7 +29,8 @@ function PinMark({ cx, cy, s, fill, hole }: { cx: number; cy: number; s: number;
   )
 }
 
-export function OwlMascot({ mood, size = 60 }: { mood: AssistantMood; size?: number }) {
+/** Cú Tinh Anh dùng chung (màn Tổng quan và link duyệt công khai). celebrate: một vòng sáng lục nở ra rồi tan, chạy một lần. */
+export function OwlAvatar({ mood, size = 60, celebrate = false }: { mood: AssistantMood; size?: number; celebrate?: boolean }) {
   const u = useId().replace(/[^a-zA-Z0-9]/g, '')
   const t = TONE[mood]
   const id = (k: string) => `${k}-${u}`
@@ -76,6 +77,8 @@ export function OwlMascot({ mood, size = 60 }: { mood: AssistantMood; size?: num
   }
 
   return (
+    <span className={`owl-avatar ${celebrate ? 'owl-celebrate' : ''}`} style={{ width: size, height: size }}>
+      {celebrate ? <span className="owl-ring" aria-hidden="true" /> : null}
     <svg className={`owl-svg owl-${mood}`} width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id={id('h')} cx="50%" cy="50%" r="50%">
@@ -152,8 +155,12 @@ export function OwlMascot({ mood, size = 60 }: { mood: AssistantMood; size?: num
         {badge}
       </g>
     </svg>
+    </span>
   )
 }
+
+/** Tên cũ, giữ để nơi khác import không vỡ. */
+export const OwlMascot = OwlAvatar
 
 /** Có href: chuyển trang. Chỉ có onClick: thao tác ngay trên trang (ví dụ cuộn tới khối cần duyệt). */
 function Arrow() {
@@ -175,13 +182,16 @@ type CardProps = {
   note?: string
   /** Chỉ dùng khi calm */
   chip?: string
+  /** Vừa hoàn tất việc duyệt: vòng sáng lục chạy một lần quanh Cú Tinh Anh. */
+  celebrate?: boolean
+  className?: string
 }
 
-export function OwlAssistant({ mood, greeting, children, cta, note, chip }: CardProps) {
+export function OwlAssistant({ mood, greeting, children, cta, note, chip, celebrate = false, className = '' }: CardProps) {
   return (
-    <section className={`owl-card owl-${mood}`} aria-label="Trợ lý Bản đồ" role="region">
+    <section className={`owl-card owl-${mood} ${className}`} aria-label="Trợ lý Bản đồ" role="region">
       <div className="owl-fig">
-        <OwlMascot mood={mood} size={64} />
+        <OwlAvatar mood={mood} size={64} celebrate={celebrate} />
       </div>
       <div className="owl-body">
         <p className="owl-kicker">
@@ -189,7 +199,7 @@ export function OwlAssistant({ mood, greeting, children, cta, note, chip }: Card
           Trợ lý Bản đồ
           <span className="owl-sr"> · {MOOD_LABEL[mood]}</span>
         </p>
-        <p className="owl-text">
+        <p className="owl-text" aria-live="polite">
           {greeting ? <span className="owl-greet">{greeting}. </span> : null}
           {children}
         </p>
@@ -216,5 +226,15 @@ export function OwlAssistant({ mood, greeting, children, cta, note, chip }: Card
         ) : null}
       </div>
     </section>
+  )
+}
+
+/** Thẻ nhỏ cùng Cú Tinh Anh: dùng ngay tại khối duyệt khi vừa duyệt xong. */
+export function OwlInlineDone({ children, celebrate = true }: { children: ReactNode; celebrate?: boolean }) {
+  return (
+    <div className="owl-inline" role="status">
+      <OwlAvatar mood="calm" size={44} celebrate={celebrate} />
+      <p>{children}</p>
+    </div>
   )
 }

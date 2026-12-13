@@ -2,7 +2,7 @@
 
 // Màn hình CHỦ QUÁN (SML-18). Không thuật ngữ SEO: chỉ "khách tìm thấy bạn", "việc đã làm", "chờ bạn duyệt", "giá trị nhận được".
 // Thuần hiển thị: nhận OwnerViewData (thật từ /api/owner, hoặc minh hoạ demo=true luôn có nhãn).
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowDownRight,
@@ -39,7 +39,7 @@ import {
 } from '@/lib/owner/math'
 import type { OwnerApproval, OwnerViewData, TimelineItem } from '@/lib/owner/types'
 import { Details, InfoTip } from '@/components/ui/info-tip'
-import { OwlAssistant } from '@/components/owner/owl-assistant'
+import { OwlAssistant, OwlInlineDone } from '@/components/owner/owl-assistant'
 import { decideAssistant, greetingFor } from '@/lib/owner/assistant'
 import { REVIEW_INBOX_ENABLED as REVIEWS_ON } from '@/lib/features'
 
@@ -172,7 +172,9 @@ function ResultsHero({ data }: { data: OwnerViewData }) {
   )
 }
 
-function ApprovalCard({ a, onApprove, demo, clientId }: { a: OwnerApproval; onApprove?: Props['onApprove']; demo: boolean; clientId: string }) {
+const approvalKey = (a: OwnerApproval) => (a.kind === 'photos' ? a.batchId : a.id)
+
+function ApprovalCard({ a, onApprove, demo, clientId, onDone }: { a: OwnerApproval; onApprove?: Props['onApprove']; demo: boolean; clientId: string; onDone?: (key: string) => void }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const [note, setNote] = useState('')
@@ -187,6 +189,7 @@ function ApprovalCard({ a, onApprove, demo, clientId }: { a: OwnerApproval; onAp
     try {
       await onApprove(a)
       setDone(true)
+      onDone?.(approvalKey(a))
     } catch (e: any) {
       setNote(e?.message || 'Chưa duyệt được, vui lòng thử lại.')
     } finally {
@@ -457,10 +460,28 @@ function Timeline({ data }: { data: OwnerViewData }) {
 }
 
 /** Trợ lý Bản đồ: trạng thái lấy từ dữ liệu thật (xem lib/owner/assistant.ts). */
-function AssistantCard({ data }: { data: OwnerViewData }) {
-  const plan = useMemo(() => decideAssistant(data, { reviewsEnabled: REVIEWS_ON && !data.demo }), [data])
+function AssistantCard({ data, doneKeys }: { data: OwnerViewData; doneKeys: ReadonlySet<string> }) {
+  // Việc đã duyệt trong phiên này không còn tính là "chờ duyệt": Cú Tinh Anh chuyển sang sắc thái mới ngay tại chỗ.
+  const live = useMemo(() => ({ ...data, approvals: data.approvals.filter((a) => !doneKeys.has(approvalKey(a))) }), [data, doneKeys])
+  const plan = useMemo(() => decideAssistant(live, { reviewsEnabled: REVIEWS_ON && !data.demo }), [live, data.demo])
   const [greeting, setGreeting] = useState<string | undefined>(undefined)
   useEffect(() => setGreeting(greetingFor(new Date())), [])
+  // Vừa hết việc chờ duyệt trong phiên: nói lời xác nhận và chạy vòng sáng một lần
+  const prevMood = useRef(plan.mood)
+  const [finished, setFinished] = useState(false)
+  const [celebrate, setCelebrate] = useState(false)
+  useEffect(() => {
+    if (prevMood.current === 'attention' && plan.mood !== 'attention') {
+      setFinished(true)
+      setCelebrate(true)
+      const t = window.setTimeout(() => setCelebrate(false), 1400)
+      prevMood.current = plan.mood
+      return () => window.clearTimeout(t)
+    }
+    if (plan.mood === 'attention') setFinished(false)
+    prevMood.current = plan.mood
+  }, [plan.mood])
+  const lead = finished && plan.mood !== 'attention' ? <span>Đã duyệt xong. </span> : null
   const body = plan.segments.map((s, i) => (s.bold ? <strong key={i}>{s.text}</strong> : <span key={i}>{s.text}</span>))
   const id = data.client.id
   if (plan.mood === 'attention') {
@@ -483,19 +504,25 @@ function AssistantCard({ data }: { data: OwnerViewData }) {
   }
   if (plan.mood === 'action') {
     return (
-      <OwlAssistant mood="action" cta={{ label: 'Mở làm ngay', href: `/tasks?task=${plan.taskId}` }}>
+      <OwlAssistant mood="action" celebrate={celebrate} cta={{ label: 'Mở làm ngay', href: `/tasks?task=${plan.taskId}` }}>
+        {lead}
         {body}
       </OwlAssistant>
     )
   }
   return (
-    <OwlAssistant mood="calm" chip="Đang theo dõi liên tục">
+    <OwlAssistant mood="calm" celebrate={celebrate} chip="Đang theo dõi liên tục">
+      {lead}
       {body}
     </OwlAssistant>
   )
 }
 
 export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
+  const [doneKeys, setDoneKeys] = useState<ReadonlySet<string>>(() => new Set())
+  const markDone = (key: string) => setDoneKeys((prev) => new Set(prev).add(key))
+  const allApproved = data.approvals.length > 0 && data.approvals.every((a) => doneKeys.has(approvalKey(a)))
+  const remainingCount = data.approvals.filter((a) => !doneKeys.has(approvalKey(a))).length
   const greetingName = data.client.name
   const g = new Date(new Date(data.generatedAt).getTime() + 7 * 3_600_000)
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -517,7 +544,7 @@ export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
         <h1 className="owner-title">{greetingName}</h1>
       </header>
 
-      <AssistantCard data={data} />
+      <AssistantCard data={data} doneKeys={doneKeys} />
 
       <ResultsHero data={data} />
 
@@ -542,7 +569,7 @@ export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
       <section className="owner-card owner-approvals" id="owner-approvals">
         <p className="owner-eyebrow">
           Chờ anh/chị duyệt
-          {data.approvals.length > 0 && <span className="count-chip">{data.approvals.length}</span>}
+          {remainingCount > 0 && <span className="count-chip">{remainingCount}</span>}
           {data.demo && <DemoTag />}
         </p>
         {data.approvals.length === 0 ? (
@@ -550,10 +577,11 @@ export function OwnerView({ data, onApprove, staffBackHref, tools }: Props) {
         ) : (
           <div className="owner-approval-list">
             {data.approvals.map((a) => (
-              <ApprovalCard key={a.kind === 'photos' ? a.batchId : a.id} a={a} onApprove={onApprove} demo={data.demo} clientId={data.client.id} />
+              <ApprovalCard key={approvalKey(a)} a={a} onApprove={onApprove} demo={data.demo} clientId={data.client.id} onDone={markDone} />
             ))}
           </div>
         )}
+        {allApproved && <OwlInlineDone>Đã duyệt xong. Anh/chị không còn bài đăng hay ảnh nào chờ duyệt.</OwlInlineDone>}
       </section>
 
       <RoiCard data={data} />

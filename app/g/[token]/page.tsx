@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { Check, X } from 'lucide-react'
 import { Brand } from '@/components/dashboard/brand'
+import { OwlAssistant } from '@/components/owner/owl-assistant'
 import { PHOTO_GALLERY_ENABLED } from '@/lib/features'
 
 type Photo = {
@@ -26,6 +27,8 @@ export default function OwnerGalleryApprovalPage() {
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [acted, setActed] = useState<'approve' | 'reject' | null>(null)
+  const [celebrate, setCelebrate] = useState(false)
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/public/gallery?token=${encodeURIComponent(token)}`)
@@ -60,6 +63,11 @@ export default function OwnerGalleryApprovalPage() {
         setMsg(json.error || 'Không thực hiện được')
         return
       }
+      setActed(action === 'reject' ? 'reject' : 'approve')
+      if (action !== 'reject') {
+        setCelebrate(true)
+        window.setTimeout(() => setCelebrate(false), 1400)
+      }
       setMsg(
         action === 'reject'
           ? 'Đã từ chối ảnh này.'
@@ -89,6 +97,23 @@ export default function OwnerGalleryApprovalPage() {
   }
 
   const pending = photos.filter((p) => p.status === 'proposed')
+  const owl = loading
+    ? null
+    : error
+      ? { mood: 'action' as const, text: error }
+      : pending.length > 0
+        ? {
+            mood: 'attention' as const,
+            text:
+              pending.length === 1
+                ? 'Chào anh/chị. Ảnh này đã sẵn sàng cho cơ sở, anh/chị xem qua và duyệt giúp nhé.'
+                : `Chào anh/chị. ${pending.length} ảnh đã sẵn sàng cho cơ sở, anh/chị xem qua và duyệt giúp nhé.`,
+          }
+        : acted
+          ? { mood: 'calm' as const, text: 'Đã ghi nhận lựa chọn của anh/chị. Cảm ơn anh/chị, phần còn lại cứ để hệ thống lo.' }
+          : photos.length > 0
+            ? { mood: 'calm' as const, text: 'Các ảnh trong lô này đã được xử lý. Cảm ơn anh/chị, phần còn lại cứ để hệ thống lo.' }
+            : { mood: 'calm' as const, text: 'Lô này chưa có ảnh nào cần duyệt. Cơ sở đang được theo dõi liên tục.' }
   const expiryLabel = expires
     ? new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Saigon', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(expires))
     : ''
@@ -98,14 +123,13 @@ export default function OwnerGalleryApprovalPage() {
       <div className="pub-wrap">
         <Brand />
         <h1 className="pub-title">Duyệt ảnh đăng Google Maps{business ? ` — ${business}` : ''}</h1>
-        <p className="pub-lead">
+        {owl ? <OwlAssistant mood={owl.mood} celebrate={celebrate}>{owl.text}</OwlAssistant> : null}
+        {!error && (loading || pending.length > 0) ? <p className="pub-lead">
           Xem ảnh và danh mục, rồi bấm Duyệt hoặc Từ chối. Ảnh được duyệt sẽ đăng lên thư viện Google Maps
           {expiryLabel ? ` (link dùng đến hết ngày ${expiryLabel})` : ''}.
-        </p>
+        </p> : null}
         {loading ? <p className="pub-lead">Đang tải…</p> : null}
-        {error ? <p className="pub-error">{error}</p> : null}
-        {msg ? <p className="pub-note" role="status">{msg}</p> : null}
-        {!loading && !error && photos.length === 0 ? <p className="pub-empty">Lô này chưa có ảnh nào.</p> : null}
+        {msg && !(owl?.mood === 'calm' && acted) ? <p className="pub-note" role="status">{msg}</p> : null}
         {!loading && !error && pending.length > 1 ? (
           <div className="pub-bulk">
             <button type="button" className="primary-button" disabled={busy} onClick={() => act('approve_all')}>

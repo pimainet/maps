@@ -1632,8 +1632,12 @@ strong.mb-low { color: var(--danger, #f58a8a); }
 .content > .pay-anchor { margin-top: 16px; }
 .content > .pay-anchor + .panel { margin-top: 16px; }
 
+@property --tone { syntax: '<color>'; inherits: true; initial-value: #fbbf24; }
+@property --tone-soft { syntax: '<color>'; inherits: true; initial-value: rgb(245 158 11 / 0.16); }
+@property --tone-line { syntax: '<color>'; inherits: true; initial-value: rgb(245 158 11 / 0.3); }
 /* ── Trợ lý Bản đồ (Cú Tinh Anh) trên màn Tổng quan ───────────────── */
 .owl-card {
+  transition: border-color 420ms ease, box-shadow 420ms ease, --tone 420ms ease, --tone-soft 420ms ease, --tone-line 420ms ease;
   --tone: #fbbf24; --tone-soft: rgb(245 158 11 / 0.16); --tone-line: rgb(245 158 11 / 0.3);
   position: relative; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start;
   padding: 16px 18px 16px 12px; border-radius: 20px; overflow: hidden;
@@ -1644,7 +1648,7 @@ strong.mb-low { color: var(--danger, #f58a8a); }
 .owl-card.owl-action { --tone: #8b9bff; --tone-soft: rgb(99 102 241 / 0.2); --tone-line: rgb(124 140 255 / 0.32); }
 .owl-card.owl-calm { --tone: #34d399; --tone-soft: rgb(16 185 129 / 0.14); --tone-line: rgb(52 211 153 / 0.26); }
 .owl-fig { position: relative; display: grid; place-items: start center; padding-top: 2px; }
-.owl-svg { display: block; overflow: visible; }
+.owl-svg { display: block; overflow: visible; width: 100%; height: 100%; }
 .owl-body { position: relative; min-width: 0; }
 .owl-kicker { margin: 0 0 6px; display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--tone); }
 .owl-kicker i { width: 5px; height: 5px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 8px var(--tone); }
@@ -1681,5 +1685,25 @@ strong.mb-low { color: var(--danger, #f58a8a); }
 @media (min-width: 641px) {
   .owl-card { grid-template-columns: 88px minmax(0, 1fr); padding: 20px 26px 20px 18px; gap: 16px; }
   .owl-text { font-size: 15.5px; }
-  .owl-svg { width: 76px; height: 76px; }
+  .owl-card .owl-avatar { width: 76px !important; height: 76px !important; }
 }
+
+/* Hoàn tất duyệt: vòng sáng lục nở một lần rồi tan, Cú Tinh Anh lắng xuống nhẹ. Không bật nảy, không hạt giấy. */
+.owl-avatar { position: relative; display: inline-block; flex: 0 0 auto; line-height: 0; }
+.owl-ring { position: absolute; inset: 6%; border-radius: 50%; border: 1.5px solid rgb(52 211 153 / 0.65); box-shadow: 0 0 22px rgb(16 185 129 / 0.35), inset 0 0 14px rgb(16 185 129 / 0.18); opacity: 0; pointer-events: none; animation: owl-ring 900ms cubic-bezier(0.22, 0.7, 0.2, 1) 1 both; }
+.owl-celebrate .owl-svg { animation: owl-settle 900ms cubic-bezier(0.22, 0.7, 0.2, 1) 1 both; transform-origin: 50% 80%; }
+@keyframes owl-ring { 0% { transform: scale(0.72); opacity: 0.9; } 100% { transform: scale(1.55); opacity: 0; } }
+@keyframes owl-settle { 0% { transform: translateY(-2px) scale(0.985); } 100% { transform: none; } }
+.owl-card.owl-calm:has(.owl-celebrate) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 44px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(52 211 153 / 0.18), 0 0 34px rgb(16 185 129 / 0.16); }
+@media (prefers-reduced-motion: reduce) {
+  .owl-ring { display: none; animation: none; }
+  .owl-celebrate .owl-svg { animation: none; }
+  .owl-card { transition: none; }
+}
+
+/* Thẻ nhỏ ngay tại khối duyệt khi đã duyệt xong */
+.owl-inline { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px 12px 10px; border-radius: 16px; background: linear-gradient(180deg, rgb(16 185 129 / 0.1), rgb(16 185 129 / 0.05)); border: 1px solid rgb(52 211 153 / 0.24); }
+.owl-inline p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #dfe4f4; }
+
+/* Trang duyệt công khai: thẻ trợ lý nằm giữa tiêu đề và danh sách */
+.pub-wrap > .owl-card { margin: 16px 0 18px; }
