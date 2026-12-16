@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { claudeModel } from '@/lib/ai-model'
 import sharp from 'sharp'
 import { GBP_MEDIA_CATEGORIES } from '@/lib/photos/categories'
 
@@ -78,7 +79,7 @@ Nếu ảnh mờ, có chữ/số điện thoại dán lên, watermark, ảnh m�
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const message = await anthropic.messages.create({
-        model: 'claude-sonnet-5-5',
+        model: claudeModel(),
         max_tokens: 600,
         messages: [
           {

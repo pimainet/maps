@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { claudeModel } from '@/lib/ai-model'
 
 function getClient() {
   const apiKey = process.env.ANTHROPIC_API_KEY
@@ -43,9 +44,9 @@ export async function askClaude(prompt: string, options?: AskClaudeOptions) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const message = await anthropic.messages.create({
-        model: 'claude-sonnet-5-5',
+        model: claudeModel(),
         max_tokens,
-        // claude-sonnet-5-5 không nhận tham số temperature (400), nên không gửi.
+        // Model mặc định (claude-sonnet-5-5) không nhận tham số temperature (400), nên không gửi.
         messages: [{ role: 'user', content: prompt }],
       })
 
