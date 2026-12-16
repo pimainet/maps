@@ -1,0 +1,227 @@
+/**
+ * Lõi của /api/autopost/prepare, tách khỏi route để test được với DB giả hoặc Postgres thử.
+ * Xem prepare-mode.ts cho ý nghĩa ba chế độ legacy / draft / post.
+ */
+import { claimForPosting } from './queue'
+import { clampDueAheadHours, modePlan, needsHumanReview, type PrepareMode } from './prepare-mode'
+
+const BUCKET = 'client-photos'
+const SIGNED_TTL = 24 * 60 * 60
+
+export type CaptionDraft = { text: string; ok: boolean; issues: string[] }
+
+export type CaptionInput = {
+  name: string
+  industry?: string | null
+  area?: string | null
+  brandVoice?: string | null
+  topic?: string | null
+  aiDescription?: string | null
+  aiTags?: string[] | null
+  previousCaptions: string[]
+}
+
+export type PrepareDeps = {
+  admin: any
+  generateCaption: (input: CaptionInput) => Promise<CaptionDraft>
+  /** true nếu workspace thuộc gói Làm hộ (nhân viên duyệt trên /agency). */
+  isStaffReviewWorkspace: (workspaceId: string) => Promise<boolean>
+}
+
+export type PrepareInput = {
+  mode: PrepareMode
+  limit: number
+  clientId: string | null
+  topic: string | null
+  topicTags: string[]
+  dueAheadHours?: unknown
+}
+
+export type MakeItem = {
+  queue_id: string
+  client_name: string | null | undefined
+  location_resource: string
+  title: string
+  summary: string
+  cta_type: string
+  cta_url: string | null
+  photo_url: string
+  gbp_category: string
+}
+
+export type DraftResult = { queue_id: string; client_id: string; status: 'needs_review' | 'captioned' | 'not_saved' }
+
+export type PrepareOutput = { items: MakeItem[]; drafted: DraftResult[] }
+
+export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promise<PrepareOutput> {
+  const { admin } = deps
+  const { mode, limit, clientId: onlyClient, topic, topicTags } = input
+  const plan = modePlan(mode)
+  const items: MakeItem[] = []
+  const drafted: DraftResult[] = []
+
+  await admin.rpc('release_stale_autopost', { p_minutes: 120 })
+
+  if (plan.createDrafts) {
+    const pickArgs: Record<string, unknown> = {
+      p_client_id: onlyClient,
+      p_limit: limit,
+      p_topic: topic,
+      p_topic_tags: topicTags,
+    }
+    // Chỉ chế độ draft mới gửi tham số mới (cần migration 042). legacy giữ đúng lời gọi cũ để chạy được cả khi chưa có 042.
+    if (mode === 'draft') pickArgs.p_due_ahead_hours = clampDueAheadHours(input.dueAheadHours)
+
+    const { data: picked, error: pickErr } = await admin.rpc('pick_next_post', pickArgs)
+    if (pickErr) throw pickErr
+    const rows: any[] = Array.isArray(picked) ? picked : picked ? [picked] : []
+
+    for (const row of rows) {
+      const { data: client } = await admin
+        .from('clients')
+        .select('id, name, industry, area, brand_voice, autopost_review_mode, workspace_id')
+        .eq('id', row.client_id)
+        .maybeSingle()
+
+      // Gói Làm hộ: khách không duyệt, nhưng bài VẪN phải qua tay nhân viên (hàng đợi /agency) trước khi đăng.
+      const staffReview = !!client?.workspace_id && (await deps.isStaffReviewWorkspace(client.workspace_id).catch(() => false))
+
+      const { data: recent } = await admin
+        .from('autopost_queue')
+        .select('caption')
+        .eq('client_id', row.client_id)
+        .in('status', ['posted', 'captioned', 'needs_review', 'posting'])
+        .not('caption', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(5)
+
+      const previousCaptions = (recent || []).map((r: any) => r.caption).filter(Boolean)
+      const captionBase = {
+        name: client?.name || row.client_name || 'Doanh nghiệp',
+        industry: client?.industry,
+        area: client?.area,
+        brandVoice: client?.brand_voice,
+        topic: row.topic || topic,
+        aiDescription: row.ai_description,
+        aiTags: row.ai_tags,
+      }
+      const draft = await deps.generateCaption({ ...captionBase, previousCaptions })
+
+      let voiceOk = draft.ok
+      let retryIssues: string[] = []
+      const { data: setRes, error: setErr } = await admin.rpc('set_post_caption', {
+        p_queue_id: row.queue_id,
+        p_caption: draft.text,
+        p_max_similarity: 0.55,
+        p_needs_review: needsHumanReview({ reviewMode: client?.autopost_review_mode, staffReview, voiceOk: draft.ok }),
+      })
+      if (setErr) throw setErr
+
+      let finalCaption = draft.text
+      let captionResult = setRes
+      if (setRes && setRes.ok === false && setRes.reason === 'too_similar') {
+        const retryDraft = await deps.generateCaption({ ...captionBase, previousCaptions: [...previousCaptions, draft.text] })
+        const { data: setRes2, error: setErr2 } = await admin.rpc('set_post_caption', {
+          p_queue_id: row.queue_id,
+          p_caption: retryDraft.text,
+          p_max_similarity: 0.55,
+          p_needs_review: needsHumanReview({ reviewMode: client?.autopost_review_mode, staffReview, voiceOk: retryDraft.ok }),
+        })
+        if (setErr2) throw setErr2
+        captionResult = setRes2
+        finalCaption = retryDraft.text
+        voiceOk = retryDraft.ok
+        retryIssues = retryDraft.issues
+      }
+
+      if (!captionResult || captionResult.ok === false) {
+        // Không lưu được caption: bài nằm ở 'picked' và sẽ được dọn sau 120 phút như cũ — không đẩy sang Make.
+        drafted.push({ queue_id: row.queue_id, client_id: row.client_id, status: 'not_saved' })
+        continue
+      }
+      if (!voiceOk) {
+        const issues = captionResult === setRes ? draft.issues : retryIssues
+        await admin
+          .from('autopost_queue')
+          .update({ last_error: ('Giọng thương hiệu cần xem lại: ' + issues.join('; ')).slice(0, 500) })
+          .eq('id', row.queue_id)
+      }
+      const needsReview = needsHumanReview({ reviewMode: client?.autopost_review_mode, staffReview, voiceOk })
+      drafted.push({ queue_id: row.queue_id, client_id: row.client_id, status: needsReview ? 'needs_review' : 'captioned' })
+
+      // Bài chờ duyệt tay không vào lượt đăng này. Chế độ draft không bao giờ giao bài cho Make:
+      // bài không cần duyệt nằm ở 'captioned' và lên ở lượt post sáng hôm sau.
+      if (needsReview || !plan.handToMake) continue
+
+      if (!row.storage_path) continue
+      const { data: signed, error: signErr } = await admin.storage
+        .from(row.storage_bucket || BUCKET)
+        .createSignedUrl(row.storage_path, SIGNED_TTL)
+      if (signErr || !signed?.signedUrl) continue
+
+      // Khoá bài (captioned -> posting) ngay trước khi giao cho Make để lần chạy lại không đăng trùng.
+      if (!(await claimForPosting(admin, row.queue_id))) continue
+
+      const title = (row.topic || finalCaption).split(/[.!\n]/)[0].slice(0, 80)
+      items.push({
+        queue_id: row.queue_id,
+        client_name: row.client_name || client?.name,
+        location_resource: row.location_resource,
+        title,
+        summary: finalCaption,
+        cta_type: row.cta_type && row.cta_type !== 'NONE' ? row.cta_type : 'CALL',
+        cta_url: row.cta_url || null,
+        photo_url: signed.signedUrl,
+        gbp_category: 'ADDITIONAL',
+      })
+    }
+  }
+
+  if (!plan.handToMake) return { items: [], drafted }
+
+  // Các bài đã duyệt (captioned) đang chờ đăng — không tạo mới.
+  let waitingQuery = admin
+    .from('autopost_queue')
+    .select('id, client_id, photo_id, caption, topic, cta_type, cta_url, workspace_id')
+    .eq('status', 'captioned')
+    .order('created_at', { ascending: true })
+    .limit(limit)
+  if (onlyClient) waitingQuery = waitingQuery.eq('client_id', onlyClient)
+  const { data: waiting } = await waitingQuery
+
+  for (const q of waiting || []) {
+    if (items.some((i) => i.queue_id === q.id)) continue
+    if (items.length >= limit) break
+    const { data: photo } = await admin
+      .from('client_photos')
+      .select('storage_path, storage_bucket, gbp_category, ai_description')
+      .eq('id', q.photo_id)
+      .maybeSingle()
+    if (!photo?.storage_path) continue
+    const { data: client } = await admin.from('clients').select('name, gbp_location_resource').eq('id', q.client_id).maybeSingle()
+    const { data: conn } = await admin
+      .from('google_connections')
+      .select('gbp_location_resource')
+      .eq('client_id', q.client_id)
+      .eq('status', 'connected')
+      .maybeSingle()
+    const location = client?.gbp_location_resource || conn?.gbp_location_resource
+    if (!location) continue
+    const { data: signed } = await admin.storage.from(photo.storage_bucket || BUCKET).createSignedUrl(photo.storage_path, SIGNED_TTL)
+    if (!signed?.signedUrl) continue
+    if (!(await claimForPosting(admin, q.id))) continue
+    items.push({
+      queue_id: q.id,
+      client_name: client?.name,
+      location_resource: location,
+      title: (q.topic || q.caption || '').split(/[.!\n]/)[0].slice(0, 80),
+      summary: q.caption,
+      cta_type: q.cta_type && q.cta_type !== 'NONE' ? q.cta_type : 'CALL',
+      cta_url: q.cta_url || null,
+      photo_url: signed.signedUrl,
+      gbp_category: photo.gbp_category || 'ADDITIONAL',
+    })
+  }
+
+  return { items, drafted }
+}
