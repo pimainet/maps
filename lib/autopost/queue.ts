@@ -4,7 +4,12 @@
  * Vòng đời: picked -> captioned (đã duyệt, chờ Make) -> posting (Make đã nhận) -> posted | failed.
  * Lỗi còn thử lại được: report_post_result đưa posting về captioned (tối đa 3 lần).
  * Bài kẹt ở posting quá 120 phút bị release_stale_autopost huỷ (an toàn hơn là đăng lại và có thể trùng).
+ * Từ migration 045: lý do là UNCONFIRMED_POSTING_REASON và ảnh bị coi như vừa đăng (last_posted_at = now()),
+ * để không chọn lại ảnh có thể đã lên Google. Nhân viên kiểm tra trên Google Maps rồi mới quyết định dùng lại ảnh.
  */
+
+/** last_error của bài Make đã nhận nhưng không báo kết quả (có thể đã lên Google). */
+export const UNCONFIRMED_POSTING_REASON = 'posting_unconfirmed'
 
 type QueueClient = {
   from: (table: string) => any
