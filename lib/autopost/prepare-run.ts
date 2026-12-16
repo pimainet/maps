@@ -60,6 +60,11 @@ export type DraftResult = { queue_id: string; client_id: string; status: 'needs_
 
 export type PrepareOutput = { items: MakeItem[]; drafted: DraftResult[]; skipped: number }
 
+/** Nhóm lịch của chính cơ sở (không phải nhóm của lượt gọi). Chưa gán / giá trị lạ -> null = lượt 9:00 kế tiếp. */
+export function ownGroup(v: unknown): AutopostGroup | null {
+  return v === 'A' || v === 'B' || v === 'C' ? v : null
+}
+
 export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promise<PrepareOutput> {
   const { admin } = deps
   const { mode, limit, clientId: onlyClient, topic, topicTags } = input
@@ -103,7 +108,7 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
     for (const row of rows) {
       const { data: client } = await admin
         .from('clients')
-        .select('id, name, industry, area, brand_voice, autopost_review_mode, workspace_id')
+        .select(mode === 'draft' ? 'id, name, industry, area, brand_voice, autopost_review_mode, workspace_id, autopost_group' : 'id, name, industry, area, brand_voice, autopost_review_mode, workspace_id')
         .eq('id', row.client_id)
         .maybeSingle()
 
@@ -173,9 +178,11 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
       const needsReview = needsHumanReview({ reviewMode: client?.autopost_review_mode, staffReview, voiceOk })
       if (mode === 'draft') {
         // Ghi lượt đăng mà bài được soạn cho, và ai duyệt: dùng để gửi / nhắc link và bỏ lượt khi quá giờ (044).
+        // Lượt đăng lấy theo nhóm của CHÍNH cơ sở: lượt soạn không lọc nhóm (hoặc có cơ sở chưa gán nhóm đi kèm)
+        // thì nhóm trong yêu cầu không phải nhóm của từng cơ sở. Cơ sở chưa gán nhóm: lượt 9:00 kế tiếp.
         const { error: slotErr } = await admin
           .from('autopost_queue')
-          .update({ slot_at: nextSlotAt(now, group).toISOString(), approver: needsReview ? (staffReview ? 'staff' : 'owner') : null })
+          .update({ slot_at: nextSlotAt(now, ownGroup(client?.autopost_group)).toISOString(), approver: needsReview ? (staffReview ? 'staff' : 'owner') : null })
           .eq('id', row.queue_id)
         if (slotErr) throw slotErr
       }
