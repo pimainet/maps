@@ -62,8 +62,10 @@ export function approvalPath(token: string): string {
 /** Trạng thái hiển thị cho chủ cơ sở. */
 export type OwnerPostState = 'pending' | 'approved' | 'rejected' | 'closed'
 
-export function ownerPostState(status: string): OwnerPostState {
+export function ownerPostState(status: string, lastError?: string | null): OwnerPostState {
   if (status === 'needs_review') return 'pending'
+  // Bỏ lượt vì quá giờ đăng mà chưa duyệt (044): chủ cơ sở không từ chối bài này.
+  if (status === 'cancelled' && lastError === 'skipped_unapproved') return 'closed'
   if (status === 'captioned' || status === 'posting' || status === 'posted') return 'approved'
   if (status === 'cancelled') return 'rejected'
   return 'closed' // picked (chưa có caption), failed
@@ -72,8 +74,8 @@ export function ownerPostState(status: string): OwnerPostState {
 export type OwnerAction = 'approve' | 'reject'
 
 /** Quyết định idempotent: làm gì với hành động của chủ cơ sở dựa trên trạng thái hiện tại. */
-export function decideOwnerAction(status: string, action: OwnerAction): 'apply' | 'noop' | 'conflict' {
-  const state = ownerPostState(status)
+export function decideOwnerAction(status: string, action: OwnerAction, lastError?: string | null): 'apply' | 'noop' | 'conflict' {
+  const state = ownerPostState(status, lastError)
   if (state === 'pending') return 'apply'
   if (action === 'approve' && state === 'approved') return 'noop'
   if (action === 'reject' && state === 'rejected') return 'noop'

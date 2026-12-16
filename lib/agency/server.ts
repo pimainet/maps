@@ -9,6 +9,7 @@ import { AUTO_POST_ENABLED, DONE_FOR_YOU_ENABLED, RANK_GRID_ENABLED, REVIEW_INBO
 import { appUrl, sendEmail } from '@/lib/notifications'
 import { periodMonthDate, addMonths, upcomingReportPeriod, vnPeriodOf } from './report'
 import { buildValueReportEmail } from './emails'
+import { nextRunSummary, ownerApprovalRows, SKIP_REASON } from '@/lib/autopost/approval-schedule'
 import { buildValueReportForClient, ensureShareLink, loadClient } from '@/lib/report/server'
 import { isValueReport, reportHasContent, type ValueReport } from '@/lib/report/value-report'
 
@@ -234,6 +235,7 @@ export type QueueClient = {
   report: { period: string; due_date: string; closing: boolean; id: string | null; status: 'none' | 'draft' | 'sent'; sent_at: string | null }
 }
 export type QueueWorkspace = { workspace_id: string; name: string; period_end: string | null; clients: QueueClient[] }
+export type NextRun = ReturnType<typeof nextRunSummary>
 
 const PER_CLIENT_LIMIT = 15
 const vnToday = (now: Date) => new Date(now.getTime() + 7 * 3_600_000).toISOString().slice(0, 10)
@@ -242,7 +244,7 @@ export function emptyQueueTotals() {
   return { posts: 0, reviews: 0, urgentReviews: 0, tasks: 0, tasksOverdue: 0, reportsDue: 0 }
 }
 
-export async function loadQueue(admin: SupabaseClient, now = new Date()): Promise<{ workspaces: QueueWorkspace[]; totals: ReturnType<typeof emptyQueueTotals>; flags: Record<string, boolean> }> {
+export async function loadQueue(admin: SupabaseClient, now = new Date()): Promise<{ workspaces: QueueWorkspace[]; totals: ReturnType<typeof emptyQueueTotals>; flags: Record<string, boolean>; next_run?: NextRun | null }> {
   const flags = { autopost: AUTO_POST_ENABLED, reviews: REVIEW_INBOX_ENABLED, rank: RANK_GRID_ENABLED }
   const totals = emptyQueueTotals()
   const wss = await doneForYouWorkspaces(admin)
@@ -272,7 +274,7 @@ export async function loadQueue(admin: SupabaseClient, now = new Date()): Promis
     return (r.data ?? fallback) as T
   }
 
-  const [queueRows, waitingRows, logs, reviews, tasks, reports] = await Promise.all([
+  const [queueRows, waitingRows, logs, reviews, tasks, reports, slotRows] = await Promise.all([
     AUTO_POST_ENABLED
       ? safe<any[]>(admin.from('autopost_queue').select('id, client_id, photo_id, caption, topic, status, created_at').in('client_id', ids).eq('status', 'needs_review').order('created_at', { ascending: true }).limit(300), [])
       : Promise.resolve([] as any[]),
@@ -296,6 +298,10 @@ export async function loadQueue(admin: SupabaseClient, now = new Date()): Promis
       : Promise.resolve([] as any[]),
     safe<any[]>(admin.from('tasks').select('id, client_id, title, description, task_type, priority, due_date, status').in('client_id', ids).eq('status', 'pending').order('due_date', { ascending: true, nullsFirst: false }).limit(1500), []),
     safe<any[]>(admin.from('agency_monthly_reports').select('id, client_id, status, sent_at').in('client_id', ids).eq('period_month', periodMonthDate(period)), []),
+    // Việc 3 (044): bài của lượt 9:00 kế tiếp. Chưa có migration 044 thì cột slot_at chưa có -> danh sách rỗng, phần còn lại không đổi.
+    AUTO_POST_ENABLED
+      ? safe<any[]>(admin.from('autopost_queue').select('id, client_id, status, slot_at').in('client_id', ids).in('status', ['needs_review', 'captioned']).not('slot_at', 'is', null).limit(500), [])
+      : Promise.resolve([] as any[]),
   ])
 
   // Ảnh xem trước cho bài chờ duyệt (link ký 1 giờ)
@@ -362,5 +368,45 @@ export async function loadQueue(admin: SupabaseClient, now = new Date()): Promis
         }
       }),
   }))
-  return { workspaces: out, totals, flags }
+  return { workspaces: out, totals, flags, next_run: AUTO_POST_ENABLED ? nextRunSummary(slotRows, now) : null }
+}
+
+/**
+ * Bài gói chủ tự duyệt (link /p/<token>) cho nhân viên theo dõi: bài đang chờ chủ duyệt (đã gửi link / đã nhắc chưa)
+ * và bài bị bỏ lượt trong 7 ngày qua. Chưa có migration 044 -> available = false.
+ */
+export async function loadOwnerApprovals(admin: SupabaseClient, now = new Date()) {
+  const since7 = new Date(now.getTime() - 7 * 86_400_000).toISOString()
+  const [pending, skipped] = await Promise.all([
+    admin
+      .from('autopost_queue')
+      .select('id, client_id, status, slot_at, approval_link_sent_at, approval_reminded_at, skipped_at, created_at')
+      .eq('approver', 'owner')
+      .eq('status', 'needs_review')
+      .not('slot_at', 'is', null)
+      .order('slot_at', { ascending: true })
+      .limit(300),
+    admin
+      .from('autopost_queue')
+      .select('id, client_id, status, slot_at, approval_link_sent_at, approval_reminded_at, skipped_at, created_at')
+      .eq('last_error', SKIP_REASON)
+      .gte('skipped_at', since7)
+      .order('skipped_at', { ascending: false })
+      .limit(300),
+  ])
+  for (const r of [pending, skipped]) {
+    if (r.error) {
+      if (r.error.code === '42703' || r.error.code === '42P01') return { available: false as const }
+      throw r.error
+    }
+  }
+  const rows = [...((pending.data as any[]) || []), ...((skipped.data as any[]) || [])]
+  const clientIds = [...new Set(rows.map((r) => r.client_id))]
+  const names = new Map<string, string>()
+  if (clientIds.length) {
+    const { data, error } = await admin.from('clients').select('id, name').in('id', clientIds)
+    if (error) throw error
+    for (const c of (data as any[]) || []) names.set(c.id, c.name)
+  }
+  return { available: true as const, ...ownerApprovalRows((pending.data as any[]) || [], (skipped.data as any[]) || [], names, now) }
 }

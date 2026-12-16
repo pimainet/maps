@@ -37,12 +37,13 @@ async function main() {
 
   // ---------- mỗi nhóm chỉ soạn chiều hôm trước và chỉ đăng đúng ngày ----------
   // Ngày 0 = ngày nhóm A. "now" tính theo ms tương đối: ngày k lúc 0:00 = (500 + k) * D.
-  const at = (day: number, hour: number) => (500 + day) * D + hour * H
+  // Giờ Việt Nam thật: ngày 0 = 19/12/2026 (ngày nhóm A theo lịch). at(ngày, giờ VN).
+  const at = (day: number, hour: number) => Date.UTC(2026, 11, 19 + day, hour) - 7 * H
   const db = new FakeDb()
   db.now = at(-1, 15)
   seed(db, 'A1', { group: 'A', reviewMode: true, lastPostAgoMs: LONG_AGO })
   seed(db, 'B1', { group: 'B', reviewMode: false, lastPostAgoMs: LONG_AGO })
-  seed(db, 'C1', { group: 'C', reviewMode: true, lastPostAgoMs: LONG_AGO })
+  seed(db, 'C1', { group: 'C', dfy: true, reviewMode: true, lastPostAgoMs: LONG_AGO }) // gói Làm hộ
   seed(db, 'U', { reviewMode: true, lastPostAgoMs: LONG_AGO }) // chưa gán nhóm
 
   // 15:00 ngày -1: draft cho nhóm A.
@@ -75,17 +76,23 @@ async function main() {
   assert.deepEqual(dB.items, [])
   assert.deepEqual(statusOf(db, 'B1'), ['captioned'])
   assert.deepEqual(statusOf(db, 'A1'), ['posted'], 'A1 vừa đăng, không soạn lại')
-  assert.deepEqual(statusOf(db, 'U'), ['needs_review'], 'U đang chờ duyệt: không soạn bài thứ hai')
+  // U (gói chủ tự duyệt, chưa gán nhóm) không được duyệt trước lượt 9:00 ngày 0 -> bỏ lượt (việc 3), cơ sở hết bị chặn
+  // nên lượt soạn chiều nay tạo bài mới cho lượt sáng mai.
+  assert.deepEqual(statusOf(db, 'U'), ['cancelled', 'needs_review'])
+  assert.equal(db.queue.filter((q) => q.client_id === 'U' && q.status === 'needs_review').length, 1, 'không soạn trùng')
 
   // Giả sử ai đó gọi post nhóm A lúc chiều (sai ngày cho B1): B1 không được giao.
   const wrongDay = await runPrepare(deps(db), input('post', { group: 'A' }))
   assert.deepEqual(wrongDay.items, [], 'bài đã sẵn sàng của nhóm B không lên vào lượt nhóm A')
   assert.deepEqual(statusOf(db, 'B1'), ['captioned'])
 
-  // 9:00 ngày 1: post nhóm B.
+  db.now = at(0, 20)
+  db.approve(db.queue.find((q) => q.client_id === 'U' && q.status === 'needs_review')!.id)
+
+  // 9:00 ngày 1: post nhóm B (kèm cơ sở chưa gán nhóm).
   db.now = at(1, 9)
   const pB = await runPrepare(deps(db), input('post', { group: 'B' }))
-  assert.deepEqual(pB.items.map((i) => clientOf(db, i.queue_id)), ['B1'])
+  assert.deepEqual(pB.items.map((i) => clientOf(db, i.queue_id)).sort(), ['B1', 'U'])
   for (const i of pB.items) db.reportPosted(i.queue_id)
 
   // 15:00 ngày 1: draft nhóm C -> C1 chờ duyệt.
@@ -99,15 +106,14 @@ async function main() {
   assert.deepEqual(pC.items, [])
   assert.deepEqual(statusOf(db, 'C1'), ['needs_review'])
 
-  // ---------- duyệt trễ: chờ ngày nhóm kế tiếp ----------
+  // ---------- duyệt trễ (gói Làm hộ): chờ ngày nhóm kế tiếp ----------
+  // Bài gói Làm hộ không bị bỏ lượt tự động (việc 3 chỉ bỏ lượt bài gói chủ tự duyệt).
   db.now = at(2, 11)
   db.approve(db.queue.find((q) => q.client_id === 'C1')!.id)
-  // U (chưa gán nhóm) được duyệt cùng lúc -> lên ở lượt post kế tiếp bất kể nhóm (như cũ).
-  db.approve(db.queue.find((q) => q.client_id === 'U')!.id)
 
   db.now = at(3, 9) // ngày nhóm A
   const p3 = await runPrepare(deps(db), input('post', { group: 'A' }))
-  assert.deepEqual(p3.items.map((i) => clientOf(db, i.queue_id)), ['U'], 'U chưa gán nhóm lên ngay; C1 duyệt trễ không lên vào ngày nhóm A')
+  assert.deepEqual(p3.items.map((i) => clientOf(db, i.queue_id)), [], 'C1 duyệt trễ không lên vào ngày nhóm A')
   for (const i of p3.items) db.reportPosted(i.queue_id)
   assert.deepEqual(statusOf(db, 'C1'), ['captioned'])
 

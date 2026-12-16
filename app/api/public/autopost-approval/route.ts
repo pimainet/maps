@@ -37,7 +37,7 @@ async function loadItem(token: unknown) {
   const { supabaseAdmin: admin } = await import('@/lib/supabase/admin')
   const { data: q, error } = await admin
     .from('autopost_queue')
-    .select('id, client_id, photo_id, caption, status, created_at')
+    .select('id, client_id, photo_id, caption, status, created_at, last_error')
     .eq('id', v.claims.queueId)
     .eq('client_id', v.claims.clientId)
     .maybeSingle()
@@ -66,7 +66,7 @@ async function view(admin: any, q: any, exp: number) {
     post: {
       id: q.id,
       caption: q.caption || '',
-      state: ownerPostState(q.status),
+      state: ownerPostState(q.status, q.last_error),
       photo_url: photoUrl,
       photo_description: photo?.ai_description || null,
       created_at: q.created_at,
@@ -112,7 +112,7 @@ export async function POST(req: Request) {
       }
     }
 
-    const decision = decideOwnerAction(q.status, action)
+    const decision = decideOwnerAction(q.status, action, q.last_error)
     if (decision === 'conflict') {
       return NextResponse.json(
         { error: 'Bài này đã được xử lý theo cách khác. Anh/chị không cần làm gì thêm.', ...(await view(admin, q, exp)) },
@@ -133,7 +133,7 @@ export async function POST(req: Request) {
         // Có người khác vừa xử lý: đọc lại và trả trạng thái hiện tại (idempotent nếu trùng hành động).
         const again = await loadItem(body.token)
         if ('error' in again) return again.error
-        const d2 = decideOwnerAction(again.q.status, action)
+        const d2 = decideOwnerAction(again.q.status, action, again.q.last_error)
         if (d2 !== 'noop') {
           return NextResponse.json({ error: 'Bài này đã được xử lý theo cách khác. Anh/chị không cần làm gì thêm.', ...(await view(again.admin, again.q, again.exp)) }, { status: 409 })
         }

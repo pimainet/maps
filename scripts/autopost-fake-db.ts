@@ -77,6 +77,56 @@ export class FakeDb {
       q.status = args.p_needs_review ? 'needs_review' : 'captioned'
       return { data: { ok: true, similarity: 0 }, error: null }
     }
+    if (fn === 'skip_unapproved_autopost') {
+      let n = 0
+      for (const q of this.queue) {
+        if (q.status === 'needs_review' && q.approver === 'owner' && q.slot_at && Date.parse(q.slot_at) <= this.now) {
+          q.status = 'cancelled'
+          q.last_error = 'skipped_unapproved'
+          q.skipped_at = new Date(this.now).toISOString()
+          const p = this.photos.find((x) => x.id === q.photo_id)
+          if (p && p.status === 'reserved') p.status = 'ready'
+          n++
+        }
+      }
+      return { data: n, error: null }
+    }
+    if (fn === 'autopost_approval_outbox') {
+      const rows = this.queue
+        .filter((q) => q.status === 'needs_review' && q.approver === 'owner' && q.slot_at && Date.parse(q.slot_at) > this.now)
+        .filter((q) =>
+          args.p_kind === 'send'
+            ? !q.approval_link_sent_at
+            : !!q.approval_link_sent_at && !q.approval_reminded_at && Date.parse(q.approval_link_sent_at) <= this.now - args.p_remind_after_minutes * 60_000,
+        )
+        .slice(0, args.p_limit)
+        .map((q) => ({ queue_id: q.id, client_id: q.client_id, workspace_id: q.workspace_id, client_name: this.clients.find((c) => c.id === q.client_id)?.name, slot_at: q.slot_at, approval_link_sent_at: q.approval_link_sent_at ?? null, created_at: q.created_at }))
+      return { data: rows, error: null }
+    }
+    if (fn === 'autopost_mark_approval_message') {
+      const q = this.queue.find((x) => x.id === args.p_queue_id)
+      if (!q) return { data: { ok: false, reason: 'not_found' }, error: null }
+      const t = new Date(this.now).toISOString()
+      if (args.p_kind === 'send_failed') {
+        if (q.approval_reminded_at) return { data: { ok: false, reason: 'already_reminded' }, error: null }
+        q.approval_link_sent_at = null
+        return { data: { ok: true }, error: null }
+      }
+      if (args.p_kind === 'remind_failed') {
+        q.approval_reminded_at = null
+        return { data: { ok: true }, error: null }
+      }
+      if (q.status !== 'needs_review' || q.approver !== 'owner' || !q.slot_at || Date.parse(q.slot_at) <= this.now) return { data: { ok: false, reason: 'not_pending' }, error: null }
+      if (args.p_kind === 'sent') {
+        if (q.approval_link_sent_at) return { data: { ok: false, reason: 'already' }, error: null }
+        q.approval_link_sent_at = t
+        return { data: { ok: true }, error: null }
+      }
+      if (!q.approval_link_sent_at) return { data: { ok: false, reason: 'not_sent' }, error: null }
+      if (q.approval_reminded_at) return { data: { ok: false, reason: 'already' }, error: null }
+      q.approval_reminded_at = t
+      return { data: { ok: true }, error: null }
+    }
     throw new Error('rpc lạ ' + fn)
   }
   /** approve_autopost / agency_approve_autopost: needs_review -> captioned, locked_at = lúc duyệt. */
@@ -138,5 +188,6 @@ export function deps(db: FakeDb): PrepareDeps {
     admin: { rpc: async (fn: string, args: any) => db.rpc(fn, args), from: (t: string) => db.from(t), storage: db.storage },
     generateCaption: async (c) => ({ text: 'Bài mới của ' + c.name + ' — chăm sóc da nhẹ nhàng, không gian yên tĩnh, đặt lịch trước để được phục vụ chu đáo.', ok: true, issues: [] }),
     isStaffReviewWorkspace: async (ws) => ws.endsWith('-dfy'),
+    now: () => new Date(db.now),
   }
 }

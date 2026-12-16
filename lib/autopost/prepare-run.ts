@@ -3,6 +3,7 @@
  * Xem prepare-mode.ts cho ý nghĩa ba chế độ legacy / draft / post.
  */
 import { claimForPosting } from './queue'
+import { nextSlotAt } from './approval-schedule'
 import { clampDueAheadHours, inGroupRun, modePlan, needsHumanReview, type AutopostGroup, type PrepareMode } from './prepare-mode'
 
 const BUCKET = 'client-photos'
@@ -26,6 +27,8 @@ export type PrepareDeps = {
   generateCaption: (input: CaptionInput) => Promise<CaptionDraft>
   /** true nếu workspace thuộc gói Làm hộ (nhân viên duyệt trên /agency). */
   isStaffReviewWorkspace: (workspaceId: string) => Promise<boolean>
+  /** Đồng hồ (test truyền giờ giả). */
+  now?: () => Date
 }
 
 export type PrepareInput = {
@@ -55,7 +58,7 @@ export type MakeItem = {
 
 export type DraftResult = { queue_id: string; client_id: string; status: 'needs_review' | 'captioned' | 'not_saved' }
 
-export type PrepareOutput = { items: MakeItem[]; drafted: DraftResult[] }
+export type PrepareOutput = { items: MakeItem[]; drafted: DraftResult[]; skipped: number }
 
 export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promise<PrepareOutput> {
   const { admin } = deps
@@ -67,6 +70,16 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
   const drafted: DraftResult[] = []
 
   await admin.rpc('release_stale_autopost', { p_minutes: 120 })
+
+  // Việc 3 (migration 044): chỉ ở chế độ mới (draft / post). Bài chủ cơ sở chưa duyệt khi đã qua lượt đăng của nó
+  // thì bỏ lượt, trả ảnh về kho để cơ sở không bị chặn. Chế độ legacy không gọi, giữ nguyên hành vi cũ.
+  let skipped = 0
+  if (mode !== 'legacy') {
+    const { data: n, error: skipErr } = await admin.rpc('skip_unapproved_autopost', {})
+    if (skipErr) throw skipErr
+    skipped = Number(n) || 0
+  }
+  const now = deps.now ? deps.now() : new Date()
 
   if (plan.createDrafts) {
     const pickArgs: Record<string, unknown> = {
@@ -158,6 +171,14 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
           .eq('id', row.queue_id)
       }
       const needsReview = needsHumanReview({ reviewMode: client?.autopost_review_mode, staffReview, voiceOk })
+      if (mode === 'draft') {
+        // Ghi lượt đăng mà bài được soạn cho, và ai duyệt: dùng để gửi / nhắc link và bỏ lượt khi quá giờ (044).
+        const { error: slotErr } = await admin
+          .from('autopost_queue')
+          .update({ slot_at: nextSlotAt(now, group).toISOString(), approver: needsReview ? (staffReview ? 'staff' : 'owner') : null })
+          .eq('id', row.queue_id)
+        if (slotErr) throw slotErr
+      }
       drafted.push({ queue_id: row.queue_id, client_id: row.client_id, status: needsReview ? 'needs_review' : 'captioned' })
 
       // Bài chờ duyệt tay không vào lượt đăng này. Chế độ draft không bao giờ giao bài cho Make:
@@ -188,7 +209,7 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
     }
   }
 
-  if (!plan.handToMake) return { items: [], drafted }
+  if (!plan.handToMake) return { items: [], drafted, skipped }
 
   // Các bài đã duyệt (captioned) đang chờ đăng — không tạo mới.
   let waitingQuery = admin
@@ -244,5 +265,5 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
     })
   }
 
-  return { items, drafted }
+  return { items, drafted, skipped }
 }

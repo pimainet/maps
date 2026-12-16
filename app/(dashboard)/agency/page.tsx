@@ -174,6 +174,8 @@ function QueueTab() {
         {!data.flags.autopost && <div className="alert alert-warn" style={{ marginTop: 10 }}>Tính năng tự đăng bài đang tắt trong bản triển khai này nên mục bài viết bị ẩn.</div>}
         {!data.flags.reviews && <div className="alert alert-warn" style={{ marginTop: 10 }}>Hộp thư review đang tắt nên mục review bị ẩn.</div>}
       </Card>
+      {data.flags.autopost && data.next_run && <NextRunCard data={data} onDone={load} />}
+      {data.flags.autopost && <OwnerApprovalsCard />}
       {data.workspaces.length === 0 && <Card><div className="empty-note">Chưa có khách nào ở gói Làm hộ. Khi có yêu cầu tư vấn, vào tab “Yêu cầu tư vấn” → tạo đơn.</div></Card>}
       {data.workspaces.map((w: any) => (
         <Card key={w.workspace_id}>
@@ -183,6 +185,75 @@ function QueueTab() {
         </Card>
       ))}
     </>
+  )
+}
+
+// ── Lượt đăng sáng mai (gói Làm hộ) ────────────────────────────────────────
+const vnTime = (s: string | null | undefined) =>
+  s ? new Date(s).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—'
+
+function NextRunCard({ data, onDone }: { data: any; onDone: () => void }) {
+  const nr = data.next_run
+  const byId = new Map<string, { p: any; client: string }>()
+  for (const w of data.workspaces) for (const c of w.clients) for (const p of c.posts.pending) byId.set(p.queue_id, { p, client: c.name })
+  const items = (nr.pending_ids as string[]).map((id) => byId.get(id)).filter(Boolean) as { p: any; client: string }[]
+  return (
+    <Card>
+      <div className="section-head">
+        <div>
+          <h2>Bài đăng sáng mai · nhóm {nr.group}<InfoTip>Các bài được soạn cho lượt {vnTime(nr.slot_at)}. Duyệt trong buổi tối là bài lên đúng giờ. Bài chưa duyệt sẽ không đăng và vẫn nằm chờ ở đây.</InfoTip></h2>
+          <p>Lượt {vnTime(nr.slot_at)} · {items.length} bài chờ duyệt · {nr.approved} bài đã duyệt</p>
+        </div>
+      </div>
+      {items.length === 0 && <div className="empty-note">Không còn bài nào chờ duyệt cho lượt sáng mai.</div>}
+      {items.map(({ p, client }) => (
+        <div key={p.queue_id}>
+          <strong>{client}</strong>
+          <PostItem p={p} onDone={onDone} />
+        </div>
+      ))}
+    </Card>
+  )
+}
+
+// ── Gói chủ tự duyệt: link duyệt, nhắc, bỏ lượt ─────────────────────────────
+const LINK_STATE: Record<string, string> = { not_sent: 'Chưa gửi link', sent: 'Đã gửi link', reminded: 'Đã nhắc 1 lần' }
+
+function OwnerApprovalsCard() {
+  const [d, setD] = useState<any>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    call('/api/admin/agency/autopost-approvals').then(setD).catch((e: any) => setError(e.message))
+  }, [])
+  if (error) return <Card><div className="alert alert-error">{error}</div></Card>
+  if (!d || d.available === false) return null
+  return (
+    <Card>
+      <div className="section-head">
+        <div>
+          <h2>Chủ cơ sở duyệt bài<InfoTip>Bài gói chủ tự duyệt. Link duyệt sẵn sàng từ chiều hôm trước, nhắc lại một lần. Quá giờ đăng mà chủ cơ sở chưa duyệt thì bài được bỏ lượt, ảnh trở lại kho và lượt sau soạn bài mới.</InfoTip></h2>
+          <p>{d.pending.length} bài đang chờ chủ cơ sở · {d.skipped.length} bài bỏ lượt trong 7 ngày</p>
+        </div>
+      </div>
+      {d.pending.map((r: any) => (
+        <div key={r.queue_id} className="client-row">
+          <div className="row-main">
+            <strong>{r.client_name || 'Cơ sở'}</strong>
+            <span>Lượt {vnTime(r.slot_at)}{r.next_run ? ' (sáng mai)' : ''} · {LINK_STATE[r.link] || r.link}</span>
+          </div>
+        </div>
+      ))}
+      {d.skipped.length > 0 && <h3 style={{ marginTop: 12 }}>Bỏ lượt vì chưa duyệt</h3>}
+      {d.skipped.map((r: any) => (
+        <div key={r.queue_id} className="client-row">
+          <div className="row-main">
+            <strong>{r.client_name || 'Cơ sở'}</strong>
+            <span>Lượt {vnTime(r.slot_at)} · {LINK_STATE[r.link] || r.link}</span>
+          </div>
+        </div>
+      ))}
+      {d.pending.length === 0 && d.skipped.length === 0 && <div className="empty-note">Không có bài nào đang chờ chủ cơ sở.</div>}
+    </Card>
   )
 }
 
