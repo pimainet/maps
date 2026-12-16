@@ -10,6 +10,8 @@ export type OwnerResults =
 export type OwnerApproval =
   | { kind: 'post'; id: string; title: string; preview: string; createdAt: string }
   | { kind: 'photos'; batchId: string; count: number; thumbs: string[]; proposedAt: string | null }
+  /** Bài tự đăng (autopost_queue) đang chờ chủ cơ sở duyệt; approvalPath là link /p/<token> không cần đăng nhập. */
+  | { kind: 'autopost'; id: string; caption: string; photoUrl: string | null; approvalPath: string | null; createdAt: string }
 
 export type TimelineItem = {
   id: string

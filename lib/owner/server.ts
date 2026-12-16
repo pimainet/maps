@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getPlanState } from '@/lib/billing/server'
 import { MONTHLY_PRICE_VND, PLAN_LABEL } from '@/lib/billing/plans'
 import { stripPhoneNumbers } from '@/lib/content-phone'
-import { PHOTO_GALLERY_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED } from '@/lib/features'
+import { AUTO_POST_ENABLED, PHOTO_GALLERY_ENABLED, RANK_GRID_ENABLED, REVIEW_INBOX_ENABLED } from '@/lib/features'
 import { findGoogleConnection, itemsForBatch, openBatchForClient, photosByIds, signedPhotoUrl } from '@/lib/photos/service'
 import {
   WORK_WINDOW_DAYS,
@@ -18,6 +18,7 @@ import {
 import { fetchOwnerPerformance, periodLabels } from './performance'
 import { roiDefaultsFor } from './price-list'
 import { pickPriorityTask } from './assistant'
+import { approvalPath, createApprovalToken } from '@/lib/autopost/approval-token'
 import type { OwnerApproval, OwnerResults, OwnerStanding, OwnerViewData, TimelineItem } from './types'
 
 type Admin = SupabaseClient
@@ -255,6 +256,35 @@ export async function loadOwnerView(admin: Admin, client: any, workspaceId: stri
     preview: excerpt(p.final_content || p.ai_content, 320),
     createdAt: p.created_at,
   }))
+  if (AUTO_POST_ENABLED) {
+    const pendingAuto = await rows(
+      admin
+        .from('autopost_queue')
+        .select('id, caption, photo_id, created_at')
+        .eq('client_id', clientId)
+        .eq('workspace_id', workspaceId)
+        .eq('status', 'needs_review')
+        .order('created_at', { ascending: true })
+        .limit(5),
+    ).catch(() => [] as any[])
+    for (const q of pendingAuto) {
+      let photoUrl: string | null = null
+      if (q.photo_id) {
+        const p = (await photosByIds(admin, [q.photo_id]).catch(() => new Map())).get(q.photo_id)
+        photoUrl = p ? await signedPhotoUrl(admin, p, 3600).catch(() => null) : null
+      }
+      const token = createApprovalToken(q.id, clientId)
+      approvals.push({
+        kind: 'autopost',
+        id: q.id,
+        caption: q.caption || '',
+        photoUrl,
+        approvalPath: token ? approvalPath(token) : null,
+        createdAt: q.created_at,
+      })
+    }
+  }
+
   if (PHOTO_GALLERY_ENABLED) {
     const batch = await openBatchForClient(admin, clientId).catch(() => null)
     if (batch && batch.workspace_id === workspaceId) {

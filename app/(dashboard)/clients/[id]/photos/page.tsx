@@ -7,7 +7,7 @@ import { EmptyState, InfoTip, SectionTitle } from '@/components/ui/info-tip'
 import { Copy, ImagePlus, Link2, RefreshCw } from 'lucide-react'
 import { Card } from '@/components/dashboard/shared'
 import { useToast } from '@/components/dashboard/toast-context'
-import { PHOTO_GALLERY_ENABLED, photosLibraryOn } from '@/lib/features'
+import { AUTO_POST_ENABLED, PHOTO_GALLERY_ENABLED, photosLibraryOn } from '@/lib/features'
 import { PhotoGalleryPanel } from '@/components/dashboard/photo-gallery-panel'
 import { GBP_CATEGORY_LABEL, GBP_MEDIA_CATEGORIES, type GbpMediaCategory } from '@/lib/photos/categories'
 
@@ -48,6 +48,7 @@ export default function ClientPhotosPage() {
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState('')
+  const [approvalLinks, setApprovalLinks] = useState<Array<{ queue_id: string; caption: string | null; url: string | null; zalo_message: string | null }>>([])
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/photos?client_id=${clientId}`)
@@ -163,6 +164,24 @@ export default function ClientPhotosPage() {
     if (ok) showToast(`Đã nhận ${ok} ảnh` + (fail ? `, ${fail} ảnh lỗi` : ''))
   }
 
+  useEffect(() => {
+    if (!AUTO_POST_ENABLED) return
+    fetch(`/api/autopost/approval-link?client_id=${clientId}`)
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((d) => setApprovalLinks(Array.isArray(d.items) ? d.items : []))
+      .catch(() => setApprovalLinks([]))
+  }, [clientId])
+
+  const copyApproval = async (text: string | null) => {
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      showToast('Đã sao chép tin nhắn duyệt bài')
+    } catch {
+      showToast('Không sao chép được, anh/chị chọn và sao chép thủ công giúp nhé')
+    }
+  }
+
   const readyCount = useMemo(() => photos.filter((p) => p.status === 'ready').length, [photos])
 
   if (!photosLibraryOn()) {
@@ -245,6 +264,27 @@ export default function ClientPhotosPage() {
           </div>
         </div>
       </Card>
+
+      {AUTO_POST_ENABLED && approvalLinks.length > 0 && (
+        <Card>
+          <SectionTitle
+            as="h3"
+            title="Bài đăng chờ chủ cơ sở duyệt"
+            info="Sao chép tin nhắn kèm link duyệt rồi gửi qua Zalo cho chủ cơ sở. Mở link không cần đăng nhập, link dùng được trong 7 ngày."
+          />
+          {approvalLinks.map((a) => (
+            <div key={a.queue_id} style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+              <p className="empty-note" style={{ margin: 0 }}>{(a.caption || '').slice(0, 180)}{(a.caption || '').length > 180 ? '…' : ''}</p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <input readOnly value={a.url || ''} aria-label="Link duyệt bài" style={{ flex: 1, minWidth: 200 }} />
+                <button type="button" className="secondary-button" onClick={() => copyApproval(a.zalo_message)} disabled={!a.zalo_message}>
+                  <Copy size={16} /> Sao chép tin nhắn Zalo
+                </button>
+              </div>
+            </div>
+          ))}
+        </Card>
+      )}
 
       <Card>
         <SectionTitle title="Ảnh đã gửi" />

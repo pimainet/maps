@@ -198,7 +198,32 @@ function ApprovalCard({ a, onApprove, demo, clientId, onDone }: { a: OwnerApprov
   }
   return (
     <article className={`owner-approval ${done ? 'done' : ''}`}>
-      {a.kind === 'photos' ? (
+      {a.kind === 'autopost' ? (
+        <>
+          <div className="owner-approval-head">
+            <span className="owner-chip gold"><FileText size={14} /> Bài đăng</span>
+            <span className="owner-muted">soạn {dateFmt(a.createdAt)}</span>
+          </div>
+          {a.photoUrl && (
+            <div className="owner-thumbs">
+              <img src={a.photoUrl} alt="Ảnh của bài đăng" loading="lazy" />
+            </div>
+          )}
+          <p className={`owner-approval-copy quote ${open ? 'open' : ''}`}>{a.caption}</p>
+          {a.caption.length > 160 && (
+            <button className="owner-link" onClick={() => setOpen((v) => !v)}>{open ? 'Thu gọn' : 'Đọc hết bài'}</button>
+          )}
+          <div className="owner-approval-actions">
+            {a.approvalPath && !demo ? (
+              <a className="primary-button" href={a.approvalPath}>
+                <Check size={17} /> Xem và duyệt bài
+              </a>
+            ) : (
+              <span className="owner-muted">Đây là bản minh hoạ.</span>
+            )}
+          </div>
+        </>
+      ) : a.kind === 'photos' ? (
         <>
           <div className="owner-approval-head">
             <span className="owner-chip violet"><Camera size={14} /> {a.count} ảnh mới</span>
@@ -225,7 +250,7 @@ function ApprovalCard({ a, onApprove, demo, clientId, onDone }: { a: OwnerApprov
           )}
         </>
       )}
-      <div className="owner-approval-actions">
+      {a.kind !== 'autopost' && <div className="owner-approval-actions">
         {done ? (
           <span className="owner-done"><Check size={16} /> {a.kind === 'photos' ? 'Đã duyệt — ảnh đang được đưa lên Google' : 'Đã duyệt — chúng tôi sẽ đăng đúng lịch'}</span>
         ) : (
@@ -234,8 +259,8 @@ function ApprovalCard({ a, onApprove, demo, clientId, onDone }: { a: OwnerApprov
           </button>
         )}
         {!done && !demo && <a className="owner-link" href={a.kind === 'photos' ? `/clients/${clientId}/photos` : `/contents/${a.id}`}>Xem / sửa trước</a>}
-      </div>
-      {note && <p className="owner-note">{note}</p>}
+      </div>}
+      {a.kind !== 'autopost' && note && <p className="owner-note">{note}</p>}
     </article>
   )
 }
@@ -491,11 +516,16 @@ function AssistantCard({ data, doneKeys }: { data: OwnerViewData; doneKeys: Read
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
     }
+    const onlyAuto =
+      plan.target !== 'reviews' && live.approvals.length === 1 && live.approvals[0].kind === 'autopost' && live.approvals[0].approvalPath
+        ? live.approvals[0].approvalPath
+        : null
+    const approvalsCta = onlyAuto ? { label: 'Duyệt ngay', href: onlyAuto } : { label: 'Duyệt ngay', onClick: toApprovals }
     return (
       <OwlAssistant
         mood="attention"
         greeting={greeting}
-        cta={plan.target === 'reviews' ? { label: 'Duyệt ngay', href: `/clients/${id}/reviews` } : { label: 'Duyệt ngay', onClick: toApprovals }}
+        cta={plan.target === 'reviews' ? { label: 'Duyệt ngay', href: `/clients/${id}/reviews` } : approvalsCta}
         note="Chỉ mất 15 giây"
       >
         {body}

@@ -44,7 +44,7 @@ export function pickPriorityTask(rows: TaskRow[]): { id: string; title: string }
 
 export function decideAssistant(data: OwnerViewData, opts: { reviewsEnabled: boolean }): AssistantPlan {
   const reviews = opts.reviewsEnabled ? Math.max(0, data.assistant?.reviewsToApprove ?? 0) : 0
-  const posts = data.approvals.filter((a) => a.kind === 'post').length
+  const posts = data.approvals.filter((a) => a.kind === 'post' || a.kind === 'autopost').length
   const photos = data.approvals.reduce((n, a) => (a.kind === 'photos' ? n + a.count : n), 0)
 
   if (reviews + posts + photos > 0) {

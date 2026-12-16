@@ -39,6 +39,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/api/notifications/unsubscribe') ||
     pathname.startsWith('/u/') ||
     pathname.startsWith('/g/') ||
+    // Link duyệt bài tự đăng cho chủ cơ sở (token tự ký, có hạn).
+    pathname.startsWith('/p/') ||
     pathname.startsWith('/owner-preview') ||
     pathname.startsWith('/report-preview') ||
     // Link báo cáo tháng chia sẻ qua Zalo (token ngẫu nhiên, có hạn, chỉ đọc).
