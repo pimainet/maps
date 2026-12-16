@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { publicError } from '@/lib/api-error'
 import { autoPostFeatureOn, authorizedAutopost, isUuid } from '@/lib/autopost/secret'
 import { generateCaptionDraft } from '@/lib/autopost/write-caption'
@@ -6,6 +6,7 @@ import { parsePrepareMode, resolveGroup } from '@/lib/autopost/prepare-mode'
 import { runPrepare } from '@/lib/autopost/prepare-run'
 import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
 import { isDoneForYouWorkspace } from '@/lib/agency/server'
+import { sendOpsAlert } from '@/lib/ops-alert'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -58,6 +59,9 @@ export async function POST(req: Request) {
     if (mode === 'legacy') return NextResponse.json({ items: out.items })
     return NextResponse.json({ mode, group, items: out.items, drafted: out.drafted })
   } catch (error: any) {
+    // Cảnh báo chạy SAU khi đã trả lời Make, không đổi phản hồi. Mặc định chỉ ghi log.
+    const detail = String(error?.message || error).slice(0, 300)
+    after(() => sendOpsAlert({ subject: 'Tự đăng bài: lượt chuẩn bị bài bị lỗi', lines: [detail] }).then(() => undefined))
     return NextResponse.json({ error: publicError(error) }, { status: 500 })
   }
 }

@@ -14,6 +14,9 @@ import { notifyAdmins } from '@/lib/billing/reconcile'
 import { vnDayOfMonth } from '@/lib/agency/report'
 import { agencyDigestHasWork, buildAgencyDigestEmail } from '@/lib/agency/emails'
 import { loadQueue, runMonthlyReportCron } from '@/lib/agency/server'
+import { AUTO_POST_ENABLED } from '@/lib/features'
+import { autopostAlertMessage, evaluateAutopostHealth, loadAutopostHealth } from '@/lib/autopost/health'
+import { sendOpsAlert } from '@/lib/ops-alert'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -34,6 +37,19 @@ export async function GET(req: Request) {
   const out: Record<string, unknown> = {}
   const now = new Date()
   const deadline = Date.now() + 100_000
+
+  // 0) Sức khoẻ tự đăng bài (chạy ~9:30 giờ VN, sau lượt Make 9:00). Chỉ đọc; có vấn đề thì gọi móc cảnh báo
+  //    (mặc định chỉ ghi log, gửi email/webhook khi đã bật bằng biến môi trường). Lỗi ở bước này không làm hỏng cron.
+  if (AUTO_POST_ENABLED) {
+    try {
+      const report = evaluateAutopostHealth(await loadAutopostHealth(supabaseAdmin, now), now)
+      out.autopost_health = { ok: report.ok, issues: report.issues.map((i) => ({ level: i.level, code: i.code, client_id: i.client_id ?? null })) }
+      if (!report.ok) (out.autopost_health as any).alert = await sendOpsAlert(autopostAlertMessage(report), { admin: supabaseAdmin })
+    } catch (e: any) {
+      console.error('autopost health check failed:', e?.message || e)
+      out.autopost_health = { error: 'Không kiểm tra được tình trạng tự đăng.' }
+    }
+  }
 
   try {
     // 1) Báo cáo giá trị tháng vừa qua (SML-23): mọi gói trả phí. Làm Hộ / Toàn Diện = bản nháp cho nhân viên; Tự Động = tự gửi.
