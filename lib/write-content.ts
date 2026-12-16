@@ -16,6 +16,7 @@ import { titlesSimilar } from '@/lib/client-memory'
 import { pickUnwrittenContentTasks } from '@/lib/content-selection'
 import { WRITER_COMPACT_PROMPT, REFINE_LIGHT_PROMPT, CRITIC_COMPACT_PROMPT, DESCRIPTION_WRITER_PROMPT } from '@/lib/prompts'
 import { stripPhoneNumbers } from '@/lib/content-phone'
+import { polishCaption } from '@/lib/autopost/brand-voice'
 import { checkAiRateLimit, recordAiUsage } from '@/lib/rate-limit'
 
 type ClientInfo = {
@@ -147,9 +148,9 @@ async function runAiPipeline(
 
   return {
     serp_analysis: '',
-    ai_content: stripPhoneNumbers(ai_content),
+    ai_content: polishCaption(stripPhoneNumbers(ai_content)),
     critic_feedback,
-    final_content: stripPhoneNumbers(final_content),
+    final_content: polishCaption(stripPhoneNumbers(final_content)),
   }
 }
 
@@ -194,9 +195,9 @@ async function runDescriptionPipeline(
 
   return {
     serp_analysis: '',
-    ai_content: stripPhoneNumbers(final_content),
+    ai_content: polishCaption(stripPhoneNumbers(final_content)),
     critic_feedback,
-    final_content: stripPhoneNumbers(final_content),
+    final_content: polishCaption(stripPhoneNumbers(final_content)),
   }
 }
 

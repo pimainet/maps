@@ -1,3 +1,4 @@
+import { BRAND_VOICE_RULES } from '@/lib/autopost/brand-voice'
 // lib/prompts.ts
 
 export const PLAN_30_DAYS_PROMPT = `
@@ -148,7 +149,7 @@ Thông tin được phép dùng:
 {{serp_analysis}}
 
 Yêu cầu bắt buộc:
-- Viết 1 bài đăng Google Business Profile hoàn chỉnh (150–280 từ).
+- Viết 1 bài đăng Google Business Profile hoàn chỉnh (80–160 từ).
 - Phải thể hiện được ít nhất 1 điểm khác biệt từ phần phân tích.
 - Có yếu tố địa phương tự nhiên.
 - Có CTA rõ ràng.
@@ -163,6 +164,9 @@ CẤM TUYỆT ĐỐI:
 - Nếu không có địa chỉ cụ thể, chỉ dùng khu vực chung.
 
 Chỉ trả về nội dung bài viết.
+
+
+${BRAND_VOICE_RULES}
 `
 
 export const CRITIC_PROMPT = `
@@ -220,9 +224,12 @@ CẤM TUYỆT ĐỐI:
 - Nếu thiếu địa chỉ chi tiết: chỉ giữ mức khu vực.
 
 Yêu cầu:
-- Độ dài 150–280 từ
+- Độ dài 80–160 từ
 - Có yếu tố địa phương và CTA rõ
 - Chỉ trả về bản viết lại hoàn chỉnh, không giải thích.
+
+
+${BRAND_VOICE_RULES}
 `
 
 /** Pipeline ngắn (Tuần 3): 1 prompt viết đủ SERP-lite + bài; 1 prompt chỉnh nhẹ. */
@@ -243,7 +250,7 @@ Thông tin:
 Trước khi viết, tự suy nghĩ ngắn (KHÔNG in ra phần suy nghĩ): cách đối thủ thường viết về chủ đề này, 1 góc khác biệt, 1 yếu tố địa phương cụ thể (tên đường/phường nếu có trong ghi chú, mùa vụ, thói quen khách hàng khu vực, hoặc đặc thù ngành tại {{area}}).
 
 Yêu cầu bài viết:
-- 1 bài GBP hoàn chỉnh, 150–280 từ.
+- 1 bài GBP hoàn chỉnh, 80–160 từ.
 - Có yếu tố địa phương tự nhiên và cụ thể (không chỉ nhắc tên khu vực một lần). Nếu dữ liệu đầu vào có tên đường, phường, quận, sự kiện, hoặc mùa vụ thì phải dùng; nếu không có thì viết khái quát theo khu vực, không bịa.
 - Có CTA rõ ràng.
 - Chọn góc viết theo mục tiêu và cấp độ trong phần Mục tiêu; chuyên sâu hơn bằng câu hỏi, quy trình, tiêu chí lựa chọn hoặc tình huống thực tế phù hợp ngành — không chỉ đổi từ khóa của bài cũ.
@@ -257,6 +264,9 @@ CẤM:
 - Không có địa chỉ chi tiết → chỉ dùng khu vực chung.
 
 Chỉ trả về nội dung bài viết, không tiêu đề phụ, không giải thích.
+
+
+${BRAND_VOICE_RULES}
 `
 
 /** Critic rút gọn cho pipeline Tuần 3: chỉ CHẤM ĐIỂM + cảnh báo bịa
@@ -337,8 +347,11 @@ Thông tin được phép dùng:
 - Ghi chú: {{extra_info}}
 
 Nhiệm vụ:
-- Giữ ý chính; làm mượt câu; CTA rõ; độ dài 150–280 từ.
+- Giữ ý chính; làm mượt câu; CTA rõ; độ dài 80–160 từ.
 - CẤM ghi số điện thoại, hotline, số Zalo, 1800/1900 vào bài — kể cả số thật của doanh nghiệp. CTA chỉ được là "Nhắn tin qua Google" hoặc "Liên hệ trên Google Maps".
 - Xóa mọi số điện thoại nếu bản nháp còn sót, và mọi chi tiết có vẻ bịa (địa chỉ/ưu đãi/số liệu không có trong thông tin được phép).
 - Chỉ trả về bài hoàn chỉnh, không giải thích.
+
+
+${BRAND_VOICE_RULES}
 `

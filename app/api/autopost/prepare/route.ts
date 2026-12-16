@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { publicError } from '@/lib/api-error'
 import { autoPostFeatureOn, authorizedAutopost, isUuid } from '@/lib/autopost/secret'
-import { generateCaption } from '@/lib/autopost/write-caption'
+import { generateCaptionDraft } from '@/lib/autopost/write-caption'
 import { claimForPosting } from '@/lib/autopost/queue'
 import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
 import { isDoneForYouWorkspace } from '@/lib/agency/server'
@@ -68,7 +68,9 @@ export async function POST(req: Request) {
         .limit(5)
 
       const previousCaptions = (recent || []).map((r: any) => r.caption).filter(Boolean)
-      const caption = await generateCaption({
+      let voiceOk = true
+      let retryIssues: string[] = []
+      const draft = await generateCaptionDraft({
         name: client?.name || row.client_name || 'Doanh nghiệp',
         industry: client?.industry,
         area: client?.area,
@@ -79,18 +81,20 @@ export async function POST(req: Request) {
         previousCaptions,
       })
 
+      const caption = draft.text
+      voiceOk = draft.ok
       const { data: setRes, error: setErr } = await supabaseAdmin.rpc('set_post_caption', {
         p_queue_id: row.queue_id,
         p_caption: caption,
         p_max_similarity: 0.55,
-        p_needs_review: needsReview,
+        p_needs_review: needsReview || !draft.ok,
       })
       if (setErr) throw setErr
 
       let finalCaption = caption
       let captionResult = setRes
       if (setRes && setRes.ok === false && setRes.reason === 'too_similar') {
-        const retry = await generateCaption({
+        const retryDraft = await generateCaptionDraft({
           name: client?.name || row.client_name || 'Doanh nghiệp',
           industry: client?.industry,
           area: client?.area,
@@ -102,20 +106,30 @@ export async function POST(req: Request) {
         })
         const { data: setRes2, error: setErr2 } = await supabaseAdmin.rpc('set_post_caption', {
           p_queue_id: row.queue_id,
-          p_caption: retry,
+          p_caption: retryDraft.text,
           p_max_similarity: 0.55,
-          p_needs_review: needsReview,
+          p_needs_review: needsReview || !retryDraft.ok,
         })
         if (setErr2) throw setErr2
         captionResult = setRes2
-        finalCaption = retry
+        finalCaption = retryDraft.text
+        voiceOk = retryDraft.ok
+        retryIssues = retryDraft.issues
       }
 
       if (!captionResult || captionResult.ok === false) {
         // Để needs_review nếu không chèn được — không đẩy sang Make.
         continue
       }
-      if (needsReview) {
+      if (!voiceOk) {
+        const issues = captionResult === setRes ? draft.issues : retryIssues
+        await supabaseAdmin
+          .from('autopost_queue')
+          .update({ last_error: `Giọng thương hiệu cần xem lại: ${issues.join('; ')}`.slice(0, 500) })
+          .eq('id', row.queue_id)
+      }
+      if (needsReview || !voiceOk) {
+        // Giọng thương hiệu chưa đạt sau khi viết lại: giữ bài ở needs_review để người duyệt xem lại.
         // Bài chờ duyệt tay, không đưa vào lượt đăng lần này.
         continue
       }
