@@ -1,6 +1,8 @@
 // Link duyệt bài tự đăng cho chủ cơ sở (/p/<token>), không cần đăng nhập, không cần migration.
 // Token tự ký (HMAC-SHA256) gắn với đúng 1 bài trong autopost_queue và đúng 1 cơ sở, có hạn dùng.
-// Khoá ký lấy từ AUTOPOST_SECRET (đã có trên server). Đổi secret thì các link cũ hết hiệu lực.
+// Khoá ký: APPROVAL_LINK_SECRET nếu có, không thì AUTOPOST_SECRET (như trước). Đổi khoá đang dùng thì các link cũ hết hiệu lực.
+// Tách riêng để có thể đổi AUTOPOST_SECRET (khoá Make gọi API) mà không làm hỏng link duyệt đang gửi cho chủ cơ sở:
+// trước khi đổi, đặt APPROVAL_LINK_SECRET = giá trị AUTOPOST_SECRET cũ; sau khi không còn link cũ nào cần dùng thì đổi sang khoá mới.
 import crypto from 'node:crypto'
 
 export const APPROVAL_LINK_TTL_DAYS = 7
@@ -10,8 +12,13 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{40,400}\.[A-Za-z0-9_-]{43}$/
 
 export type ApprovalClaims = { queueId: string; clientId: string; exp: number }
 
+/** Khoá gốc để ký link duyệt. Export để test. */
+export function approvalLinkSecret(env: Record<string, string | undefined> = process.env): string | null {
+  return env.APPROVAL_LINK_SECRET || env.AUTOPOST_SECRET || null
+}
+
 function signingKey(): Buffer | null {
-  const secret = process.env.AUTOPOST_SECRET
+  const secret = approvalLinkSecret()
   if (!secret) return null
   return crypto.createHmac('sha256', secret).update('autopost-owner-approval-link-v1').digest()
 }

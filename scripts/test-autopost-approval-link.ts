@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   APPROVAL_LINK_TTL_DAYS,
+  approvalLinkSecret,
   createApprovalToken,
   decideOwnerAction,
   ownerPostState,
@@ -66,5 +67,23 @@ assert.equal(decideOwnerAction('cancelled', 'approve'), 'conflict') // đã khô
 assert.equal(decideOwnerAction('captioned', 'reject'), 'conflict') // đã duyệt thì không huỷ qua link
 assert.equal(decideOwnerAction('posted', 'reject'), 'conflict')
 assert.equal(decideOwnerAction('failed', 'approve'), 'conflict')
+
+// Khoá link duyệt tách khỏi khoá Make: mặc định vẫn là AUTOPOST_SECRET (y như trước).
+assert.equal(approvalLinkSecret({ AUTOPOST_SECRET: 'a' }), 'a')
+assert.equal(approvalLinkSecret({ AUTOPOST_SECRET: 'a', APPROVAL_LINK_SECRET: 'b' }), 'b')
+assert.equal(approvalLinkSecret({ APPROVAL_LINK_SECRET: '' , AUTOPOST_SECRET: 'a' }), 'a')
+assert.equal(approvalLinkSecret({}), null)
+{
+  // Đổi AUTOPOST_SECRET nhưng giữ khoá cũ ở APPROVAL_LINK_SECRET: link đã gửi vẫn dùng được.
+  process.env.AUTOPOST_SECRET = 'old-weak'
+  delete process.env.APPROVAL_LINK_SECRET
+  const tk = createApprovalToken(Q, C, now)!
+  process.env.AUTOPOST_SECRET = 'new-strong-secret'
+  assert.deepEqual(verifyApprovalToken(tk, now), { ok: false, reason: 'invalid' })
+  process.env.APPROVAL_LINK_SECRET = 'old-weak'
+  assert.ok(verifyApprovalToken(tk, now).ok)
+  delete process.env.APPROVAL_LINK_SECRET
+  delete process.env.AUTOPOST_SECRET
+}
 
 console.log('test-autopost-approval-link: OK')
