@@ -80,7 +80,6 @@ Nếu ảnh mờ, có chữ/số điện thoại dán lên, watermark, ảnh m�
       const message = await anthropic.messages.create({
         model: 'claude-sonnet-5-5',
         max_tokens: 600,
-        temperature: 0.2,
         messages: [
           {
             role: 'user',

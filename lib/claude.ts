@@ -30,7 +30,6 @@ function sleep(ms: number) {
 export async function askClaude(prompt: string, options?: AskClaudeOptions) {
   const anthropic = getClient()
   const max_tokens = options?.maxTokens ?? 2000
-  const temperature = options?.temperature ?? 0.7
 
   // Claude API thỉnh thoảng lỗi tạm thời (quá tải, timeout...) — không
   // phải lỗi do prompt/code. Không retry thì 1 lần lỗi vặt cũng làm
@@ -46,7 +45,7 @@ export async function askClaude(prompt: string, options?: AskClaudeOptions) {
       const message = await anthropic.messages.create({
         model: 'claude-sonnet-5-5',
         max_tokens,
-        temperature,
+        // claude-sonnet-5-5 không nhận tham số temperature (400), nên không gửi.
         messages: [{ role: 'user', content: prompt }],
       })
 
