@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { publicError } from '@/lib/api-error'
 import { autoPostFeatureOn, authorizedAutopost, isUuid } from '@/lib/autopost/secret'
 import { generateCaptionDraft } from '@/lib/autopost/write-caption'
-import { parsePrepareMode } from '@/lib/autopost/prepare-mode'
+import { parsePrepareMode, resolveGroup } from '@/lib/autopost/prepare-mode'
 import { runPrepare } from '@/lib/autopost/prepare-run'
 import { DONE_FOR_YOU_ENABLED } from '@/lib/features'
 import { isDoneForYouWorkspace } from '@/lib/agency/server'
@@ -16,6 +16,8 @@ export const maxDuration = 60
  * - {"limit":20} (không có mode): như cũ — tạo bài mới + giao bài đã duyệt.
  * - {"mode":"draft"}: chiều hôm trước — chỉ soạn bài cho cơ sở đến lượt trong 24 giờ tới, items luôn rỗng.
  * - {"mode":"post"}: 9:00 — chỉ giao bài đã duyệt, không tạo bài mới.
+ * - thêm "group": "A"|"B"|"C"|"auto" để chỉ phục vụ một nhóm lịch (auto: draft = nhóm ngày mai, post/legacy = nhóm hôm nay).
+ *   Cơ sở chưa gán nhóm vẫn được phục vụ như cũ, trừ khi gửi "include_ungrouped": false.
  */
 export async function POST(req: Request) {
   if (!autoPostFeatureOn()) {
@@ -33,6 +35,10 @@ export async function POST(req: Request) {
     const parsed = parsePrepareMode(body?.mode)
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
     const mode = parsed.mode
+    const parsedGroup = resolveGroup(body?.group, mode)
+    if (!parsedGroup.ok) return NextResponse.json({ error: parsedGroup.error }, { status: 400 })
+    const group = parsedGroup.group
+    const includeUngrouped = body?.include_ungrouped !== false
     const limit = Math.min(20, Math.max(1, Number(body?.limit) || 20))
     const onlyClient = isUuid(body?.client_id) ? body.client_id : null
     const topic = typeof body?.topic === 'string' ? body.topic : null
@@ -45,12 +51,12 @@ export async function POST(req: Request) {
         generateCaption: generateCaptionDraft,
         isStaffReviewWorkspace: async (ws) => DONE_FOR_YOU_ENABLED && (await isDoneForYouWorkspace(ws)),
       },
-      { mode, limit, clientId: onlyClient, topic, topicTags, dueAheadHours: body?.due_within_hours },
+      { mode, limit, clientId: onlyClient, topic, topicTags, dueAheadHours: body?.due_within_hours, group, includeUngrouped },
     )
 
     // legacy: giữ đúng dạng trả về cũ {items} cho kịch bản Make đang chạy.
     if (mode === 'legacy') return NextResponse.json({ items: out.items })
-    return NextResponse.json({ mode, items: out.items, drafted: out.drafted })
+    return NextResponse.json({ mode, group, items: out.items, drafted: out.drafted })
   } catch (error: any) {
     return NextResponse.json({ error: publicError(error) }, { status: 500 })
   }

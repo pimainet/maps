@@ -61,3 +61,48 @@ export function clampDueAheadHours(raw: unknown): number {
 export function needsHumanReview(input: { reviewMode: boolean | null | undefined; staffReview: boolean; voiceOk: boolean }): boolean {
   return input.reviewMode !== false || input.staffReview || !input.voiceOk
 }
+
+// ---------------------------------------------------------------------------------------------
+// Nhóm lịch cố định (việc 2): A, B, C xoay vòng mỗi ngày theo lịch Việt Nam (UTC+7).
+// Cơ sở có nhóm chỉ được soạn chiều hôm trước ngày của nhóm và chỉ được đăng lúc 9:00 đúng ngày của nhóm.
+// Cơ sở chưa gán nhóm (autopost_group = NULL) giữ cách cũ: đến hạn 3 ngày là soạn / đăng, ngày nào cũng được.
+// ---------------------------------------------------------------------------------------------
+
+export type AutopostGroup = 'A' | 'B' | 'C'
+export const AUTOPOST_GROUPS: readonly AutopostGroup[] = ['A', 'B', 'C']
+/** Ngày mốc: 16/12/2026 (giờ Việt Nam) là ngày của nhóm A; 17/12 nhóm B; 18/12 nhóm C; 19/12 lại nhóm A. */
+export const GROUP_ANCHOR_DATE_VN = '2026-12-16'
+const VN_OFFSET_MS = 7 * 3_600_000
+const DAY_MS = 86_400_000
+
+/** Nhóm của ngày (theo lịch Việt Nam) chứa thời điểm t. */
+export function groupForDate(t: Date): AutopostGroup {
+  const vnDay = Math.floor((t.getTime() + VN_OFFSET_MS) / DAY_MS)
+  const anchorDay = Math.floor(Date.parse(GROUP_ANCHOR_DATE_VN + 'T00:00:00Z') / DAY_MS)
+  const idx = (((vnDay - anchorDay) % 3) + 3) % 3
+  return AUTOPOST_GROUPS[idx]
+}
+
+export type ParsedGroup = { ok: true; group: AutopostGroup | null } | { ok: false; error: string }
+
+/**
+ * Đọc "group" trong body:
+ * - bỏ trống: không lọc nhóm (y hệt trước đây).
+ * - "A" | "B" | "C": chỉ nhóm đó (cộng cơ sở chưa gán nhóm, trừ khi include_ungrouped = false).
+ * - "auto": server tự tính — draft lấy nhóm của NGÀY MAI (soạn chiều hôm trước), post/legacy lấy nhóm của HÔM NAY.
+ */
+export function resolveGroup(raw: unknown, mode: PrepareMode, now: Date = new Date()): ParsedGroup {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, group: null }
+  if (typeof raw !== 'string') return { ok: false, error: 'group phải là "A", "B", "C", "auto" hoặc bỏ trống.' }
+  const v = raw.trim().toUpperCase()
+  if (v === 'AUTO') return { ok: true, group: groupForDate(mode === 'draft' ? new Date(now.getTime() + DAY_MS) : now) }
+  if (v === 'A' || v === 'B' || v === 'C') return { ok: true, group: v }
+  return { ok: false, error: 'group phải là "A", "B", "C", "auto" hoặc bỏ trống.' }
+}
+
+/** Cơ sở có thuộc lượt của nhóm này không. group = null: lượt không lọc nhóm, ai cũng thuộc. */
+export function inGroupRun(clientGroup: string | null | undefined, group: AutopostGroup | null, includeUngrouped: boolean): boolean {
+  if (group === null) return true
+  if (clientGroup === null || clientGroup === undefined || clientGroup === '') return includeUngrouped
+  return clientGroup === group
+}

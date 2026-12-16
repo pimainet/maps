@@ -3,7 +3,7 @@
  * Xem prepare-mode.ts cho ý nghĩa ba chế độ legacy / draft / post.
  */
 import { claimForPosting } from './queue'
-import { clampDueAheadHours, modePlan, needsHumanReview, type PrepareMode } from './prepare-mode'
+import { clampDueAheadHours, inGroupRun, modePlan, needsHumanReview, type AutopostGroup, type PrepareMode } from './prepare-mode'
 
 const BUCKET = 'client-photos'
 const SIGNED_TTL = 24 * 60 * 60
@@ -35,6 +35,10 @@ export type PrepareInput = {
   topic: string | null
   topicTags: string[]
   dueAheadHours?: unknown
+  /** Chỉ phục vụ một nhóm lịch (null = không lọc, y hệt trước đây). */
+  group?: AutopostGroup | null
+  /** Khi có group: có phục vụ thêm cơ sở chưa gán nhóm không (mặc định có, để cơ sở chưa gán nhóm vẫn chạy như cũ). */
+  includeUngrouped?: boolean
 }
 
 export type MakeItem = {
@@ -57,6 +61,8 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
   const { admin } = deps
   const { mode, limit, clientId: onlyClient, topic, topicTags } = input
   const plan = modePlan(mode)
+  const group = input.group ?? null
+  const includeUngrouped = input.includeUngrouped !== false
   const items: MakeItem[] = []
   const drafted: DraftResult[] = []
 
@@ -71,6 +77,11 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
     }
     // Chỉ chế độ draft mới gửi tham số mới (cần migration 042). legacy giữ đúng lời gọi cũ để chạy được cả khi chưa có 042.
     if (mode === 'draft') pickArgs.p_due_ahead_hours = clampDueAheadHours(input.dueAheadHours)
+    // Chỉ gửi tham số nhóm khi có nhóm (cần migration 043). Không có nhóm thì lời gọi giữ y như cũ.
+    if (group) {
+      pickArgs.p_group = group
+      pickArgs.p_include_ungrouped = includeUngrouped
+    }
 
     const { data: picked, error: pickErr } = await admin.rpc('pick_next_post', pickArgs)
     if (pickErr) throw pickErr
@@ -185,11 +196,21 @@ export async function runPrepare(deps: PrepareDeps, input: PrepareInput): Promis
     .select('id, client_id, photo_id, caption, topic, cta_type, cta_url, workspace_id')
     .eq('status', 'captioned')
     .order('created_at', { ascending: true })
-    .limit(limit)
+    // Có lọc nhóm thì lấy rộng hơn rồi lọc theo nhóm, để bài của nhóm khác không chiếm hết chỗ trong limit.
+    .limit(group ? 500 : limit)
   if (onlyClient) waitingQuery = waitingQuery.eq('client_id', onlyClient)
-  const { data: waiting } = await waitingQuery
+  const { data: waitingRaw } = await waitingQuery
+  let waiting: any[] = waitingRaw || []
+  if (group && waiting.length) {
+    // Bài đã duyệt của nhóm khác (ví dụ duyệt trễ, lỡ ngày nhóm) KHÔNG đăng hôm nay: chờ đúng ngày nhóm của nó.
+    const ids = [...new Set(waiting.map((q) => q.client_id))]
+    const { data: groupRows, error: groupErr } = await admin.from('clients').select('id, autopost_group').in('id', ids)
+    if (groupErr) throw groupErr
+    const groupOf = new Map<string, string | null>((groupRows || []).map((c: any) => [c.id, c.autopost_group ?? null]))
+    waiting = waiting.filter((q) => groupOf.has(q.client_id) && inGroupRun(groupOf.get(q.client_id), group, includeUngrouped))
+  }
 
-  for (const q of waiting || []) {
+  for (const q of waiting) {
     if (items.some((i) => i.queue_id === q.id)) continue
     if (items.length >= limit) break
     const { data: photo } = await admin
