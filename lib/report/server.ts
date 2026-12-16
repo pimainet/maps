@@ -7,6 +7,7 @@ import { roiDefaultsFor } from '@/lib/owner/price-list'
 import { addMonths, periodMonthDate, periodStartUtc, vnPeriodOf, type RankPoint } from '@/lib/agency/report'
 import { buildValueReport, isValueReport, mainKeyword, type Actions, type HeatGrid, type RankInput, type ValueReport } from './value-report'
 import { newReportToken, reportShareUrl, shareExpiresAt, shareIsLive, type MetricsValues, type SettingsValues } from './input'
+import { buildReportDetails, type PostRow, type ReviewRow } from './report-details'
 
 type Admin = SupabaseClient
 
@@ -188,7 +189,10 @@ export async function buildValueReportForClient(admin: Admin, client: LoadedClie
   }
 
   const roi = roiDefaultsFor(client.industry)
+  const details = await loadDetails(admin, client.id, ws, start, end, rk.rank)
+
   return buildValueReport({
+    details,
     period,
     clientName: client.name,
     now,
@@ -201,6 +205,37 @@ export async function buildValueReportForClient(admin: Admin, client: LoadedClie
     work: { ...workCur, prevTotal: workPrev.posts + workPrev.replies + workPrev.photos + workPrev.profileUpdates || null },
     roi: { avgOrderValue: settings?.avg_order_value_vnd ?? null, conversionRate: (settings?.conversion_pct ?? Math.round(roi.conversionRate * 100)) / 100 },
   })
+}
+
+// ── Việc 4: chi tiết bài đã đăng và đánh giá đã trả lời trong tháng ─────────
+async function loadDetails(admin: Admin, clientId: string, workspaceId: string, from: Date, to: Date, rank: RankInput[] | null) {
+  const a = from.toISOString()
+  const b = to.toISOString()
+  const [logs, contents, reviews] = await Promise.all([
+    rows(admin.from('autopost_log').select('queue_id, created_at, gbp_search_url').eq('client_id', clientId).eq('workspace_id', workspaceId).eq('success', true).gte('created_at', a).lt('created_at', b).order('created_at', { ascending: true }).limit(200)),
+    rows(admin.from('contents').select('published_at, topic, final_content, ai_content').eq('client_id', clientId).eq('workspace_id', workspaceId).eq('status', 'published').eq('channel', 'gbp_post').gte('published_at', a).lt('published_at', b).order('published_at', { ascending: true }).limit(200)),
+    rows(admin.from('client_reviews').select('author_name, rating, review_text, final_reply, owner_reply, status_changed_at').eq('client_id', clientId).eq('workspace_id', workspaceId).in('status', ['posted', 'manual_copied']).gte('status_changed_at', a).lt('status_changed_at', b).order('status_changed_at', { ascending: true }).limit(200)),
+  ])
+  const queueIds = [...new Set(logs.map((l: any) => l.queue_id).filter(Boolean))]
+  const captions = new Map<string, { caption: string | null; topic: string | null }>()
+  if (queueIds.length) {
+    for (const q of await rows(admin.from('autopost_queue').select('id, caption, topic').in('id', queueIds).eq('workspace_id', workspaceId))) captions.set(q.id, { caption: q.caption, topic: q.topic })
+  }
+  const posts: PostRow[] = []
+  const seen = new Set<string>()
+  for (const l of logs) {
+    const c = l.queue_id ? captions.get(l.queue_id) : undefined
+    posts.push({ at: l.created_at, text: c?.caption || c?.topic || null, url: l.gbp_search_url || null, source: 'autopost' })
+    if (c?.caption) seen.add(c.caption.trim())
+  }
+  // Bài đăng tay qua hệ nội dung: bỏ qua nếu trùng nội dung với bài tự đăng (tránh đếm hai lần).
+  for (const c of contents) {
+    const text = c.final_content || c.ai_content || c.topic || null
+    if (text && seen.has(String(text).trim())) continue
+    posts.push({ at: c.published_at, text, url: null, source: 'content' })
+  }
+  const reviewRows: ReviewRow[] = reviews.map((r: any) => ({ at: r.status_changed_at, author: r.author_name, rating: r.rating, review: r.review_text, reply: r.final_reply || r.owner_reply }))
+  return buildReportDetails({ posts, reviews: reviewRows, ranks: rank || [] })
 }
 
 // ── Link chia sẻ ────────────────────────────────────────────────────────────

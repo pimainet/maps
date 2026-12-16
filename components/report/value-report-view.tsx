@@ -64,6 +64,49 @@ export function ValueReportView({ report, footer, ctaButton = true }: { report: 
 
       {r.tiles.length > 0 && <div className="vr-tiles">{r.tiles.map((t) => <TileCard key={t.id} t={t} />)}</div>}
 
+      {r.details && (r.details.posts.length > 0 || r.details.reviews.length > 0 || r.details.ranks.length > 0) && (
+        <section className="vr-block" aria-label="Chi tiết trong tháng">
+          <h3 className="vr-h">Chi tiết trong tháng</h3>
+          {r.details.posts.length > 0 && (
+            <>
+              <p className="vr-note">Bài đã đăng lên Google Maps ({r.details.postsTotal})</p>
+              <ul className="vr-lines">
+                {r.details.posts.map((p, i) => (
+                  <li key={'p' + i}>
+                    {p.day}: {p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer">{p.excerpt}</a> : p.excerpt}
+                  </li>
+                ))}
+              </ul>
+              {r.details.postsTotal > r.details.posts.length && <p className="vr-note">Và {r.details.postsTotal - r.details.posts.length} bài khác.</p>}
+            </>
+          )}
+          {r.details.reviews.length > 0 && (
+            <>
+              <p className="vr-note">Đánh giá đã được trả lời ({r.details.reviewsTotal})</p>
+              <ul className="vr-lines">
+                {r.details.reviews.map((v, i) => (
+                  <li key={'r' + i}>
+                    {v.day}: {v.author}{v.rating != null ? ' (' + v.rating + ' sao)' : ''}{v.review ? ', “' + v.review + '”' : ''}
+                    {v.reply ? <><br />Trả lời: {v.reply}</> : null}
+                  </li>
+                ))}
+              </ul>
+              {r.details.reviewsTotal > r.details.reviews.length && <p className="vr-note">Và {r.details.reviewsTotal - r.details.reviews.length} đánh giá khác.</p>}
+            </>
+          )}
+          {r.details.ranks.length > 0 && (
+            <>
+              <p className="vr-note">Thứ hạng trên Google Maps theo từ khoá</p>
+              <ul className="vr-lines">
+                {r.details.ranks.map((k) => (
+                  <li key={k.keyword}>“{k.keyword}”: top 3 ở {k.top3}% khu vực. {k.text}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
       {r.estimate && (
         <section className="vr-estimate" aria-label="Ước tính">
           <span className="vr-est-tag"><Sparkles size={13} aria-hidden /> Ước tính</span>

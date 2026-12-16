@@ -6,6 +6,7 @@ import { stripPhoneNumbers } from '@/lib/content-phone'
 import { formatCount, formatVnd, pctChange } from '@/lib/owner/math'
 import { addMonths, periodLabel, SOLV_FLAT_BAND, type RankPoint } from '@/lib/agency/report'
 import type { PlanKey } from '@/lib/billing/plans'
+import type { ReportDetails } from './report-details'
 
 export type Dir = 'up' | 'down' | 'flat'
 export type Delta = { dir: Dir; text: string } | null
@@ -49,6 +50,8 @@ export type ValueReport = {
   wins: string[]
   focus: string[]
   cta: ReportCta | null
+  /** Việc 4: danh sách bài đã đăng, đánh giá đã trả lời, thay đổi thứ hạng. Báo cáo cũ đã lưu không có trường này. */
+  details?: ReportDetails | null
   /** Khối nào chưa có dữ liệu (chỉ để nhân viên/chủ quán biết nhập thêm, KHÔNG hiện trên link chia sẻ). */
   missing: Array<'actions' | 'reviews' | 'rank'>
   /** Số gốc để báo cáo tháng sau so lại (không phải dữ liệu Google thô). */
@@ -80,6 +83,7 @@ export type ValueReportInput = {
   heat: HeatGrid | null
   work: { posts: number; replies: number; photos: number; profileUpdates: number; prevTotal: number | null }
   roi: { avgOrderValue: number | null; conversionRate: number }
+  details?: ReportDetails | null
 }
 
 export const MIN_ACTION_PCT = 10 // chênh dưới 10% coi là đi ngang
@@ -164,6 +168,7 @@ export function buildValueReport(input: ValueReportInput): ValueReport {
     if (nn(a.calls)) lines.push(`${formatCount(a.calls)} cuộc gọi`)
     if (nn(a.directions)) lines.push(`${formatCount(a.directions)} lượt chỉ đường`)
     if (nn(a.website)) lines.push(`${formatCount(a.website)} lượt vào website`)
+    lines.push('Số liệu do anh/chị hoặc nhân viên nhập từ Google, không phải hệ thống tự lấy.')
     actionsPct = prevTotal != null && prevTotal > 0 ? pctChange(curTotal, prevTotal) : null
     tiles.push({ id: 'actions', title: 'Khách liên hệ cơ sở', big: formatCount(curTotal), unit: 'lượt', delta: pctDelta(curTotal, prevTotal), lines })
   } else missing.push('actions')
@@ -298,6 +303,7 @@ export function buildValueReport(input: ValueReportInput): ValueReport {
     wins,
     focus,
     cta,
+    details: input.details ?? null,
     missing,
     raw: { rating: nn(r.rating) ? r.rating : null, reviewTotal: nn(r.total) ? r.total : null, actionsTotal: curTotal, workTotal: workTotal || null },
   }
