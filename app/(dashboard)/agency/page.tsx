@@ -176,6 +176,7 @@ function QueueTab() {
       </Card>
       {data.flags.autopost && data.next_run && <NextRunCard data={data} onDone={load} />}
       {data.flags.autopost && <OwnerApprovalsCard />}
+      <PhotoSupplyCard />
       {data.workspaces.length === 0 && <Card><div className="empty-note">Chưa có khách nào ở gói Làm hộ. Khi có yêu cầu tư vấn, vào tab “Yêu cầu tư vấn” → tạo đơn.</div></Card>}
       {data.workspaces.map((w: any) => (
         <Card key={w.workspace_id}>
@@ -253,6 +254,43 @@ function OwnerApprovalsCard() {
         </div>
       ))}
       {d.pending.length === 0 && d.skipped.length === 0 && <div className="empty-note">Không có bài nào đang chờ chủ cơ sở.</div>}
+    </Card>
+  )
+}
+
+// ── Kho ảnh tự đăng (việc 5) ────────────────────────────────────────────────
+const SUPPLY_LABEL: Record<string, string> = { empty: 'Hết ảnh dùng được', low: 'Sắp hết ảnh', ok: 'Đủ ảnh' }
+
+function PhotoSupplyCard() {
+  const [d, setD] = useState<any>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    call('/api/admin/autopost-photo-supply').then(setD).catch((e: any) => setError(e.message))
+  }, [])
+  if (error) return <Card><div className="alert alert-error">{error}</div></Card>
+  if (!d || d.available === false) return null
+  return (
+    <Card>
+      <div className="section-head">
+        <div>
+          <h2>Kho ảnh tự đăng<InfoTip>Ảnh dùng được: sẵn sàng, đạt chất lượng, chưa đăng trong 90 ngày và không gần trùng ảnh đã đăng. Số bài tính theo nhịp đăng của từng cơ sở. Mốc dưới {d.thresholds.min_usable} ảnh hoặc chưa đủ {d.thresholds.days} ngày là mốc lập kế hoạch. Hệ thống không tự gửi nhắc.</InfoTip></h2>
+          <p>{d.totals.shops} cơ sở đang bật tự đăng · {d.totals.empty} hết ảnh · {d.totals.low} sắp hết ảnh</p>
+        </div>
+      </div>
+      {d.rows.length === 0 && <div className="empty-note">Chưa có cơ sở nào bật tự đăng.</div>}
+      {d.rows.map((r: any) => (
+        <div key={r.client_id} className="client-row">
+          <div className="row-main">
+            <strong>{r.client_name} <Chip tone={r.level === 'ok' ? 'ok' : 'warn'}>{SUPPLY_LABEL[r.level]}</Chip></strong>
+            <span>
+              {r.usable} ảnh dùng được{r.reserved ? ' · ' + r.reserved + ' ảnh đang giữ cho bài chờ' : ''} · đủ cho {r.postsCovered} bài, khoảng {r.daysCovered} ngày (đăng mỗi {r.everyDays} ngày)
+            </span>
+            {r.reasons.map((x: string) => <span key={x}>{x}</span>)}
+            {r.level !== 'ok' && <span>Nên xin cơ sở gửi thêm ảnh, đủ cho khoảng 1 tháng ({r.postsPerMonth} bài).</span>}
+          </div>
+          <Link className="secondary-button" href={'/clients/' + r.client_id + '/photos'}>Mở kho ảnh</Link>
+        </div>
+      ))}
     </Card>
   )
 }
