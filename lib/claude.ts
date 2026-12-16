@@ -44,7 +44,7 @@ export async function askClaude(prompt: string, options?: AskClaudeOptions) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const message = await anthropic.messages.create({
-        model: 'claude-sonnet-4-5',
+        model: 'claude-sonnet-5-5',
         max_tokens,
         temperature,
         messages: [{ role: 'user', content: prompt }],

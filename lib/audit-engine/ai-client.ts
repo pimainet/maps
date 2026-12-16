@@ -13,7 +13,7 @@ function parseJsonLoose(raw: string): unknown {
 
 /**
  * Classifier THẬT — dùng đúng `askClaude()` sẵn có của hệ thống (đã có
- * retry cho lỗi tạm thời, đã cấu hình model 'claude-sonnet-4-5'). Không
+ * retry cho lỗi tạm thời, đã cấu hình model 'claude-sonnet-5-5'). Không
  * tạo client Anthropic song song — tránh 2 nơi cấu hình key/model khác nhau.
  */
 export function createRealAIClassifier(): AIClassifier {
